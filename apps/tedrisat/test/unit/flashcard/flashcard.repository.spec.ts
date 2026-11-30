@@ -57,7 +57,11 @@ describe("FlashcardRepository.createMany", () => {
     const result = await repository.createMany(cards);
 
     expect(insert).toHaveBeenCalledTimes(1);
-    expect(values).toHaveBeenCalledWith(cards);
+    // Each row as sent, plus the `createdAt` that keeps the sent order.
+    const [sent] = values.mock.calls[0] as [Record<string, unknown>[]];
+    expect(sent).toHaveLength(1);
+    expect(sent[0]).toMatchObject(cards[0] as Record<string, unknown>);
+    expect(sent[0]).toHaveProperty("createdAt");
     expect(result).toBe(cards);
   });
 });
