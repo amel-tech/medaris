@@ -216,6 +216,26 @@ export const cardDraftOf = (card: CardFact): CardDraft => ({
   contentBack: card.contentBack,
 });
 
+/** A back longer than this before its first ": " is a sentence, not a name. */
+const BACK_NAME_MAX = 40;
+
+/**
+ * A card's back as the grid shows it. A back written "İsm-i fâil: yardım eden"
+ * (the sîga's name, a colon, its meaning; what the Emsile decks hold) is shown
+ * as two lines, the name above the meaning; any other back is the meaning alone.
+ */
+export function cardBackParts(back: string): {
+  name: string | null;
+  meaning: string;
+} {
+  const at = back.indexOf(": ");
+  if (at <= 0 || at > BACK_NAME_MAX) return { name: null, meaning: back };
+  const name = back.slice(0, at).trim();
+  const meaning = back.slice(at + 2).trim();
+  if (!name || !meaning) return { name: null, meaning: back };
+  return { name, meaning };
+}
+
 export interface PastedCards {
   drafts: CardDraft[];
   /** 1-based line numbers that are not a valid card */

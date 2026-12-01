@@ -12,6 +12,7 @@ import { updateCard } from "../actions";
 import {
   type CardDraft,
   type CardFact,
+  cardBackParts,
   cardBody,
   cardDraftOf,
   cardProblems,
@@ -25,6 +26,12 @@ import {
  * (two dozen sîgas) fits on one screen: the Arabic front, the back under it,
  * and "Düzenle" and "Sil" as icons. "Düzenle" turns the tile into the two
  * faces in place; Enter saves, Escape leaves them as they were.
+ *
+ * Every tile is the same size, whatever its text: the grid gives every row the
+ * tallest row's height, the Arabic is one line, the sîga's name (when the back
+ * is "name: meaning") and the meaning at most two lines each, the meaning
+ * always two lines' room; what does not fit ends in "…" and is read in full on
+ * hover.
  */
 export function CardTile({
   card,
@@ -62,6 +69,8 @@ export function CardTile({
       router.refresh();
     });
   };
+
+  const back = cardBackParts(card.contentBack);
 
   if (draft) {
     return (
@@ -123,16 +132,29 @@ export function CardTile({
   }
 
   return (
-    <div className="flex items-start gap-1 rounded-md border border-neutral-subtle bg-neutral-surface p-2">
+    <div className="flex h-full items-start gap-1 rounded-md border border-neutral-subtle bg-neutral-surface p-2">
       <div className="flex min-w-0 flex-1 flex-col">
-        <span className="mds-body truncate" lang="ar" dir="rtl">
+        <span
+          className="mds-body truncate"
+          lang="ar"
+          dir="rtl"
+          title={card.contentFront}
+        >
           {card.contentFront}
         </span>
+        {back.name ? (
+          <span
+            className="mds-body-sm line-clamp-2 font-medium text-neutral-default"
+            title={back.name}
+          >
+            {back.name}
+          </span>
+        ) : null}
         <span
-          className="mds-body-sm line-clamp-2 text-neutral-muted"
-          title={card.contentBack}
+          className="mds-body-sm line-clamp-2 min-h-[2lh] text-neutral-muted"
+          title={back.meaning}
         >
-          {card.contentBack}
+          {back.meaning}
         </span>
       </div>
       <div className="flex flex-col">
