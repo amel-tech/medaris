@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  cardBackParts,
   cardProblems,
   coverInitials,
   createDeckBody,
@@ -144,5 +145,32 @@ describe("the Excel import", () => {
     expect(
       importFileProblem({ name: "kartlar.xlsx", size: 6 * 1024 * 1024 })
     ).toBe("size");
+  });
+});
+
+describe("cardBackParts", () => {
+  it("reads a sîga's name and meaning from 'name: meaning'", () => {
+    expect(cardBackParts("İsm-i fâil: yardım eden")).toEqual({
+      name: "İsm-i fâil",
+      meaning: "yardım eden",
+    });
+    expect(
+      cardBackParts("Te'kîd-i nefy-i istikbâl: asla yardım etmeyecek")
+    ).toEqual({
+      name: "Te'kîd-i nefy-i istikbâl",
+      meaning: "asla yardım etmeyecek",
+    });
+  });
+
+  it("keeps any other back whole", () => {
+    expect(cardBackParts("kitap")).toEqual({ name: null, meaning: "kitap" });
+    expect(cardBackParts(": yalnız anlam")).toEqual({
+      name: null,
+      meaning: ": yalnız anlam",
+    });
+    expect(cardBackParts("Ad:")).toEqual({ name: null, meaning: "Ad:" });
+    const sentence =
+      "Bu cümle bir sîga adı olamayacak kadar uzun bir girişle başlar: sonra devam eder";
+    expect(cardBackParts(sentence)).toEqual({ name: null, meaning: sentence });
   });
 });
