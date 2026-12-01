@@ -1,5 +1,6 @@
 "use client";
 
+import { sigaAdi } from "@medaris/sarf";
 import type { FlashcardResponse } from "@medaris/services/tedrisat";
 import { useTranslations } from "next-intl";
 import { useEffect, useState } from "react";
@@ -83,6 +84,7 @@ export const DeckFlipCard = ({
         <Face
           side={t("deckGridBack")}
           text={card.contentBack}
+          name={sigaAdi(card.contentMeta)}
           hidden={!turned}
           back
         />
@@ -94,12 +96,15 @@ export const DeckFlipCard = ({
 const Face = ({
   side,
   text,
+  name = null,
   hidden,
   back = false,
 }: {
   /** "Ön yüz" / "Arka yüz": read before the text, never shown. */
   side: string;
   text: string;
+  /** The sîga's name, above the meaning on the back (`contentMeta.siga`). */
+  name?: string | null;
   hidden: boolean;
   back?: boolean;
 }) => {
@@ -111,13 +116,18 @@ const Face = ({
     <span
       aria-hidden={hidden}
       className={[
-        "flex items-center justify-center rounded-[var(--radius-surface)] border p-3 backface-hidden [grid-area:1/1] [transition:box-shadow_var(--duration-base)_var(--ease-standard)] group-data-[turning]:shadow-overlay",
+        "flex flex-col items-center justify-center gap-1 rounded-[var(--radius-surface)] border p-3 backface-hidden [grid-area:1/1] [transition:box-shadow_var(--duration-base)_var(--ease-standard)] group-data-[turning]:shadow-overlay",
         back
           ? "rotate-y-180 border-neutral-subtle bg-neutral-surface text-neutral-default"
           : "border-brand-default bg-brand-bold text-neutral-on-bold",
       ].join(" ")}
     >
       <span className="mds-visually-hidden">{side}</span>
+      {name ? (
+        <span className="font-ui text-body-sm leading-ui text-center font-medium">
+          {name}
+        </span>
+      ) : null}
       {arabic ? (
         <span
           className="font-arabic text-center text-[length:var(--fs-arabic)] leading-[var(--lh-arabic-text)]"

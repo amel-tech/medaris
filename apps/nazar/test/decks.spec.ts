@@ -1,6 +1,8 @@
 import { describe, expect, it } from "vitest";
 import {
   cardBackParts,
+  cardBody,
+  cardDraftOf,
   cardProblems,
   coverInitials,
   createDeckBody,
@@ -93,6 +95,7 @@ describe("the card form", () => {
       cardProblems({
         type: "VOCABULARY",
         contentFront: "أهلاً",
+        siga: "",
         contentBack: "selam",
       })
     ).toEqual({});
@@ -104,10 +107,16 @@ describe("pasting cards into Kart ekle", () => {
     const pasted = "نَصَرَ\tyardım etti\n\nنَصَرَا ; ikisi yardım etti \r\n";
     expect(parsePastedCards(pasted, "VOCABULARY")).toEqual({
       drafts: [
-        { type: "VOCABULARY", contentFront: "نَصَرَ", contentBack: "yardım etti" },
+        {
+          type: "VOCABULARY",
+          contentFront: "نَصَرَ",
+          siga: "",
+          contentBack: "yardım etti",
+        },
         {
           type: "VOCABULARY",
           contentFront: "نَصَرَا",
+          siga: "",
           contentBack: "ikisi yardım etti",
         },
       ],
@@ -149,28 +158,89 @@ describe("the Excel import", () => {
 });
 
 describe("cardBackParts", () => {
-  it("reads a sîga's name and meaning from 'name: meaning'", () => {
-    expect(cardBackParts("İsm-i fâil: yardım eden")).toEqual({
-      name: "İsm-i fâil",
-      meaning: "yardım eden",
+  it("reads the sîga's name from the meta and the meaning from the back", () => {
+    expect(
+      cardBackParts({
+        contentBack: "yardım eden",
+        contentMeta: { siga: "İsm-i fâil" },
+      })
+    ).toEqual({ name: "İsm-i fâil", meaning: "yardım eden" });
+  });
+
+  it("no longer splits a back at its colon: the back is the meaning", () => {
+    expect(cardBackParts({ contentBack: "İsm-i fâil: yardım eden" })).toEqual({
+      name: null,
+      meaning: "İsm-i fâil: yardım eden",
     });
     expect(
-      cardBackParts("Te'kîd-i nefy-i istikbâl: asla yardım etmeyecek")
-    ).toEqual({
-      name: "Te'kîd-i nefy-i istikbâl",
-      meaning: "asla yardım etmeyecek",
+      cardBackParts({ contentBack: "kitap", contentMeta: { kok: "ك ت ب" } })
+    ).toEqual({ name: null, meaning: "kitap" });
+  });
+});
+
+describe("the sîga's name on a card", () => {
+  const draft = {
+    type: "VOCABULARY" as const,
+    contentFront: " نَاصِرٌ ",
+    siga: " İsm-i fâil ",
+    contentBack: " yardım eden ",
+  };
+
+  it("goes to contentMeta.siga, the back keeping the meaning alone", () => {
+    expect(cardBody(draft)).toEqual({
+      type: "VOCABULARY",
+      contentFront: "نَاصِرٌ",
+      contentBack: "yardım eden",
+      contentMeta: { siga: "İsm-i fâil" },
     });
   });
 
-  it("keeps any other back whole", () => {
-    expect(cardBackParts("kitap")).toEqual({ name: null, meaning: "kitap" });
-    expect(cardBackParts(": yalnız anlam")).toEqual({
-      name: null,
-      meaning: ": yalnız anlam",
+  it("keeps a çekim cell's place when the name changes", () => {
+    const cell = { kok: "ن ص ر", kip: "mazi", sayi: "mufred" };
+    expect(cardBody(draft, { ...cell, siga: "eski" }).contentMeta).toEqual({
+      ...cell,
+      siga: "İsm-i fâil",
     });
-    expect(cardBackParts("Ad:")).toEqual({ name: null, meaning: "Ad:" });
-    const sentence =
-      "Bu cümle bir sîga adı olamayacak kadar uzun bir girişle başlar: sonra devam eder";
-    expect(cardBackParts(sentence)).toEqual({ name: null, meaning: sentence });
+  });
+
+  it("sends no meta for a card without a name, and clears an emptied one", () => {
+    expect("contentMeta" in cardBody({ ...draft, siga: "" })).toBe(false);
+    expect(
+      cardBody({ ...draft, siga: "" }, { siga: "İsm-i fâil" }).contentMeta
+    ).toBeNull();
+  });
+
+  it("is read back into the edit form", () => {
+    expect(
+      cardDraftOf({
+        id: "1",
+        type: "VOCABULARY",
+        contentFront: "نَاصِرٌ",
+        contentBack: "yardım eden",
+        contentMeta: { siga: "İsm-i fâil" },
+      }).siga
+    ).toBe("İsm-i fâil");
+  });
+
+  it("is the middle of three columns pasted from Excel", () => {
+    expect(
+      parsePastedCards(
+        "نَاصِرٌ\tİsm-i fâil\tyardım eden\nكِتَابٌ\tkitap",
+        "VOCABULARY"
+      ).drafts
+    ).toEqual([
+      {
+        type: "VOCABULARY",
+        contentFront: "نَاصِرٌ",
+        siga: "İsm-i fâil",
+        contentBack: "yardım eden",
+      },
+      {
+        type: "VOCABULARY",
+        contentFront: "كِتَابٌ",
+        siga: "",
+        contentBack: "kitap",
+      },
+    ]);
   });
 });

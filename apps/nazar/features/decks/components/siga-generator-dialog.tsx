@@ -1,5 +1,12 @@
 "use client";
 
+import {
+  BAB_KEYS,
+  BABS,
+  type BabKey,
+  readRoot,
+  type SigaMeta,
+} from "@medaris/sarf";
 import { Alert } from "@medaris/ui/mds/alert";
 import { Button } from "@medaris/ui/mds/button";
 import { Checkbox } from "@medaris/ui/mds/checkbox";
@@ -16,18 +23,15 @@ import { handleUnauthenticated } from "~/lib/unauthenticated";
 import { createCards } from "../actions";
 import { type CardType, deckErrorKey, FACE_MAX, FACE_MIN } from "../decks";
 import {
-  BAB_KEYS,
-  BABS,
-  type BabKey,
-  generateSigas,
-  readRoot,
-  type SigaDraft,
-  type SigaKip,
-  type SigaMeta,
+  SIGA_GROUPS,
+  type SigaFormDraft,
+  type SigaGroup,
+  sigaCardBodies,
   sigaDraftProblems,
+  sigaFormDrafts,
 } from "../siga";
 
-/** A draft's sîga as the preview names it: "Gâib · müfred", "Mütekellim · vahde". */
+/** A çekim draft's place as the preview names it: "Gâib · müfred", "Mütekellim · vahde". */
 const sigaLabel = (words: Messages, meta: SigaMeta): string => {
   const row =
     meta.sahis === "mutekellim"
@@ -48,12 +52,25 @@ const sigaLabel = (words: Messages, meta: SigaMeta): string => {
   return `${words(`Decks.siga.${row}`)} · ${words(`Decks.siga.${number}`)}`;
 };
 
+const GROUP_TITLE: Record<SigaGroup, string> = {
+  emsile: "Decks.siga.emsileTitle",
+  mazi: "Decks.siga.kipMazi",
+  muzari: "Decks.siga.kipMuzari",
+};
+
+const GROUP_LABEL = (words: Messages, group: SigaGroup): string =>
+  group === "emsile"
+    ? words("Decks.siga.kipEmsile")
+    : words("Decks.siga.kipCount", { kip: words(GROUP_TITLE[group]) });
+
 /**
- * "Sîga üret": the müderris types a root and picks its bâb and tenses, then
- * sees every sîga as a draft card (`generateSigas`), corrects the vowels or
- * the meaning where needed, and saves them all through the endpoint "Kart
- * ekle" uses. Each card keeps its sîga in `contentMeta`, so tedris-web can lay
- * the deck out as a sîga table.
+ * "Sîgaları üret": the müderris types a word (نَصَرَ) and picks its bâb, and
+ * the formula drafts every sîga of it as a card: the Emsile's twenty-four,
+ * each the Arabic, the sîga's name and the meaning, and if asked the fourteen
+ * of the mâzî and of the muzâri. The müderris corrects any field and saves
+ * them all through the endpoint "Kart ekle" uses. The sîga's name goes to
+ * `contentMeta.siga`, the meaning alone to the back; a çekim cell keeps its
+ * place in `contentMeta`, so tedris-web can lay the deck out as a table.
  */
 export function SigaGeneratorDialog({
   deckId,
@@ -71,17 +88,18 @@ export function SigaGeneratorDialog({
   const [pending, startTransition] = useTransition();
   const [root, setRoot] = useState("");
   const [bab, setBab] = useState<BabKey>("nasara");
-  const [kips, setKips] = useState<SigaKip[]>(["mazi", "muzari"]);
+  const [groups, setGroups] = useState<SigaGroup[]>(["emsile"]);
+  const [mastar, setMastar] = useState("");
   const [maziMeaning, setMaziMeaning] = useState("");
   const [muzariMeaning, setMuzariMeaning] = useState("");
-  const [drafts, setDrafts] = useState<SigaDraft[] | null>(null);
+  const [drafts, setDrafts] = useState<SigaFormDraft[] | null>(null);
   const [sent, setSent] = useState(false);
   const [failure, setFailure] = useState<string | null>(null);
-  const kipsErrorId = useId();
+  const groupsErrorId = useId();
 
   const rootRead = readRoot(root);
   const rootProblem = "problem" in rootRead ? rootRead.problem : null;
-  const kipsMissing = sent && kips.length === 0;
+  const groupsMissing = sent && groups.length === 0;
   const draftProblems = drafts ? sigaDraftProblems(drafts) : [];
   const lengthError = (index: number, face: string): string | undefined => {
     if (!sent || !draftProblems.includes(index)) return undefined;
@@ -91,16 +109,25 @@ export function SigaGeneratorDialog({
       : undefined;
   };
 
-  const toggleKip = (kip: SigaKip, on: boolean) =>
-    setKips((was) =>
-      on ? [...new Set([...was, kip])] : was.filter((k) => k !== kip)
+  const toggleGroup = (group: SigaGroup, on: boolean) =>
+    setGroups((was) =>
+      on
+        ? SIGA_GROUPS.filter((g) => g === group || was.includes(g))
+        : was.filter((g) => g !== group)
     );
 
   const preview = () => {
     setSent(true);
-    if (rootProblem || kips.length === 0) return;
+    if (rootProblem || groups.length === 0) return;
     setDrafts(
-      generateSigas({ root, bab, kips, maziMeaning, muzariMeaning }) ?? []
+      sigaFormDrafts({
+        root,
+        bab,
+        groups,
+        mastar,
+        maziMeaning,
+        muzariMeaning,
+      }) ?? []
     );
     setSent(false);
   };
@@ -113,12 +140,7 @@ export function SigaGeneratorDialog({
     startTransition(async () => {
       const outcome = await createCards(
         deckId,
-        drafts.map((draft) => ({
-          type: cardType,
-          contentFront: draft.contentFront.trim(),
-          contentBack: draft.contentBack.trim(),
-          contentMeta: draft.contentMeta,
-        }))
+        sigaCardBodies(drafts, cardType)
       );
       if (handleUnauthenticated(outcome)) return;
       if (!outcome.success) {
@@ -140,7 +162,7 @@ export function SigaGeneratorDialog({
     else preview();
   };
 
-  const edit = (index: number, change: Partial<SigaDraft>) =>
+  const edit = (index: number, change: Partial<SigaFormDraft>) =>
     setDrafts((was) =>
       was ? was.map((d, i) => (i === index ? { ...d, ...change } : d)) : was
     );
@@ -188,64 +210,87 @@ export function SigaGeneratorDialog({
       {drafts ? (
         <div className="flex flex-col gap-5">
           <p className="mds-body-sm">{words("Decks.siga.previewHint")}</p>
-          {(["mazi", "muzari"] as const)
-            .filter((kip) => kips.includes(kip))
-            .map((kip) => (
-              <section key={kip} className="flex flex-col gap-3">
-                <h3 className="mds-h4">
-                  {words(
-                    kip === "mazi"
-                      ? "Decks.siga.kipMazi"
-                      : "Decks.siga.kipMuzari"
-                  )}
-                </h3>
+          {SIGA_GROUPS.filter((group) => groups.includes(group)).map(
+            (group) => (
+              <section key={group} className="flex flex-col gap-3">
+                <h3 className="mds-h4">{words(GROUP_TITLE[group])}</h3>
                 <ol className="m-0 flex list-none flex-col gap-3 p-0">
                   {drafts.map((draft, index) =>
-                    draft.contentMeta.kip === kip ? (
-                      <li
-                        key={`${kip}-${draft.contentMeta.sahis}-${draft.contentMeta.cinsiyet}-${draft.contentMeta.sayi}`}
-                      >
-                        {/* One sîga per group: its name labels both faces. The
-                            legend floats, so it is a grid item like the rest
-                            rather than a legend drawn on the border. */}
-                        <fieldset className="m-0 grid min-inline-0 grid-cols-[9rem_minmax(0,1fr)_minmax(0,2fr)] items-start gap-3 border-0 p-0 max-md:grid-cols-1">
-                          <legend className="mds-label float-start pbs-2 max-md:pbs-0">
-                            {sigaLabel(words, draft.contentMeta)}
-                          </legend>
-                          <Field
-                            label={words("Decks.siga.front")}
-                            error={lengthError(index, draft.contentFront)}
-                          >
-                            <Input
-                              lang="ar"
-                              dir="rtl"
-                              className="font-arabic text-[length:var(--fs-arabic-min)]"
+                    draft.group === group ? (
+                      <li key={draft.key}>
+                        {draft.cell ? (
+                          // A çekim cell: its place labels both faces. The
+                          // legend floats, so it is a grid item like the rest
+                          // rather than a legend drawn on the border.
+                          <fieldset className="m-0 grid min-inline-0 grid-cols-[9rem_minmax(0,1fr)_minmax(0,2fr)] items-start gap-3 border-0 p-0 max-md:grid-cols-1">
+                            <legend className="mds-label float-start pbs-2 max-md:pbs-0">
+                              {sigaLabel(words, draft.cell)}
+                            </legend>
+                            <ArabicField
+                              words={words}
                               value={draft.contentFront}
-                              onChange={(event) =>
-                                edit(index, {
-                                  contentFront: event.target.value,
-                                })
+                              error={lengthError(index, draft.contentFront)}
+                              onChange={(contentFront) =>
+                                edit(index, { contentFront })
                               }
                             />
-                          </Field>
-                          <Field
-                            label={words("Decks.siga.meaning")}
-                            error={lengthError(index, draft.contentBack)}
-                          >
-                            <Input
-                              value={draft.contentBack}
-                              onChange={(event) =>
-                                edit(index, { contentBack: event.target.value })
+                            <Field
+                              label={words("Decks.siga.meaning")}
+                              error={lengthError(index, draft.contentBack)}
+                            >
+                              <Input
+                                value={draft.contentBack}
+                                onChange={(event) =>
+                                  edit(index, {
+                                    contentBack: event.target.value,
+                                  })
+                                }
+                              />
+                            </Field>
+                          </fieldset>
+                        ) : (
+                          // An Emsile card: the Arabic, the sîga's name and
+                          // the meaning, in the order the card shows them.
+                          <fieldset className="m-0 grid min-inline-0 grid-cols-[minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)] items-start gap-3 border-0 p-0 max-md:grid-cols-1">
+                            <legend className="sr-only">{draft.siga}</legend>
+                            <ArabicField
+                              words={words}
+                              value={draft.contentFront}
+                              error={lengthError(index, draft.contentFront)}
+                              onChange={(contentFront) =>
+                                edit(index, { contentFront })
                               }
                             />
-                          </Field>
-                        </fieldset>
+                            <Field label={words("Decks.siga.sigaName")}>
+                              <Input
+                                value={draft.siga}
+                                onChange={(event) =>
+                                  edit(index, { siga: event.target.value })
+                                }
+                              />
+                            </Field>
+                            <Field
+                              label={words("Decks.siga.meaning")}
+                              error={lengthError(index, draft.contentBack)}
+                            >
+                              <Input
+                                value={draft.contentBack}
+                                onChange={(event) =>
+                                  edit(index, {
+                                    contentBack: event.target.value,
+                                  })
+                                }
+                              />
+                            </Field>
+                          </fieldset>
+                        )}
                       </li>
                     ) : null
                   )}
                 </ol>
               </section>
-            ))}
+            )
+          )}
           {failure ? <Alert tone="error">{failure}</Alert> : null}
         </div>
       ) : (
@@ -295,31 +340,36 @@ export function SigaGeneratorDialog({
             <legend className="mds-label pbe-2">
               {words("Decks.siga.kips")}
             </legend>
-            <Checkbox
-              label={words("Decks.siga.kipCount", {
-                kip: words("Decks.siga.kipMazi"),
-              })}
-              aria-invalid={kipsMissing || undefined}
-              aria-describedby={kipsMissing ? kipsErrorId : undefined}
-              checked={kips.includes("mazi")}
-              onCheckedChange={(on) => toggleKip("mazi", on)}
-            />
-            <Checkbox
-              label={words("Decks.siga.kipCount", {
-                kip: words("Decks.siga.kipMuzari"),
-              })}
-              aria-invalid={kipsMissing || undefined}
-              aria-describedby={kipsMissing ? kipsErrorId : undefined}
-              checked={kips.includes("muzari")}
-              onCheckedChange={(on) => toggleKip("muzari", on)}
-            />
-            {kipsMissing ? (
-              <p className="mds-error" id={kipsErrorId}>
+            {SIGA_GROUPS.map((group) => (
+              <Checkbox
+                key={group}
+                label={GROUP_LABEL(words, group)}
+                aria-invalid={groupsMissing || undefined}
+                aria-describedby={groupsMissing ? groupsErrorId : undefined}
+                checked={groups.includes(group)}
+                onCheckedChange={(on) => toggleGroup(group, on)}
+              />
+            ))}
+            {groupsMissing ? (
+              <p className="mds-error" id={groupsErrorId}>
                 {words("Decks.siga.kipsRequired")}
               </p>
             ) : null}
           </fieldset>
-          {kips.includes("mazi") ? (
+          {groups.includes("emsile") ? (
+            <Field
+              label={words("Decks.siga.mastar")}
+              help={words("Decks.siga.mastarHelp")}
+            >
+              <Input
+                name="mastar"
+                autoComplete="off"
+                value={mastar}
+                onChange={(event) => setMastar(event.target.value)}
+              />
+            </Field>
+          ) : null}
+          {groups.includes("mazi") ? (
             <Field
               label={words("Decks.siga.maziMeaning")}
               help={words("Decks.siga.maziMeaningHelp")}
@@ -331,7 +381,7 @@ export function SigaGeneratorDialog({
               />
             </Field>
           ) : null}
-          {kips.includes("muzari") ? (
+          {groups.includes("muzari") ? (
             <Field
               label={words("Decks.siga.muzariMeaning")}
               help={words("Decks.siga.muzariMeaningHelp")}
@@ -346,5 +396,30 @@ export function SigaGeneratorDialog({
         </div>
       )}
     </Dialog>
+  );
+}
+
+/** A draft's Arabic, right to left in the Arabic face. */
+function ArabicField({
+  words,
+  value,
+  error,
+  onChange,
+}: {
+  words: Messages;
+  value: string;
+  error: string | undefined;
+  onChange: (value: string) => void;
+}) {
+  return (
+    <Field label={words("Decks.siga.front")} error={error}>
+      <Input
+        lang="ar"
+        dir="rtl"
+        className="font-arabic text-[length:var(--fs-arabic-min)]"
+        value={value}
+        onChange={(event) => onChange(event.target.value)}
+      />
+    </Field>
   );
 }

@@ -23,15 +23,15 @@ import {
 
 /**
  * One card in the deck page's grid, small enough that a whole emsile deck
- * (two dozen sîgas) fits on one screen: the Arabic front, the back under it,
- * and "Düzenle" and "Sil" as icons. "Düzenle" turns the tile into the two
- * faces in place; Enter saves, Escape leaves them as they were.
+ * (two dozen sîgas) fits on one screen: the Arabic front, the sîga's name
+ * (`contentMeta.siga`, when the card has one), the meaning, and "Düzenle" and
+ * "Sil" as icons. "Düzenle" turns the tile into the three fields in place, in
+ * the same order; Enter saves, Escape leaves them as they were.
  *
  * Every tile is the same size, whatever its text: the grid gives every row the
- * tallest row's height, the Arabic is one line, the sîga's name (when the back
- * is "name: meaning") and the meaning at most two lines each, the meaning
- * always two lines' room; what does not fit ends in "…" and is read in full on
- * hover.
+ * tallest row's height, the Arabic is one line, the sîga's name and the
+ * meaning at most two lines each, the meaning always two lines' room; what
+ * does not fit ends in "…" and is read in full on hover.
  */
 export function CardTile({
   card,
@@ -59,7 +59,10 @@ export function CardTile({
     }
     setFailure(null);
     startTransition(async () => {
-      const outcome = await updateCard(card.id, cardBody(draft));
+      const outcome = await updateCard(
+        card.id,
+        cardBody(draft, card.contentMeta)
+      );
       if (handleUnauthenticated(outcome)) return;
       if (!outcome.success) {
         setFailure(words(`Decks.${deckErrorKey(outcome.code)}`));
@@ -70,7 +73,7 @@ export function CardTile({
     });
   };
 
-  const back = cardBackParts(card.contentBack);
+  const back = cardBackParts(card);
 
   if (draft) {
     return (
@@ -96,6 +99,14 @@ export function CardTile({
           onChange={(event) =>
             setDraft({ ...draft, contentFront: event.target.value })
           }
+        />
+        <Input
+          size="small"
+          name="siga"
+          placeholder={words("Decks.sigaName")}
+          aria-label={words("Decks.sigaName")}
+          value={draft.siga}
+          onChange={(event) => setDraft({ ...draft, siga: event.target.value })}
         />
         <Input
           size="small"
