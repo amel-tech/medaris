@@ -13,8 +13,10 @@ import type {
  * because this module goes to the browser with the form.
  */
 
-/** What the form holds: the course's five fields and its sample session. */
+/** What the form holds: the course's name, five fields and its sample session. */
 export interface CourseSettingsValues {
+  /** "Ders adı": what the course is called everywhere, Tedris included */
+  title: string;
   isClosed: boolean;
   /** "Listelenmeyen ders" (MDRS-248): in no list, opened by its link only */
   isUnlisted: boolean;
@@ -64,6 +66,7 @@ export function sampleOptions(
 export const settingsOf = (
   course: Pick<
     CourseDetailResponse,
+    | "title"
     | "isClosed"
     | "isUnlisted"
     | "requiresApproval"
@@ -72,6 +75,7 @@ export const settingsOf = (
     | "weeks"
   >
 ): CourseSettingsValues => ({
+  title: course.title,
   isClosed: course.isClosed,
   isUnlisted: course.isUnlisted,
   requiresApproval: course.requiresApproval,
@@ -93,6 +97,8 @@ export function courseSettingsPatch(
   draft: CourseSettingsValues
 ): UpdateCourseDto | null {
   const patch: UpdateCourseDto = {};
+  const title = draft.title.trim();
+  if (title !== stored.title) patch.title = title;
   if (draft.isClosed !== stored.isClosed) patch.isClosed = draft.isClosed;
   if (draft.isUnlisted !== stored.isUnlisted) {
     patch.isUnlisted = draft.isUnlisted;
@@ -113,6 +119,18 @@ export const settingsDirty = (
   courseSettingsPatch(stored, draft) !== null ||
   draft.sampleLessonId !== stored.sampleLessonId;
 
+/** "Ders adı" as `CreateCourseDto.title` takes it (`@MinLength(2) @MaxLength(200)`). */
+export const COURSE_TITLE_MIN = 2;
+export const COURSE_TITLE_MAX = 200;
+
+/** Why the name cannot be saved, as a message key under `CourseSettings`; null when it can. */
+export function courseTitleProblem(title: string): string | null {
+  const length = title.trim().length;
+  if (length < COURSE_TITLE_MIN) return "titleShort";
+  if (length > COURSE_TITLE_MAX) return "titleLong";
+  return null;
+}
+
 /**
  * A box of the form: `open` may be changed; `shown` shows what is stored and
  * may not be changed; `locked` is held ticked by a policy and is never sent.
@@ -120,6 +138,8 @@ export const settingsDirty = (
 export type BoxState = "open" | "shown" | "locked";
 
 export interface CourseSettingsControls {
+  /** "Ders adı" may be changed: `course.edit`, which the müderrisler hold */
+  title: boolean;
   /** "Kapalı ders" */
   closed: BoxState;
   /** "Listelenmeyen ders" (MDRS-248): no policy holds it, so never `locked` */

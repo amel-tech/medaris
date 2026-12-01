@@ -6,6 +6,7 @@ import { Button } from "@medaris/ui/mds/button";
 import { Checkbox } from "@medaris/ui/mds/checkbox";
 import { Field } from "@medaris/ui/mds/field";
 import { Icon } from "@medaris/ui/mds/icon";
+import { Input } from "@medaris/ui/mds/input";
 import { Select } from "@medaris/ui/mds/select";
 import { useToaster } from "@medaris/ui/mds/toast";
 import { DEFAULT_TIME_ZONE, listTimeZones, timeZoneCity } from "@medaris/utils";
@@ -16,10 +17,13 @@ import type { Messages } from "~/lib/i18n/messages";
 import { handleUnauthenticated } from "~/lib/unauthenticated";
 import { saveCourseSettings, setSampleLesson } from "../actions";
 import {
+  COURSE_TITLE_MAX,
+  COURSE_TITLE_MIN,
   type CourseSettingsControls,
   type CourseSettingsValues,
   courseSettingsErrorKey,
   courseSettingsPatch,
+  courseTitleProblem,
   sampleOptions,
   settingsDirty,
   settingsOf,
@@ -30,7 +34,8 @@ const NONE = "none";
 
 /**
  * "Erişim, kayıt ve saat dilimi" of Ders ayarları (nizam 34 in nazar's form
- * idiom): Kapalı ders, Örnek ders, Kayıt onayı gereksin, Celseler yüz yüze
+ * idiom): Ders adı (MDRS-248: the müderris names the course, as the köşk
+ * nazımı does in Nizam), Kapalı ders, Örnek ders, Kayıt onayı gereksin, Celseler yüz yüze
  * yapılır (MDRS-283) and Saat dilimi. The boxes are checkboxes, not switches:
  * they wait for Kaydet (the design kit: a control that needs a save button
  * next to it is not a switch). Each control is
@@ -66,6 +71,7 @@ export function CourseSettingsForm({
 
   const busy = saving || refreshing;
   const dirty = settingsDirty(saved, draft);
+  const titleProblem = courseTitleProblem(draft.title);
   const set = <K extends keyof CourseSettingsValues>(
     key: K,
     value: CourseSettingsValues[K]
@@ -74,7 +80,7 @@ export function CourseSettingsForm({
 
   const submit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!dirty || busy) return;
+    if (!dirty || busy || titleProblem) return;
     setSaving(true);
     // What the course holds as each write lands, so a save stopped half-way
     // leaves the form saying what is stored.
@@ -133,11 +139,13 @@ export function CourseSettingsForm({
         return;
       }
     }
+    const stored = { ...draft, title: draft.title.trim() };
     setSaving(false);
-    setSaved(draft);
+    setSaved(stored);
+    setDraft(stored);
     notify({
       title: t("CourseSettings.saved"),
-      description: t("CourseSettings.savedBody", { name: course.title }),
+      description: t("CourseSettings.savedBody", { name: stored.title }),
     });
     refresh();
   };
@@ -158,6 +166,29 @@ export function CourseSettingsForm({
           <p>{t("CourseSettings.needsEdit")}</p>
         </Alert>
       ) : null}
+      <Field
+        label={t("CourseSettings.titleLabel")}
+        help={t("CourseSettings.titleHelp")}
+        error={
+          titleProblem
+            ? t(
+                `CourseSettings.${titleProblem}` as "CourseSettings.titleShort",
+                {
+                  min: COURSE_TITLE_MIN,
+                  max: COURSE_TITLE_MAX,
+                }
+              )
+            : undefined
+        }
+      >
+        <Input
+          name="title"
+          value={draft.title}
+          maxLength={COURSE_TITLE_MAX}
+          onChange={(event) => set("title", event.target.value)}
+          disabled={busy || !controls.title}
+        />
+      </Field>
       <Checkbox
         bordered
         icon={<Icon name="lock" size="sm" />}
@@ -264,7 +295,7 @@ export function CourseSettingsForm({
           </Button>
           <Button
             type="submit"
-            disabled={!dirty}
+            disabled={!dirty || titleProblem !== null}
             loading={busy}
             loadingLabel={t("CourseSettings.saving")}
           >
