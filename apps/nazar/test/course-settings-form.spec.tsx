@@ -7,7 +7,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CoursePublishCard } from "~/features/course-settings/components/course-publish-card";
 import { CourseSettingsForm } from "~/features/course-settings/components/course-settings-form";
 import type { CourseSettingsControls } from "~/features/course-settings/course-settings";
-import { cleanup, click, render, settle } from "./dom";
+import { cleanup, click, render, settle, type } from "./dom";
 
 /**
  * What Ders ayarları sends (MDRS-270): Kaydet carries only what changed, the
@@ -51,6 +51,7 @@ const course = (over: Record<string, unknown> = {}) =>
 
 /** A müderris's controls: everything open (`controlsOf` is pinned in course-settings.spec.ts). */
 const OPEN: CourseSettingsControls = {
+  title: true,
   closed: "open",
   unlisted: "open",
   approval: "open",
@@ -166,6 +167,45 @@ describe("Kaydet and Vazgeç", () => {
     );
     expect(refresh).toHaveBeenCalledOnce();
     expect(button("Kaydet").disabled).toBe(true);
+  });
+
+  it("sends a new name alone, trimmed, and names the course by it", async () => {
+    await mount();
+    const name = document.querySelector(
+      "input[name=title]"
+    ) as HTMLInputElement;
+    expect(name.value).toBe("Bina ve İzhar Şerhi");
+    await type(name, "  Emsile (Sarfa Giriş) ");
+    await submit();
+    expect(saveCourseSettings).toHaveBeenCalledExactlyOnceWith("c-1", {
+      title: "Emsile (Sarfa Giriş)",
+    });
+    expect(toast("success")).toContain(
+      "Emsile (Sarfa Giriş) dersinin ayarları güncellendi."
+    );
+    expect(name.value).toBe("Emsile (Sarfa Giriş)");
+  });
+
+  it("says a name too short and keeps Kaydet off", async () => {
+    await mount();
+    const name = document.querySelector(
+      "input[name=title]"
+    ) as HTMLInputElement;
+    await type(name, "E");
+    expect(document.body.textContent).toContain(
+      "Ders adı en az 2 harften oluşmalı."
+    );
+    expect(button("Kaydet").disabled).toBe(true);
+    await submit();
+    expect(saveCourseSettings).not.toHaveBeenCalled();
+  });
+
+  it("shows the name but does not let it change without course.edit", async () => {
+    await mount({}, { ...OPEN, title: false });
+    const name = document.querySelector(
+      "input[name=title]"
+    ) as HTMLInputElement;
+    expect(name.disabled).toBe(true);
   });
 
   it("sends a new time zone alone", async () => {
