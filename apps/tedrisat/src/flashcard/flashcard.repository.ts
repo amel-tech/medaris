@@ -65,9 +65,15 @@ export class FlashcardRepository implements IFlashcardRepository {
     userId: string | null,
     include?: Set<CardIncludeEnum>
   ): Promise<IFlashcard[]> {
+    // A deck's cards in the order they were added (an Emsile deck is read in
+    // the book's order). Without an ORDER BY, Postgres returns rows in their
+    // physical order, and an edited card moved wherever its new row version
+    // was written. `id` only breaks ties between rows written before
+    // `createMany` spaced them apart.
     return this.databaseService.db.query.flashcards.findMany({
       where: eq(flashcards.deckId, deckId),
       with: buildWith(include, userId),
+      orderBy: [asc(flashcards.createdAt), asc(flashcards.id)],
     });
   }
 
@@ -116,7 +122,18 @@ export class FlashcardRepository implements IFlashcardRepository {
     // service so the repository is safe regardless of who calls it.
     if (cards.length === 0) return [];
 
-    return this.databaseService.db.insert(flashcards).values(cards).returning();
+    // One INSERT gives every row the same `now()`, so the rows are spaced one
+    // microsecond apart in the order sent: a list read by `createdAt` keeps
+    // the order the cards were given in (the sîga generator's 28, an import).
+    return this.databaseService.db
+      .insert(flashcards)
+      .values(
+        cards.map((card, index) => ({
+          ...card,
+          createdAt: sql`now() + ${index} * interval '1 microsecond'`,
+        }))
+      )
+      .returning();
   }
 
   async update(
