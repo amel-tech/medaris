@@ -1,8 +1,9 @@
 // @vitest-environment happy-dom
 import { resources } from "@medaris/i18n";
 import { NextIntlClientProvider } from "next-intl";
-import type { ReactElement } from "react";
+import { act, type ReactElement } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
+import { updateCard } from "~/features/decks/actions";
 import { CardTile } from "~/features/decks/components/card-tile";
 import type { CardFact } from "~/features/decks/decks";
 import { cleanup, render } from "./dom";
@@ -21,12 +22,13 @@ const wrap = (node: ReactElement) =>
     </NextIntlClientProvider>
   );
 
-const card = (contentFront: string, contentBack: string) =>
+const card = (contentFront: string, contentBack: string, siga?: string) =>
   ({
     id: "card-1",
     type: "VOCABULARY",
     contentFront,
     contentBack,
+    ...(siga ? { contentMeta: { siga } } : {}),
   }) as CardFact;
 
 /** The spans of the tile's text column, top to bottom. */
@@ -46,7 +48,7 @@ describe("CardTile", () => {
   it("shows a sîga card as three lines: the Arabic, its name, its meaning", async () => {
     await wrap(
       <CardTile
-        card={card("نَاصِرٌ", "İsm-i fâil: yardım eden")}
+        card={card("نَاصِرٌ", "yardım eden", "İsm-i fâil")}
         busy={false}
         onRemove={() => {}}
       />
@@ -57,12 +59,50 @@ describe("CardTile", () => {
     expect(meaning?.text).toBe("yardım eden");
   });
 
+  it("edits the three in the same order, the name kept in the meta", async () => {
+    vi.mocked(updateCard).mockResolvedValue({
+      success: true,
+      data: { id: "card-1" },
+    });
+    await wrap(
+      <CardTile
+        card={card("نَاصِرٌ", "yardım eden", "İsm-i fâil")}
+        busy={false}
+        onRemove={() => {}}
+      />
+    );
+    await act(async () => {
+      (
+        document.querySelector('button[aria-label="Düzenle"]') as HTMLElement
+      ).click();
+    });
+    const inputs = [...document.querySelectorAll("form input")].map((input) => [
+      input.getAttribute("name"),
+      (input as HTMLInputElement).value,
+    ]);
+    expect(inputs).toEqual([
+      ["contentFront", "نَاصِرٌ"],
+      ["siga", "İsm-i fâil"],
+      ["contentBack", "yardım eden"],
+    ]);
+    await act(async () => {
+      (document.querySelector("form") as HTMLFormElement).requestSubmit();
+    });
+    expect(updateCard).toHaveBeenCalledWith("card-1", {
+      type: "VOCABULARY",
+      contentFront: "نَاصِرٌ",
+      contentBack: "yardım eden",
+      contentMeta: { siga: "İsm-i fâil" },
+    });
+  });
+
   it("keeps every tile the same size: one Arabic line, a two-line meaning", async () => {
     await wrap(
       <CardTile
         card={card(
           "مَا أَنْصَرَهُ وَأَنْصِرْ بِهِ",
-          "Fi'l-i taaccüb: ne acayip yardım etti"
+          "ne acayip yardım etti",
+          "Fiil-i taaccüb-i evvel"
         )}
         busy={false}
         onRemove={() => {}}

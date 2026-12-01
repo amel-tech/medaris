@@ -1,6 +1,7 @@
 "use server";
 
 import { isUnauthenticated, type Unauthenticated } from "@medaris/auth/server";
+import type { CreateFlashcardDto } from "@medaris/services/tedrisat";
 import {
   type ActionOutcome,
   authenticatedAction,
@@ -42,9 +43,16 @@ export interface CardBody {
   type: CardType;
   contentFront: string;
   contentBack: string;
-  /** What the card is, for a screen that lays cards out by it (a sîga: `siga.ts`). */
-  contentMeta?: object;
+  /**
+   * What the card is, for a screen that lays cards out by it (a sîga: `siga.ts`)
+   * and its sîga's name. Null clears it on "Kaydet"; the generated type calls
+   * it `object`, the API takes null.
+   */
+  contentMeta?: object | null;
 }
+
+/** The cards as the generated client types them; a null meta goes as null. */
+type CreateDtos = CreateFlashcardDto[];
 
 /** "Deste aç" (`POST /courses/:id/decks`). */
 export async function createDeck(
@@ -107,7 +115,7 @@ export async function createCard(
   const result = await authenticatedAction(async (api) => {
     const created = await api.cards.createFlashcards({
       deckId,
-      createFlashcardDto: [body],
+      createFlashcardDto: [body] as CreateDtos,
     });
     return { id: created[0]?.id ?? "" };
   });
@@ -126,7 +134,7 @@ export async function createCards(
   const result = await authenticatedAction(async (api) => {
     const created = await api.cards.createFlashcards({
       deckId,
-      createFlashcardDto: bodies,
+      createFlashcardDto: bodies as CreateDtos,
     });
     return { count: created.length };
   });
@@ -149,7 +157,9 @@ export async function updateCard(
   const result = await authenticatedAction(async (api) => {
     const { id } = await api.cards.updateFlashcard({
       id: cardId,
-      updateFlashcardDto: body,
+      updateFlashcardDto: body as Parameters<
+        typeof api.cards.updateFlashcard
+      >[0]["updateFlashcardDto"],
     });
     return { id };
   });

@@ -6,6 +6,8 @@
  * round trip and name the field.
  */
 
+import { sigaAdi, withSigaAdi } from "@medaris/sarf";
+
 export const decksHref = (courseId: string): string =>
   `/ders/${encodeURIComponent(courseId)}/deste`;
 
@@ -174,17 +176,22 @@ export interface CardFact {
   type: CardType;
   contentFront: string;
   contentBack: string;
+  /** What the card is beside its faces: a sîga's place and name (`@medaris/sarf`). */
+  contentMeta?: unknown;
 }
 
 export interface CardDraft {
   type: CardType;
   contentFront: string;
+  /** The sîga's name ("İsm-i fâil"), between the Arabic and the meaning; may be empty. */
+  siga: string;
   contentBack: string;
 }
 
 export const newCardDraft = (type: CardType): CardDraft => ({
   type,
   contentFront: "",
+  siga: "",
   contentBack: "",
 });
 
@@ -203,37 +210,50 @@ export function cardProblems(
   return problems;
 }
 
-/** Trimmed faces, the card's type as it is. */
-export const cardBody = (draft: CardDraft) => ({
-  type: draft.type,
-  contentFront: draft.contentFront.trim(),
-  contentBack: draft.contentBack.trim(),
-});
+/**
+ * What "Ekle" or "Kaydet" sends: trimmed faces, the card's type as it is, and
+ * the sîga's name in `contentMeta.siga`, everything else the card's meta held
+ * (`previous`, its place in a çekim table) kept. A card that has no meta and
+ * gets no name sends none; one whose name is emptied and keeps nothing else
+ * sends null, which clears it.
+ */
+export const cardBody = (
+  draft: CardDraft,
+  previous?: unknown
+): {
+  type: CardType;
+  contentFront: string;
+  contentBack: string;
+  contentMeta?: Record<string, unknown> | null;
+} => {
+  const meta = withSigaAdi(previous, draft.siga);
+  const hadMeta = previous !== undefined && previous !== null;
+  return {
+    type: draft.type,
+    contentFront: draft.contentFront.trim(),
+    contentBack: draft.contentBack.trim(),
+    ...(meta ? { contentMeta: meta } : hadMeta ? { contentMeta: null } : {}),
+  };
+};
 
 export const cardDraftOf = (card: CardFact): CardDraft => ({
   type: card.type,
   contentFront: card.contentFront,
+  siga: sigaAdi(card.contentMeta) ?? "",
   contentBack: card.contentBack,
 });
 
-/** A back longer than this before its first ": " is a sentence, not a name. */
-const BACK_NAME_MAX = 40;
-
 /**
- * A card's back as the grid shows it. A back written "İsm-i fâil: yardım eden"
- * (the sîga's name, a colon, its meaning; what the Emsile decks hold) is shown
- * as two lines, the name above the meaning; any other back is the meaning alone.
+ * A card's back as the grid shows it: the sîga's name (from its meta, null when
+ * it has none) above the meaning, which is the back as it is.
  */
-export function cardBackParts(back: string): {
+export function cardBackParts(
+  card: Pick<CardFact, "contentBack" | "contentMeta">
+): {
   name: string | null;
   meaning: string;
 } {
-  const at = back.indexOf(": ");
-  if (at <= 0 || at > BACK_NAME_MAX) return { name: null, meaning: back };
-  const name = back.slice(0, at).trim();
-  const meaning = back.slice(at + 2).trim();
-  if (!name || !meaning) return { name: null, meaning: back };
-  return { name, meaning };
+  return { name: sigaAdi(card.contentMeta), meaning: card.contentBack };
 }
 
 export interface PastedCards {
@@ -255,13 +275,30 @@ export function parsePastedCards(text: string, type: CardType): PastedCards {
     if (line.trim().length === 0) return;
     const separator = line.includes("\t") ? "\t" : ";";
     const at = line.indexOf(separator);
-    const draft: CardDraft = {
-      type,
-      contentFront: at < 0 ? line : line.slice(0, at),
-      contentBack: at < 0 ? "" : line.slice(at + 1),
-    };
+    // Three columns from Excel are the Arabic, the sîga's name, the meaning.
+    const cells = separator === "\t" ? line.split("\t") : [];
+    const draft: CardDraft =
+      cells.length >= 3
+        ? {
+            type,
+            contentFront: cells[0] ?? "",
+            siga: cells[1] ?? "",
+            contentBack: cells.slice(2).join("\t"),
+          }
+        : {
+            type,
+            contentFront: at < 0 ? line : line.slice(0, at),
+            siga: "",
+            contentBack: at < 0 ? "" : line.slice(at + 1),
+          };
     if (Object.keys(cardProblems(draft)).length > 0) skipped.push(index + 1);
-    else drafts.push(cardBody(draft));
+    else
+      drafts.push({
+        type,
+        contentFront: draft.contentFront.trim(),
+        siga: draft.siga.trim(),
+        contentBack: draft.contentBack.trim(),
+      });
   });
   return { drafts, skipped };
 }

@@ -9,6 +9,11 @@
  *
  * The first generator wrote only the mâzî and the muzâri of the ma'lûm and no
  * `bina`; such a card still reads, as ma'lûm.
+ *
+ * Beside these a card may carry `siga`, the sîga's name as the card shows it
+ * between the Arabic and the meaning ("İsm-i fâil"). It is free text, written
+ * by the generator or by the müderris on "Kart ekle", and any card may have
+ * one, in a table or not; the back then holds the meaning alone.
  */
 
 import {
@@ -194,6 +199,34 @@ export const narrowTable = <T>(
     ])
   ) as SigaTable<T>["cells"];
   return kept > 0 ? { ...table, cells } : null;
+};
+
+/** A card's sîga name (`contentMeta.siga`), or null when it has none. */
+export const sigaAdi = (meta: unknown): string | null => {
+  if (typeof meta !== "object" || meta === null) return null;
+  const siga = (meta as Record<string, unknown>).siga;
+  if (typeof siga !== "string") return null;
+  const trimmed = siga.trim();
+  return trimmed === "" ? null : trimmed;
+};
+
+/**
+ * A card's `contentMeta` with its sîga name set to `adi`, everything else it
+ * carried kept; an empty name takes `siga` out. Null when nothing is left, so
+ * a card that never had a meta is not given an empty one.
+ */
+export const withSigaAdi = (
+  meta: unknown,
+  adi: string
+): Record<string, unknown> | null => {
+  const rest: Record<string, unknown> =
+    typeof meta === "object" && meta !== null && !Array.isArray(meta)
+      ? { ...(meta as Record<string, unknown>) }
+      : {};
+  delete rest.siga;
+  const trimmed = adi.trim();
+  const next = trimmed === "" ? rest : { ...rest, siga: trimmed };
+  return Object.keys(next).length === 0 ? null : next;
 };
 
 export { ISIM_ROWS };

@@ -158,7 +158,7 @@ export function SarfScreen({
   const addCards = (all: boolean) => {
     if (!sarf || !deck) return;
     const cards = all
-      ? muhtelifeCards(satirlar, (id) => sarfWords(`kip.${id}`), deck.cardType)
+      ? muhtelifeCards(sarf, deck.cardType)
       : cekimCards(sarf, tables, deck.cardType);
     if (!cards) {
       setFailure(words("Sarf.needsMastar"));

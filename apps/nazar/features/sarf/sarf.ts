@@ -8,10 +8,11 @@ import {
   type BabKey,
   type CekimTablosu,
   cekimDrafts,
+  emsileKartlari,
+  emsileMeta,
   isBabKey,
   MASDAR_VEZINS,
   type MasdarVezin,
-  type MuhtelifeSatir,
   type Sarf,
 } from "@medaris/sarf";
 import type { CardBody } from "../decks/actions";
@@ -83,19 +84,16 @@ export function cekimCards(
 }
 
 /**
- * The twenty-four as cards: the sîga on the front, its name and its meaning on
- * the back. They carry no `contentMeta`: a line of the Muhtelife is not a place
- * in a çekim table.
+ * The Emsile as twenty-four cards (`emsileKartlari`): the sîga on the front,
+ * its meaning on the back and its name in `contentMeta.siga`, which is no place
+ * in a çekim table, so the deck does not lay them out as one.
  */
-export function muhtelifeCards(
-  satirlar: readonly MuhtelifeSatir[],
-  kipName: (id: MuhtelifeSatir["id"]) => string,
-  type: CardType
-): CardBody[] | null {
-  const cards = satirlar.map((satir) => ({
+export function muhtelifeCards(sarf: Sarf, type: CardType): CardBody[] | null {
+  const cards = emsileKartlari(sarf).map((kart) => ({
     type,
-    contentFront: satir.onEk ? `${satir.onEk} ${satir.arabic}` : satir.arabic,
-    contentBack: satir.anlam ? `${kipName(satir.id)}: ${satir.anlam}` : "",
+    contentFront: kart.arabic,
+    contentBack: kart.anlam,
+    contentMeta: emsileMeta(sarf, kart),
   }));
   return cards.every(
     (card) => fits(card.contentFront) && fits(card.contentBack)

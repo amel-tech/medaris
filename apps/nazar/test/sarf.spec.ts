@@ -1,4 +1,4 @@
-import { cekim, muhtelife, readSarf } from "@medaris/sarf";
+import { cekim, readSarf, readSiga, sigaAdi } from "@medaris/sarf";
 import { describe, expect, it } from "vitest";
 import {
   cekimCards,
@@ -63,19 +63,20 @@ describe("cekimCards", () => {
 });
 
 describe("muhtelifeCards", () => {
-  const name = (id: string) => `<${id}>`;
-
-  it("writes the sîga as the Emsile does, and names it on the back", () => {
-    const cards =
-      muhtelifeCards(muhtelife(sarfOf("yardım etmek")), name, "VOCABULARY") ??
-      [];
+  it("writes the Emsile's 24 cards, the name in the meta and the meaning alone on the back", () => {
+    const cards = muhtelifeCards(sarfOf("yardım etmek"), "VOCABULARY") ?? [];
     expect(cards).toHaveLength(24);
-    expect(cards[0]?.contentBack).toBe("<mazi>: yardım etti");
-    expect(cards[3]?.contentFront.startsWith("فَهُوَ ")).toBe(true);
-    expect(cards.every((card) => !("contentMeta" in card))).toBe(true);
+    expect(cards[0]?.contentBack).toBe("yardım etti");
+    expect(cards[3]?.contentFront).toBe("نَاصِرٌ");
+    expect(cards[3]?.contentBack).toBe("yardım eden");
+    expect(sigaAdi(cards[3]?.contentMeta)).toBe("İsm-i fâil");
+    // Not a çekim cell: the talebe's deck does not draw them as a table.
+    expect(cards.every((card) => readSiga(card.contentMeta) === null)).toBe(
+      true
+    );
   });
 
   it("gives no cards without a mastar", () => {
-    expect(muhtelifeCards(muhtelife(sarfOf()), name, "VOCABULARY")).toBeNull();
+    expect(muhtelifeCards(sarfOf(), "VOCABULARY")).toBeNull();
   });
 });
