@@ -8,6 +8,7 @@
  */
 
 export * from "./bab";
+export * from "./emsile";
 export * from "./fiil";
 export { maziOf as mazi, muzariOf as muzari } from "./fiil";
 export {

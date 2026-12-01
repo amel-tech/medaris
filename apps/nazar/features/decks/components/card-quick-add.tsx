@@ -29,10 +29,11 @@ import {
 
 /**
  * "Kart ekle" on the deck page itself, with no dialog: the front (Arabic,
- * RTL) and the back side by side, Enter adds the card, the row empties and the
- * cursor goes back to the front for the next one. Lines pasted into either
- * face (two columns from Excel, or "ön;arka") become a batch the müderris adds
- * with one press.
+ * RTL), the sîga's name (optional, kept in `contentMeta.siga`) and the back
+ * side by side, Enter adds the card, the row empties and the cursor goes back
+ * to the front for the next one. Lines pasted into any field (two columns from
+ * Excel, three with the sîga's name between, or "ön;arka") become a batch the
+ * müderris adds with one press.
  */
 export function CardQuickAdd({
   deckId,
@@ -101,7 +102,10 @@ export function CardQuickAdd({
     if (pending || drafts.length === 0) return;
     setFailure(null);
     startTransition(async () => {
-      const outcome = await createCards(deckId, drafts.map(cardBody));
+      const outcome = await createCards(
+        deckId,
+        drafts.map((each) => cardBody(each))
+      );
       if (handleUnauthenticated(outcome)) return;
       if (!outcome.success) {
         setFailure(words("Decks.failed"));
@@ -120,7 +124,7 @@ export function CardQuickAdd({
         ref={form}
         onSubmit={submit}
         aria-label={words("Decks.addCard")}
-        className="grid items-start gap-2 [grid-template-columns:minmax(0,1fr)_minmax(0,1fr)_auto] max-md:[grid-template-columns:minmax(0,1fr)]"
+        className="grid items-start gap-2 [grid-template-columns:minmax(0,1fr)_minmax(0,1fr)_minmax(0,1fr)_auto] max-md:[grid-template-columns:minmax(0,1fr)]"
       >
         <Input
           name="contentFront"
@@ -135,6 +139,15 @@ export function CardQuickAdd({
           onChange={(event) =>
             setDraft({ ...draft, contentFront: event.target.value })
           }
+        />
+        <Input
+          name="siga"
+          autoComplete="off"
+          placeholder={words("Decks.sigaName")}
+          aria-label={words("Decks.sigaName")}
+          value={draft.siga}
+          onPaste={paste}
+          onChange={(event) => setDraft({ ...draft, siga: event.target.value })}
         />
         <Input
           name="contentBack"

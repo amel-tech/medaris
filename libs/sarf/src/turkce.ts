@@ -310,6 +310,41 @@ export const edilmisOf = (fiil: Fiil): string => {
 /** yardım edecek. */
 export const edecekOf = ({ on, kok }: Fiil): string => on + gelecekSifat(kok);
 
+/** eden, yazan, okuyan: the participle the ism-i fâil is glossed with. */
+const sifatFiil = (kok: string): string => {
+  const a = A(kok);
+  return endsInVowel(kok) ? `${kok}y${a}n` : `${soft(kok)}${a}n`;
+};
+
+/** yardım eden. */
+export const edenOf = ({ on, kok }: Fiil): string => on + sifatFiil(kok);
+
+/**
+ * yardım edilen, yazılan: the ism-i mef'ûl's gloss. A compound with etmek takes
+ * edilmek here ("yardım edilen"), as the decks of the Emsile write it, not the
+ * olunmak of `edilmisOf`.
+ */
+export const edilenOf = ({ on, kok }: Fiil): string => {
+  const stem = endsInVowel(kok)
+    ? `${kok}n`
+    : kok.endsWith("l")
+      ? `${kok}${I(kok)}n`
+      : `${soft(kok)}${I(kok)}l`;
+  return on + sifatFiil(stem);
+};
+
+/** yardım ediyor: the present, of the third person. */
+export const ediyorOf = ({ on, kok }: Fiil): string => {
+  const base = endsInVowel(kok) ? kok.slice(0, -1) : soft(kok);
+  return `${on}${base}${I(base)}yor`;
+};
+
+/** yardım eder: the aorist, of the third person. */
+export const ederOf = ({ on, kok }: Fiil): string => on + genis(kok);
+
+/** yardım etme: the verbal noun the ism-i zaman, mekân and âlet are glossed with. */
+export const etmeOf = ({ on, kok }: Fiil): string => on + olumsuz(kok);
+
 // ---- the meaning as typed (the first generator's dialog) -------------------------
 
 /**

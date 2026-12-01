@@ -2152,7 +2152,7 @@
     "cardSaved": "Card saved",
     "cardRemoved": "Card deleted",
     "add": "Add",
-    "quickAddHint": "Press Enter to add; paste two columns from Excel",
+    "quickAddHint": "Press Enter to add; paste two columns from Excel, or three (Arabic · sîga name · meaning)",
     "pasteReady": "{count} cards ready",
     "pasteSkipped": "lines to be skipped: {lines}",
     "pasteAll": "Add all",
@@ -2183,12 +2183,12 @@
     "stateChanged": "The deck's status changed",
     "siga": {
       "button": "Generate sîgas",
-      "title": "Sîga generator",
-      "scope": "Triliteral, sound verb, active voice: past and present, 14 forms each.",
-      "root": "Root",
-      "rootHelp": "Three letters, e.g. ن ص ر",
-      "rootRequired": "Type the root.",
-      "rootLetters": "The root must be three Arabic letters.",
+      "title": "Generate sîgas",
+      "scope": "Triliteral, sound verb. The Emsile's 24 sîgas; the past and present çekim too if wanted (14 forms each).",
+      "root": "Word",
+      "rootHelp": "The verb's past form or its root, e.g. نَصَرَ",
+      "rootRequired": "Type the word.",
+      "rootLetters": "The word must be three Arabic letters.",
       "rootWeak": "Roots with a hamza or a weak letter are not covered; sound verbs only.",
       "rootDoubled": "Doubled roots are not covered.",
       "bab": "Pattern",
@@ -2217,8 +2217,14 @@
       "tesniye": "dual",
       "cem": "plural",
       "vahde": "alone",
-      "maalgayr": "with others"
-    }
+      "maalgayr": "with others",
+      "kipEmsile": "Emsile · 24 sîgas",
+      "emsileTitle": "Emsile",
+      "mastar": "Turkish infinitive",
+      "mastarHelp": "The 24 meanings are built from it, e.g. yardım etmek",
+      "sigaName": "Sîga name"
+    },
+    "sigaName": "Sîga name"
   },
   "Recordings": {
     "title": "Course recordings",

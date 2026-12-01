@@ -78,9 +78,9 @@ export function DeckDetailScreen({
         {cards.length === 0 ? (
           <EmptyState>{words("Decks.cardsEmpty")}</EmptyState>
         ) : (
-          <ul className="m-0 grid list-none gap-2 p-0 [grid-template-columns:repeat(auto-fill,minmax(10rem,1fr))]">
+          <ul className="m-0 grid list-none auto-rows-fr gap-2 p-0 [grid-template-columns:repeat(auto-fill,minmax(10rem,1fr))]">
             {cards.map((card) => (
-              <li key={card.id}>
+              <li key={card.id} className="min-w-0">
                 <CardTile
                   card={card}
                   busy={pending}

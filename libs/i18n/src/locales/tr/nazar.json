@@ -2152,7 +2152,7 @@
     "cardSaved": "Kart kaydedildi",
     "cardRemoved": "Kart silindi",
     "add": "Ekle",
-    "quickAddHint": "Enter ile ekleyin; Excel’den iki sütun yapıştırılabilir",
+    "quickAddHint": "Enter ile ekleyin; Excel’den iki sütun ya da üç sütun (Arapça · sîga adı · anlam) yapıştırılabilir",
     "pasteReady": "{count} kart hazır",
     "pasteSkipped": "atlanacak satırlar: {lines}",
     "pasteAll": "Hepsini ekle",
@@ -2182,13 +2182,13 @@
     "noAccessTitle": "Bu sayfaya izniniz yok",
     "stateChanged": "Deste durumu değişti",
     "siga": {
-      "button": "Sîga üret",
-      "title": "Sîga üretici",
-      "scope": "Sülâsî mücerred, sâlim fiil, ma'lûm: mâzî ve muzâri, her biri 14 sîga.",
-      "root": "Kök",
-      "rootHelp": "Üç harf, ör. ن ص ر",
-      "rootRequired": "Kökü yazın.",
-      "rootLetters": "Kök üç Arapça harf olmalı.",
+      "button": "Sîgaları üret",
+      "title": "Sîgaları üret",
+      "scope": "Sülâsî mücerred, sâlim fiil. Emsile'nin 24 sîgası; istenirse mâzî ve muzâri çekimi de (her biri 14 sîga).",
+      "root": "Kelime",
+      "rootHelp": "Fiilin mâzîsi ya da kökü, ör. نَصَرَ",
+      "rootRequired": "Kelimeyi yazın.",
+      "rootLetters": "Kelime üç Arapça harften olmalı.",
       "rootWeak": "Hemzeli ya da illetli kök bu üreticide yok; yalnız sâlim fiil.",
       "rootDoubled": "Muzâaf kök bu üreticide yok.",
       "bab": "Bâb",
@@ -2217,8 +2217,14 @@
       "tesniye": "tesniye",
       "cem": "cem",
       "vahde": "vahde",
-      "maalgayr": "maa'l-gayr"
-    }
+      "maalgayr": "maa'l-gayr",
+      "kipEmsile": "Emsile · 24 sîga",
+      "emsileTitle": "Emsile",
+      "mastar": "Türkçe mastar",
+      "mastarHelp": "24 sîganın anlamı bundan çıkar, ör. yardım etmek",
+      "sigaName": "Sîga adı"
+    },
+    "sigaName": "Sîga adı"
   },
   "Recordings": {
     "title": "Ders kayıtları",

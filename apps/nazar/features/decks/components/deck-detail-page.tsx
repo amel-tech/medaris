@@ -69,6 +69,7 @@ export async function DeckDetailPage({
     type: card.type as CardFact["type"],
     contentFront: card.contentFront,
     contentBack: card.contentBack,
+    contentMeta: card.contentMeta,
   }));
 
   return (

@@ -42,6 +42,12 @@ const field = (name: string) =>
   dialog().querySelector(`input[name=${name}]`) as HTMLInputElement;
 const faces = () =>
   [...dialog().querySelectorAll("li input")] as HTMLInputElement[];
+const tick = async (label: string) =>
+  click(
+    [...dialog().querySelectorAll("label")].find((l) =>
+      l.textContent?.startsWith(label)
+    ) as HTMLElement
+  );
 
 beforeEach(() => {
   createCards.mockReset();
@@ -51,13 +57,85 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-const fill = async () => {
-  await typeInto(field("root"), "ن ص ر");
-  await typeInto(field("maziMeaning"), "yardım etti");
-  await typeInto(field("muzariMeaning"), "yardım ediyor");
-};
+describe("Sîgaları üret: the Emsile", () => {
+  it("drafts the 24 cards of a word, each the Arabic, the sîga's name and the meaning", async () => {
+    await mount();
+    await typeInto(field("root"), "نَصَرَ");
+    await typeInto(field("mastar"), "yardım etmek");
+    await click(button("Önizle"));
+    const inputs = faces();
+    expect(inputs).toHaveLength(72);
+    expect(inputs.slice(9, 12).map((input) => input.value)).toEqual([
+      "نَاصِرٌ",
+      "İsm-i fâil",
+      "yardım eden",
+    ]);
+    expect(inputs[9].getAttribute("dir")).toBe("rtl");
+    expect(inputs.slice(42, 45).map((input) => input.value)).toEqual([
+      "مَنْصَرٌ",
+      "İsm-i zaman-mekân / masdar-ı mîmî",
+      "yardım etme zamanı / yeri",
+    ]);
+    expect(inputs.slice(-6).map((input) => input.value)).toEqual([
+      "مَا أَنْصَرَهُ",
+      "Fiil-i taaccüb-i evvel",
+      "ne acayip yardım etti",
+      "أَنْصِرْ بِهِ",
+      "Fiil-i taaccüb-i sânî",
+      "ne acayip yardım etti",
+    ]);
+    expect(button("24 kartı kaydet")).toBeDefined();
+  });
 
-describe("Sîga üretici", () => {
+  it("saves the name in the meta and the meaning alone on the back, as corrected", async () => {
+    createCards.mockResolvedValue({ success: true, data: { count: 24 } });
+    await mount();
+    await typeInto(field("root"), "نَصَرَ");
+    await typeInto(field("mastar"), "yardım etmek");
+    await click(button("Önizle"));
+    await typeInto(faces()[10], "İsm-i fâil (müzekker)");
+    await click(button("24 kartı kaydet"));
+    await settle();
+    expect(createCards).toHaveBeenCalledTimes(1);
+    const [deckId, bodies] = createCards.mock.calls[0];
+    expect(deckId).toBe("deck-1");
+    expect(bodies).toHaveLength(24);
+    expect(bodies[3]).toEqual({
+      type: "VOCABULARY",
+      contentFront: "نَاصِرٌ",
+      contentBack: "yardım eden",
+      contentMeta: {
+        siga: "İsm-i fâil (müzekker)",
+        kok: "ن ص ر",
+        bab: "nasara",
+        emsile: "ismi_fail",
+      },
+    });
+    expect(bodies[0].contentBack).toBe("yardım etti");
+    expect(bodies[0].contentMeta.siga).toBe("Fiil-i mâzî");
+  });
+
+  it("does not save while the meanings are empty (no mastar)", async () => {
+    await mount();
+    await typeInto(field("root"), "نَصَرَ");
+    await click(button("Önizle"));
+    await click(button("24 kartı kaydet"));
+    await settle();
+    expect(createCards).not.toHaveBeenCalled();
+    expect(dialog().textContent).toContain("3 ile 5000");
+  });
+});
+
+describe("Sîgaları üret: the çekim of the mâzî and the muzâri", () => {
+  const fill = async () => {
+    await typeInto(field("root"), "ن ص ر");
+    await tick("Emsile · 24");
+    await tick("Mâzî · 14");
+    await tick("Muzâri · 14");
+    await typeInto(field("maziMeaning"), "yardım etti");
+    await typeInto(field("muzariMeaning"), "yardım ediyor");
+  };
+
   it("says what is wrong with a root it cannot conjugate, and drafts nothing", async () => {
     await mount();
     await typeInto(field("root"), "قول");
@@ -91,8 +169,7 @@ describe("Sîga üretici", () => {
     await click(button("28 kartı kaydet"));
     await settle();
     expect(createCards).toHaveBeenCalledTimes(1);
-    const [deckId, bodies] = createCards.mock.calls[0];
-    expect(deckId).toBe("deck-1");
+    const [, bodies] = createCards.mock.calls[0];
     expect(bodies).toHaveLength(28);
     expect(bodies[0]).toEqual({
       type: "VOCABULARY",
@@ -117,29 +194,16 @@ describe("Sîga üretici", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it("does not save while a meaning is left empty", async () => {
-    await mount();
-    await typeInto(field("root"), "ن ص ر");
-    await click(button("Önizle"));
-    await click(button("28 kartı kaydet"));
-    await settle();
-    expect(createCards).not.toHaveBeenCalled();
-    expect(dialog().textContent).toContain("3 ile 5000");
-  });
-
   it("drafts one tense when the other is unticked", async () => {
     await mount();
     await fill();
-    const muzari = [...dialog().querySelectorAll("label")].find((l) =>
-      l.textContent?.startsWith("Muzâri · 14")
-    ) as HTMLElement;
-    await click(muzari);
+    await tick("Muzâri · 14");
     await click(button("Önizle"));
     expect(faces()).toHaveLength(28);
     expect(button("14 kartı kaydet")).toBeDefined();
   });
 
-  it("goes back to the root without losing what was typed", async () => {
+  it("goes back to the word without losing what was typed", async () => {
     await mount();
     await fill();
     await click(button("Önizle"));
@@ -170,20 +234,15 @@ describe("Sîga üretici", () => {
     expect(onClose).toHaveBeenCalledTimes(1);
   });
 
-  it("ties the tense error to the boxes", async () => {
+  it("ties the error to the boxes when none is ticked", async () => {
     await mount();
     await typeInto(field("root"), "ن ص ر");
-    for (const label of ["Mâzî · 14", "Muzâri · 14"]) {
-      await click(
-        [...dialog().querySelectorAll("label")].find((l) =>
-          l.textContent?.startsWith(label)
-        ) as HTMLElement
-      );
-    }
+    await tick("Emsile · 24");
     await click(button("Önizle"));
     const error = dialog().querySelector(".mds-error") as HTMLElement;
     expect(error.textContent).toBe("En az bir kip seçin.");
     const boxes = [...dialog().querySelectorAll("[role=checkbox]")];
+    expect(boxes).toHaveLength(3);
     expect(
       boxes.every((b) => b.getAttribute("aria-describedby")?.includes(error.id))
     ).toBe(true);
