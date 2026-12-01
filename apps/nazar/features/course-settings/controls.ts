@@ -16,8 +16,9 @@ import type {
  * control is open only when both are held: none is offered that the route
  * would refuse. The three boxes ask `course.edit` and `course.settings`
  * ("Listelenmeyen ders", MDRS-248, has no policy over it, so it is never held);
- * publishing asks `course.edit` and `course.publish`; the time zone and
- * "Celseler yüz yüze yapılır" (MDRS-283) `course.edit`; the sample session
+ * publishing asks `course.edit` and `course.publish`; the course's name
+ * (MDRS-248), the time zone and "Celseler yüz yüze yapılır" (MDRS-283)
+ * `course.edit`; the sample session
  * `session.manage` (`PATCH /lessons/:id`).
  * The derived `setting.*` codes come with `course.settings` minus what a
  * policy closes: without `setting.approval_off` approval cannot be switched
@@ -46,6 +47,7 @@ export function controlsOf(
   const inPerson = edit;
   const sample = holds(held, CODES.sessionManage);
   return {
+    title: edit,
     closed,
     unlisted,
     approval,
@@ -54,6 +56,7 @@ export function controlsOf(
     sample,
     publish: edit && publish,
     save:
+      edit ||
       closed === "open" ||
       unlisted === "open" ||
       approval === "open" ||

@@ -5,6 +5,7 @@ import {
   coursePageUrl,
   courseSettingsErrorKey,
   courseSettingsPatch,
+  courseTitleProblem,
   sampleOf,
   sampleOptions,
   settingsDirty,
@@ -19,6 +20,7 @@ import {
  * both are held.
  */
 const stored: CourseSettingsValues = {
+  title: "Bina ve İzhar Şerhi",
   isClosed: false,
   isUnlisted: false,
   requiresApproval: true,
@@ -37,6 +39,7 @@ const lesson = (id: string, title: string, over = {}) => ({
 
 const course = (over: Record<string, unknown> = {}) =>
   ({
+    title: "Bina ve İzhar Şerhi",
     isClosed: false,
     requiresApproval: true,
     inPerson: false,
@@ -71,6 +74,7 @@ describe("what Kaydet sends to PATCH /courses/:id", () => {
       courseSettingsPatch(stored, { ...stored, requiresApproval: false })
     ).toEqual({ requiresApproval: false });
     const all = courseSettingsPatch(stored, {
+      title: "Bina ve İzhar Şerhi",
       isClosed: true,
       isUnlisted: false,
       requiresApproval: false,
@@ -140,6 +144,7 @@ describe("what the caller may change (controlsOf)", () => {
       stored
     );
     expect(controls).toEqual({
+      title: true,
       closed: "open",
       unlisted: "open",
       approval: "open",
@@ -154,6 +159,7 @@ describe("what the caller may change (controlsOf)", () => {
 
   it("opens neither box to course.edit alone, but the time zone and the in-person mark, and draws no publishing", () => {
     const controls = controlsOf(holding("course.edit"), stored);
+    expect(controls.title).toBe(true);
     expect(controls.closed).toBe("shown");
     expect(controls.unlisted).toBe("shown");
     expect(controls.approval).toBe("shown");
@@ -228,6 +234,7 @@ describe("what the caller may change (controlsOf)", () => {
 
   it("opens nothing to a caller who holds none of the page's codes", () => {
     expect(controlsOf(holding("course.view_details"), stored)).toEqual({
+      title: false,
       closed: "shown",
       unlisted: "shown",
       approval: "shown",
@@ -258,6 +265,7 @@ describe("the sample session", () => {
 
   it("is read into the form with the course's own fields", () => {
     expect(settingsOf(course({ isClosed: true, inPerson: true }))).toEqual({
+      title: "Bina ve İzhar Şerhi",
       isClosed: true,
       requiresApproval: true,
       inPerson: true,
@@ -295,5 +303,35 @@ describe("the link to the course's page", () => {
     );
     expect(coursePageUrl("", "c-1")).toBeNull();
     expect(coursePageUrl(undefined, "c-1")).toBeNull();
+  });
+});
+
+describe("the course's name (MDRS-248)", () => {
+  it("is sent trimmed when it changed, and not at all when only spaces were added", () => {
+    expect(
+      courseSettingsPatch(stored, {
+        ...stored,
+        title: "  Emsile (Sarfa Giriş) ",
+      })
+    ).toEqual({ title: "Emsile (Sarfa Giriş)" });
+    expect(
+      courseSettingsPatch(stored, { ...stored, title: ` ${stored.title} ` })
+    ).toBeNull();
+  });
+
+  it("needs two letters at least and 200 characters at most, as the API takes it", () => {
+    expect(courseTitleProblem("Emsile")).toBeNull();
+    expect(courseTitleProblem("Em")).toBeNull();
+    expect(courseTitleProblem(" E ")).toBe("titleShort");
+    expect(courseTitleProblem("")).toBe("titleShort");
+    expect(courseTitleProblem("a".repeat(200))).toBeNull();
+    expect(courseTitleProblem("a".repeat(201))).toBe("titleLong");
+  });
+
+  it("may be changed by a holder of course.edit only", () => {
+    expect(controlsOf(holding("course.edit"), stored).title).toBe(true);
+    expect(
+      controlsOf(holding("course.settings", "session.manage"), stored).title
+    ).toBe(false);
   });
 });
