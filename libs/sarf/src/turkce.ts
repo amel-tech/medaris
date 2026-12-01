@@ -345,6 +345,13 @@ export const ederOf = ({ on, kok }: Fiil): string => on + genis(kok);
 /** yardım etme: the verbal noun the ism-i zaman, mekân and âlet are glossed with. */
 export const etmeOf = ({ on, kok }: Fiil): string => on + olumsuz(kok);
 
+/**
+ * yardım etmecik, yazmacık: the diminutive the ism-i tasğîr is glossed with,
+ * the verbal noun with -cik/-cık.
+ */
+export const etmecikOf = ({ on, kok }: Fiil): string =>
+  `${on}${olumsuz(kok)}c${A(kok) === "a" ? "ı" : "i"}k`;
+
 // ---- the meaning as typed (the first generator's dialog) -------------------------
 
 /**

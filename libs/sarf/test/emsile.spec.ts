@@ -32,11 +32,11 @@ const NASARA: [string, string, string][] = [
   ["لَا تَنْصُرْ", "Nehy-i hâzır", "yardım etme"],
   ["مَنْصَرٌ", "İsm-i zaman-mekân / masdar-ı mîmî", "yardım etme zamanı / yeri"],
   ["مِنْصَرٌ", "İsm-i âlet", "yardım etme aleti"],
-  ["نَصْرَةً", "Masdar-ı binâ-i merre", "bir kere yardım etmek"],
-  ["نِصْرَةً", "Masdar-ı binâ-i nev'", "bir türlü yardım etmek"],
-  ["نُصَيْرٌ", "İsm-i tasğîr", "küçük bir yardım etme"],
+  ["نَصْرَةً", "Masdar-ı binâ-i merra", "bir kere yardım etmek"],
+  ["نِصْرَةً", "Masdar-ı binâ-i nev'i", "bir türlü yardım etmek"],
+  ["نُصَيْرٌ", "İsm-i tasğîr", "yardım etmecik"],
   ["نَصْرِيٌّ", "İsm-i mensûb", "yardım etmeye mensup"],
-  ["نَصَّارٌ", "Mübâlağa ism-i fâil", "çok yardım eden"],
+  ["نَصَّارٌ", "Mübâlağa ism-i fâil", "mübalağalı yardım eden"],
   ["أَنْصَرُ", "İsm-i tafdîl", "daha / en çok yardım eden"],
   ["مَا أَنْصَرَهُ", "Fiil-i taaccüb-i evvel", "ne acayip yardım etti"],
   ["أَنْصِرْ بِهِ", "Fiil-i taaccüb-i sânî", "ne acayip yardım etti"],
@@ -83,6 +83,8 @@ describe("emsileKartlari", () => {
     expect(anlam.ismi_meful).toBe("yazılan");
     expect(anlam.muzari).toBe("yazıyor / yazar");
     expect(anlam.ismi_alet).toBe("yazma aleti");
+    expect(anlam.ismi_tasgir).toBe("yazmacık");
+    expect(anlam.mubalaga).toBe("mübalağalı yazan");
   });
 
   it("leaves the meanings empty with no mastar, the names kept", () => {

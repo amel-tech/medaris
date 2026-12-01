@@ -5,8 +5,9 @@ import { Button } from "@medaris/ui/mds/button";
 import { EmptyState } from "@medaris/ui/mds/empty-state";
 import { useToaster } from "@medaris/ui/mds/toast";
 import { useRouter } from "next/navigation";
-import { useTranslations } from "next-intl";
+import { useLocale, useTranslations } from "next-intl";
 import { useState, useTransition } from "react";
+import { htmlLangDir, localeOf } from "~/lib/i18n/locale";
 import type { Messages } from "~/lib/i18n/messages";
 import { handleUnauthenticated } from "~/lib/unauthenticated";
 import { deleteCard } from "../actions";
@@ -35,6 +36,7 @@ export function DeckDetailScreen({
 }) {
   const t = useTranslations("nazar");
   const words = t as unknown as Messages;
+  const { dir: pageDir } = htmlLangDir(localeOf(useLocale()));
   const router = useRouter();
   const { notify } = useToaster();
   const [pending, startTransition] = useTransition();
@@ -78,9 +80,15 @@ export function DeckDetailScreen({
         {cards.length === 0 ? (
           <EmptyState>{words("Decks.cardsEmpty")}</EmptyState>
         ) : (
-          <ul className="m-0 grid list-none auto-rows-fr gap-2 p-0 [grid-template-columns:repeat(auto-fill,minmax(10rem,1fr))]">
+          // The grid runs right to left, as an Emsile is read: the first card
+          // (نَصَرَ) top right. Each card keeps the page's own direction inside,
+          // so its Turkish and its buttons sit as on any other tile.
+          <ul
+            dir="rtl"
+            className="m-0 grid list-none auto-rows-fr gap-2 p-0 [grid-template-columns:repeat(auto-fill,minmax(10rem,1fr))]"
+          >
             {cards.map((card) => (
-              <li key={card.id} className="min-w-0">
+              <li key={card.id} dir={pageDir} className="min-w-0">
                 <CardTile
                   card={card}
                   busy={pending}

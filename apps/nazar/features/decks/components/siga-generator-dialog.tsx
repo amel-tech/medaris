@@ -52,22 +52,32 @@ const sigaLabel = (words: Messages, meta: SigaMeta): string => {
   return `${words(`Decks.siga.${row}`)} · ${words(`Decks.siga.${number}`)}`;
 };
 
-const GROUP_TITLE: Record<SigaGroup, string> = {
-  emsile: "Decks.siga.emsileTitle",
-  mazi: "Decks.siga.kipMazi",
-  muzari: "Decks.siga.kipMuzari",
+/** The box's label: "Emsile-i Muhtelife (24 sîga)", "Emsile-i Muttarıde". */
+const GROUP_LABEL: Record<SigaGroup, string> = {
+  muhtelife: "Decks.siga.groupMuhtelife",
+  muttaride: "Decks.siga.groupMuttaride",
 };
 
-const GROUP_LABEL = (words: Messages, group: SigaGroup): string =>
-  group === "emsile"
-    ? words("Decks.siga.kipEmsile")
-    : words("Decks.siga.kipCount", { kip: words(GROUP_TITLE[group]) });
+/**
+ * The preview's parts: the Muhtelife, then the Muttarıde's two çekim, each
+ * under its own heading.
+ */
+const PREVIEW_PARTS: readonly {
+  group: SigaGroup;
+  kip: "mazi" | "muzari" | null;
+  title: string;
+}[] = [
+  { group: "muhtelife", kip: null, title: "Decks.siga.muhtelifeTitle" },
+  { group: "muttaride", kip: "mazi", title: "Decks.siga.muttarideMazi" },
+  { group: "muttaride", kip: "muzari", title: "Decks.siga.muttarideMuzari" },
+];
 
 /**
  * "Sîgaları üret": the müderris types a word (نَصَرَ) and picks its bâb, and
- * the formula drafts every sîga of it as a card: the Emsile's twenty-four,
- * each the Arabic, the sîga's name and the meaning, and if asked the fourteen
- * of the mâzî and of the muzâri. The müderris corrects any field and saves
+ * the formula drafts every sîga of it as a card. Two choices: the Emsile-i
+ * Muhtelife's twenty-four, each the Arabic, the sîga's name and the meaning;
+ * the Emsile-i Muttarıde, the fourteen of the mâzî and the fourteen of the
+ * muzâri. The müderris corrects any field and saves
  * them all through the endpoint "Kart ekle" uses. The sîga's name goes to
  * `contentMeta.siga`, the meaning alone to the back; a çekim cell keeps its
  * place in `contentMeta`, so tedris-web can lay the deck out as a table.
@@ -88,7 +98,7 @@ export function SigaGeneratorDialog({
   const [pending, startTransition] = useTransition();
   const [root, setRoot] = useState("");
   const [bab, setBab] = useState<BabKey>("nasara");
-  const [groups, setGroups] = useState<SigaGroup[]>(["emsile"]);
+  const [groups, setGroups] = useState<SigaGroup[]>(["muhtelife"]);
   const [mastar, setMastar] = useState("");
   const [maziMeaning, setMaziMeaning] = useState("");
   const [muzariMeaning, setMuzariMeaning] = useState("");
@@ -210,13 +220,14 @@ export function SigaGeneratorDialog({
       {drafts ? (
         <div className="flex flex-col gap-5">
           <p className="mds-body-sm">{words("Decks.siga.previewHint")}</p>
-          {SIGA_GROUPS.filter((group) => groups.includes(group)).map(
-            (group) => (
-              <section key={group} className="flex flex-col gap-3">
-                <h3 className="mds-h4">{words(GROUP_TITLE[group])}</h3>
+          {PREVIEW_PARTS.filter((part) => groups.includes(part.group)).map(
+            ({ group, kip, title }) => (
+              <section key={title} className="flex flex-col gap-3">
+                <h3 className="mds-h4">{words(title)}</h3>
                 <ol className="m-0 flex list-none flex-col gap-3 p-0">
                   {drafts.map((draft, index) =>
-                    draft.group === group ? (
+                    draft.group === group &&
+                    (kip === null || draft.cell?.kip === kip) ? (
                       <li key={draft.key}>
                         {draft.cell ? (
                           // A çekim cell: its place labels both faces. The
@@ -343,7 +354,7 @@ export function SigaGeneratorDialog({
             {SIGA_GROUPS.map((group) => (
               <Checkbox
                 key={group}
-                label={GROUP_LABEL(words, group)}
+                label={words(GROUP_LABEL[group])}
                 aria-invalid={groupsMissing || undefined}
                 aria-describedby={groupsMissing ? groupsErrorId : undefined}
                 checked={groups.includes(group)}
@@ -356,7 +367,7 @@ export function SigaGeneratorDialog({
               </p>
             ) : null}
           </fieldset>
-          {groups.includes("emsile") ? (
+          {groups.includes("muhtelife") ? (
             <Field
               label={words("Decks.siga.mastar")}
               help={words("Decks.siga.mastarHelp")}
@@ -369,29 +380,29 @@ export function SigaGeneratorDialog({
               />
             </Field>
           ) : null}
-          {groups.includes("mazi") ? (
-            <Field
-              label={words("Decks.siga.maziMeaning")}
-              help={words("Decks.siga.maziMeaningHelp")}
-            >
-              <Input
-                name="maziMeaning"
-                value={maziMeaning}
-                onChange={(event) => setMaziMeaning(event.target.value)}
-              />
-            </Field>
-          ) : null}
-          {groups.includes("muzari") ? (
-            <Field
-              label={words("Decks.siga.muzariMeaning")}
-              help={words("Decks.siga.muzariMeaningHelp")}
-            >
-              <Input
-                name="muzariMeaning"
-                value={muzariMeaning}
-                onChange={(event) => setMuzariMeaning(event.target.value)}
-              />
-            </Field>
+          {groups.includes("muttaride") ? (
+            <>
+              <Field
+                label={words("Decks.siga.maziMeaning")}
+                help={words("Decks.siga.maziMeaningHelp")}
+              >
+                <Input
+                  name="maziMeaning"
+                  value={maziMeaning}
+                  onChange={(event) => setMaziMeaning(event.target.value)}
+                />
+              </Field>
+              <Field
+                label={words("Decks.siga.muzariMeaning")}
+                help={words("Decks.siga.muzariMeaningHelp")}
+              >
+                <Input
+                  name="muzariMeaning"
+                  value={muzariMeaning}
+                  onChange={(event) => setMuzariMeaning(event.target.value)}
+                />
+              </Field>
+            </>
           ) : null}
         </div>
       )}

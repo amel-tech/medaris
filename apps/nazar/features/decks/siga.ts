@@ -17,10 +17,14 @@ import {
 import type { CardBody } from "./actions";
 import { type CardType, FACE_MAX, FACE_MIN } from "./decks";
 
-/** What the dialog can draft: the Emsile's 24, and the çekim of two tenses. */
-export type SigaGroup = "emsile" | "mazi" | "muzari";
+/**
+ * What the dialog can draft: the Emsile-i Muhtelife (the 24 sîgas of one
+ * word) and the Emsile-i Muttarıde (the mâzî and the muzâri conjugated, 14
+ * sîgas each).
+ */
+export type SigaGroup = "muhtelife" | "muttaride";
 
-export const SIGA_GROUPS: readonly SigaGroup[] = ["emsile", "mazi", "muzari"];
+export const SIGA_GROUPS: readonly SigaGroup[] = ["muhtelife", "muttaride"];
 
 /**
  * One card as the müderris sees it before saving: the Arabic, the sîga's name
@@ -51,8 +55,9 @@ export interface SigaDraftRequest {
 }
 
 /**
- * The drafts a word gives, the Emsile first and then the mâzî and muzâri
- * çekim, as each was asked for. Null when the word cannot be conjugated.
+ * The drafts a word gives, the Muhtelife first and then the Muttarıde (the
+ * mâzî's çekim, then the muzâri's), as each was asked for. Null when the word
+ * cannot be conjugated.
  */
 export function sigaFormDrafts(
   request: SigaDraftRequest
@@ -64,10 +69,10 @@ export function sigaFormDrafts(
   });
   if (!sarf) return null;
   const drafts: SigaFormDraft[] = [];
-  if (request.groups.includes("emsile")) {
+  if (request.groups.includes("muhtelife")) {
     for (const kart of emsileKartlari(sarf)) {
       drafts.push({
-        group: "emsile",
+        group: "muhtelife",
         key: `emsile-${kart.id}`,
         contentFront: kart.arabic,
         siga: kart.siga,
@@ -77,22 +82,19 @@ export function sigaFormDrafts(
       });
     }
   }
-  const kips = (["mazi", "muzari"] as const).filter((kip) =>
-    request.groups.includes(kip)
-  );
-  if (kips.length > 0) {
+  if (request.groups.includes("muttaride")) {
     const cekim =
       generateSigas({
         root: request.root,
         bab: request.bab,
-        kips,
+        kips: ["mazi", "muzari"],
         maziMeaning: request.maziMeaning,
         muzariMeaning: request.muzariMeaning,
       }) ?? [];
     for (const draft of cekim) {
       const m = draft.contentMeta;
       drafts.push({
-        group: m.kip === "mazi" ? "mazi" : "muzari",
+        group: "muttaride",
         key: `${m.kip}-${m.sahis}-${m.cinsiyet}-${m.sayi}`,
         contentFront: draft.contentFront,
         siga: "",

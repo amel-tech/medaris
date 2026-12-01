@@ -18,6 +18,7 @@ import {
   ederOf,
   edilenOf,
   ediyorOf,
+  etmecikOf,
   etmeOf,
   type Fiil,
   mastarOf,
@@ -70,8 +71,8 @@ export const SIGA_ADLARI: Record<EmsileKartId, string> = {
   nehyi_hazir: "Nehy-i hâzır",
   ismi_zaman_mekan: "İsm-i zaman-mekân / masdar-ı mîmî",
   ismi_alet: "İsm-i âlet",
-  masdar_merre: "Masdar-ı binâ-i merre",
-  masdar_nev: "Masdar-ı binâ-i nev'",
+  masdar_merre: "Masdar-ı binâ-i merra",
+  masdar_nev: "Masdar-ı binâ-i nev'i",
   ismi_tasgir: "İsm-i tasğîr",
   ismi_mensub: "İsm-i mensûb",
   mubalaga: "Mübâlağa ism-i fâil",
@@ -149,11 +150,11 @@ function anlam(fiil: Fiil, id: EmsileKartId): string {
     case "masdar_nev":
       return `bir türlü ${mastarOf(fiil)}`;
     case "ismi_tasgir":
-      return `küçük bir ${etmeOf(fiil)}`;
+      return etmecikOf(fiil);
     case "ismi_mensub":
       return `${mastarYonelme(fiil)} mensup`;
     case "mubalaga":
-      return `çok ${edenOf(fiil)}`;
+      return `mübalağalı ${edenOf(fiil)}`;
     case "ismi_tafdil":
       return `daha / en çok ${edenOf(fiil)}`;
     case "taaccub_evvel":
