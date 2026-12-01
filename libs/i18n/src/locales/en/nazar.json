@@ -2152,7 +2152,7 @@
     "cardSaved": "Card saved",
     "cardRemoved": "Card deleted",
     "add": "Add",
-    "quickAddHint": "Press Enter to add; paste two columns from Excel",
+    "quickAddHint": "Press Enter to add; paste two columns from Excel, or three (Arabic · sîga name · meaning)",
     "pasteReady": "{count} cards ready",
     "pasteSkipped": "lines to be skipped: {lines}",
     "pasteAll": "Add all",

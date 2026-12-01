@@ -2152,7 +2152,7 @@
     "cardSaved": "تم حفظ البطاقة",
     "cardRemoved": "تم حذف البطاقة",
     "add": "أضف",
-    "quickAddHint": "اضغط Enter للإضافة؛ يمكن لصق عمودين من Excel",
+    "quickAddHint": "اضغط Enter للإضافة؛ يمكن لصق عمودين من Excel أو ثلاثة (العربية · اسم الصيغة · المعنى)",
     "pasteReady": "{count} بطاقة جاهزة",
     "pasteSkipped": "أسطر سيتم تخطيها: {lines}",
     "pasteAll": "أضف الكل",

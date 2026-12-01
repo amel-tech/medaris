@@ -2152,7 +2152,7 @@
     "cardSaved": "Kart kaydedildi",
     "cardRemoved": "Kart silindi",
     "add": "Ekle",
-    "quickAddHint": "Enter ile ekleyin; Excel’den iki sütun yapıştırılabilir",
+    "quickAddHint": "Enter ile ekleyin; Excel’den iki sütun ya da üç sütun (Arapça · sîga adı · anlam) yapıştırılabilir",
     "pasteReady": "{count} kart hazır",
     "pasteSkipped": "atlanacak satırlar: {lines}",
     "pasteAll": "Hepsini ekle",
