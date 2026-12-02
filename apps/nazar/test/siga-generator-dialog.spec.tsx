@@ -57,7 +57,7 @@ beforeEach(() => {
 });
 afterEach(cleanup);
 
-describe("Sîgaları üret: the Emsile", () => {
+describe("Sîgaları üret: the Emsile-i Muhtelife", () => {
   it("drafts the 24 cards of a word, each the Arabic, the sîga's name and the meaning", async () => {
     await mount();
     await typeInto(field("root"), "نَصَرَ");
@@ -126,12 +126,11 @@ describe("Sîgaları üret: the Emsile", () => {
   });
 });
 
-describe("Sîgaları üret: the çekim of the mâzî and the muzâri", () => {
+describe("Sîgaları üret: the Emsile-i Muttarıde, the mâzî and the muzâri conjugated", () => {
   const fill = async () => {
     await typeInto(field("root"), "ن ص ر");
-    await tick("Emsile · 24");
-    await tick("Mâzî · 14");
-    await tick("Muzâri · 14");
+    await tick("Emsile-i Muhtelife");
+    await tick("Emsile-i Muttarıde");
     await typeInto(field("maziMeaning"), "yardım etti");
     await typeInto(field("muzariMeaning"), "yardım ediyor");
   };
@@ -194,13 +193,28 @@ describe("Sîgaları üret: the çekim of the mâzî and the muzâri", () => {
     expect(refresh).toHaveBeenCalled();
   });
 
-  it("drafts one tense when the other is unticked", async () => {
+  it("offers only the two Emsiles, and drafts both when both are ticked", async () => {
     await mount();
+    const boxes = [...dialog().querySelectorAll("label")]
+      .map((l) => l.textContent?.trim())
+      .filter((text) => text?.startsWith("Emsile-i"));
+    expect(boxes).toEqual([
+      "Emsile-i Muhtelife (24 sîga)",
+      "Emsile-i Muttarıde",
+    ]);
     await fill();
-    await tick("Muzâri · 14");
+    await tick("Emsile-i Muhtelife");
+    await typeInto(field("mastar"), "yardım etmek");
     await click(button("Önizle"));
-    expect(faces()).toHaveLength(28);
-    expect(button("14 kartı kaydet")).toBeDefined();
+    expect(faces()).toHaveLength(72 + 56);
+    expect(
+      [...dialog().querySelectorAll("h3")].map((h) => h.textContent)
+    ).toEqual([
+      "Emsile-i Muhtelife",
+      "Emsile-i Muttarıde · Mâzî",
+      "Emsile-i Muttarıde · Muzâri",
+    ]);
+    expect(button("52 kartı kaydet")).toBeDefined();
   });
 
   it("goes back to the word without losing what was typed", async () => {
@@ -237,12 +251,12 @@ describe("Sîgaları üret: the çekim of the mâzî and the muzâri", () => {
   it("ties the error to the boxes when none is ticked", async () => {
     await mount();
     await typeInto(field("root"), "ن ص ر");
-    await tick("Emsile · 24");
+    await tick("Emsile-i Muhtelife");
     await click(button("Önizle"));
     const error = dialog().querySelector(".mds-error") as HTMLElement;
-    expect(error.textContent).toBe("En az bir kip seçin.");
+    expect(error.textContent).toBe("En az birini seçin.");
     const boxes = [...dialog().querySelectorAll("[role=checkbox]")];
-    expect(boxes).toHaveLength(3);
+    expect(boxes).toHaveLength(2);
     expect(
       boxes.every((b) => b.getAttribute("aria-describedby")?.includes(error.id))
     ).toBe(true);

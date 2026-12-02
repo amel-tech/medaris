@@ -110,6 +110,10 @@ describe("CardTile", () => {
     );
     const [arabic, name, meaning] = lines();
     expect(arabic?.className).toContain("truncate");
+    // The Arabic one and a half times the body size.
+    expect(arabic?.className).toContain(
+      "text-[length:calc(var(--fs-body)*1.5)]"
+    );
     expect(arabic?.title).toBe("مَا أَنْصَرَهُ وَأَنْصِرْ بِهِ");
     expect(name?.className).toContain("line-clamp-2");
     expect(meaning?.className).toContain("line-clamp-2");

@@ -130,7 +130,7 @@ const Face = ({
       ) : null}
       {arabic ? (
         <span
-          className="font-arabic text-center text-[length:var(--fs-arabic)] leading-[var(--lh-arabic-text)]"
+          className="font-arabic text-center text-[length:calc(var(--fs-arabic)*1.5)] leading-[var(--lh-arabic-text)]"
           dir="rtl"
           lang="ar"
         >

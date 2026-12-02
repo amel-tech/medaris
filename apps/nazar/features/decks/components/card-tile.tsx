@@ -145,8 +145,10 @@ export function CardTile({
   return (
     <div className="flex h-full items-start gap-1 rounded-md border border-neutral-subtle bg-neutral-surface p-2">
       <div className="flex min-w-0 flex-1 flex-col">
+        {/* The Arabic one and a half times the body size, so a sîga reads at
+            a glance. Not `.mds-body`: its own font-size would win. */}
         <span
-          className="mds-body truncate"
+          className="truncate font-arabic text-[length:calc(var(--fs-body)*1.5)] leading-[var(--lh-body)] text-neutral-default"
           lang="ar"
           dir="rtl"
           title={card.contentFront}
