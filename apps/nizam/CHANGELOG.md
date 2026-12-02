@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.14](https://github.com/amel-tech/medaris/compare/nizam-web-v0.2.13...nizam-web-v0.2.14) (2026-12-02)
+
+
+### Features
+
+* **tedrisat, nizam-web, nazar-web, tedris-web, sarf, i18n:** emsile material, MDRS-194, MDRS-211 ([#447](https://github.com/amel-tech/medaris/issues/447)) ([c1a6854](https://github.com/amel-tech/medaris/commit/c1a6854f152556577f473fc1796cb9c710828c8c))
+
 ## [0.2.13](https://github.com/amel-tech/medaris/compare/nizam-web-v0.2.12...nizam-web-v0.2.13) (2026-11-24)
 
 
