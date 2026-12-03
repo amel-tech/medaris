@@ -26,6 +26,7 @@ import {
   chipOf,
   hostOf,
   recordingErrorKey,
+  recordingOpenHref,
   recordingsMoved,
   type SessionSlot,
   slotCounts,
@@ -42,7 +43,10 @@ import { ReleaseDialog } from "./release-dialog";
 /**
  * The weeks of Ders kayıtları, newest first, each a table of its sessions and
  * the recording each holds: its title, where it lives (the provider chip, or
- * the host when it has no name), whether it plays yet and who may watch it. A
+ * the host when it has no name), whether it plays yet and who may watch it.
+ * Its "Aç" opens a pasted link at its host and a Bunny video on the celse's
+ * watch page in Tedris, since Bunny refuses its player opened on its own
+ * (`recordingOpenHref`). A
  * session that has none offers "Kayıt ekle", one still ahead too: its
  * recording opens to talebe at its start (26 October); a recording offers
  * "Düzenle" to a holder of `recording.manage` and to a holder of
@@ -67,13 +71,16 @@ import { ReleaseDialog } from "./release-dialog";
  * recording, as in the recording's own dialog.
  */
 export function RecordingsTable({
+  courseId,
   blocks,
   closed,
   can,
   locale,
   timeZone,
   courseTimeZone,
+  tedrisUrl,
 }: {
+  courseId: string;
   blocks: WeekBlock[];
   /** the course is closed: nothing is opened to everyone */
   closed: boolean;
@@ -83,6 +90,8 @@ export function RecordingsTable({
   timeZone: string;
   /** the course's zone, which the release times are typed and written in */
   courseTimeZone: string;
+  /** Tedris's address, where a Bunny video's "Aç" leads; null when it is not set */
+  tedrisUrl: string | null;
 }) {
   const t = useTranslations("nazar");
   const words = t as unknown as Messages;
@@ -225,6 +234,11 @@ export function RecordingsTable({
           );
         }
         const chip = chipOf(recording.provider);
+        const openHref = recordingOpenHref(
+          recording,
+          { courseId, lessonId: slot.lessonId },
+          tedrisUrl
+        );
         return (
           <span className="flex min-inline-0 flex-col gap-1">
             <span className="font-semibold">
@@ -238,10 +252,10 @@ export function RecordingsTable({
                   {hostOf(recording.url)}
                 </bdi>
               ) : null}
-              {recording.url ? (
+              {openHref ? (
                 <a
                   className="mds-link"
-                  href={recording.url}
+                  href={openHref}
                   target="_blank"
                   rel="noopener noreferrer"
                   aria-label={t("Recordings.openLabel", {
