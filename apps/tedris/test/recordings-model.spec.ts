@@ -312,10 +312,28 @@ describe("recordingAction (tedris/24, MDRS-285)", () => {
 
   it.each([
     ["YouTube", rec("a", { visibility: "PUBLIC" })],
-    ["Bunny", { ...bunny, visibility: "PUBLIC" } as RecordingResponse],
     ["Drive", drive],
+    ["another host", other],
   ])("opens a ready %s recording at its host for a viewer who may not, whom the watch page would turn away", (_label, recording) => {
     expect(recordingAction(recording, false)).toBe("open");
+  });
+
+  it("plays a ready Bunny recording in the tab for that viewer: Bunny refuses its player opened on its own", () => {
+    expect(
+      recordingAction(
+        { ...bunny, visibility: "PUBLIC" } as RecordingResponse,
+        false
+      )
+    ).toBe("play");
+  });
+
+  it.each([
+    ["unsigned", PLAYER],
+    ["on Bunny's older iframe host", SIGNED.replace("player.", "iframe.")],
+  ])("opens at its host, as the locked lesson page does, a Bunny link it will not frame: %s", (_label, url) => {
+    expect(recordingAction(rec("a", { provider: "BUNNY", url }), false)).toBe(
+      "open"
+    );
   });
 
   it.each([
