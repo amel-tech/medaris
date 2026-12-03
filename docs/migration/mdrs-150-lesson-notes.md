@@ -12,14 +12,16 @@ commands run from the repository root unless a `cd` says otherwise.
 | --- | --- |
 | table `lesson_notes` (`id`, `lesson_id` → `lessons` ON DELETE RESTRICT, `author_id`, `offset_seconds` null or ≥ 0, `body`, two timestamps; index on `(author_id, lesson_id)`) | migration `0051_lesson_notes` (was `0047`), rollback `rollbacks/0051_lesson_notes.down.sql` |
 | `GET` / `POST /lessons/:id/notes`, `PATCH` / `DELETE /lessons/:id/notes/:noteId` | `apps/tedrisat/src/lesson-note/` |
-| the notes panel on the recordings tab and on the session page, the YouTube IFrame position hook | `apps/tedris/features/courses/` (`lesson-notes.tsx`, `youtube-player.ts`, `lesson-note-model.ts`) |
+| the notes panel on the recordings tab and on the session page, the YouTube IFrame position hook (and Bunny's Player.js one, MDRS-264) | `apps/tedris/features/courses/` (`lesson-notes.tsx`, `youtube-player.ts`, `bunny-player.ts`, `lesson-note-model.ts`) |
 | a real delete of a course, and the archive's hard delete of a week or a session, delete the notes first | `course/course-purge.ts`, `archive/archive.repository.ts` |
 
 **Privacy is structural.** There is no method of `LessonNoteRepository` that reads or writes a note
 without its author, so "somebody else's note" and "no such note" are the same empty result (404
 `LESSON_NOTE_NOT_FOUND`), for the başnazım too. There is no route that reads a note by id or across
-sessions, and no response about a session carries a note. A Bunny player has no position API here: the
-position of a note on a player that is not YouTube's is a number the talebe types, as before.
+sessions, and no response about a session carries a note. A Bunny player had no position API here: the
+position of a note on a player that is not YouTube's was a number the talebe typed. Since MDRS-264 the
+Bunny player's position is read and moved through Player.js (`bunny-player.ts`); on any other host, and
+until a player answers, the time is still typed.
 
 ## What the port changed
 

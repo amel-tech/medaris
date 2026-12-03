@@ -218,7 +218,7 @@ describe("WatchPage: what plays for this viewer", () => {
     });
   });
 
-  it("plays a Bunny recording in the link signed for this viewer; the notes get no position, the counter listens", async () => {
+  it("plays a Bunny recording in the link signed for this viewer; the notes read its position and the counter listens (MDRS-264)", async () => {
     const props = await watch(course(), session(), {
       kind: "recording",
       recording: recording({
@@ -235,9 +235,21 @@ describe("WatchPage: what plays for this viewer", () => {
       openUrl: BUNNY,
       bunny: true,
       facts: "Ders kaydı",
-      reportsPosition: false,
+      reportsPosition: true,
       tracked: "bunny",
       view: null,
+    });
+  });
+
+  it("gives no position on a Bunny recording to a viewer who takes no notes", async () => {
+    const props = await watch(course({ enrollment: undefined }), session(), {
+      kind: "recording",
+      recording: recording({ provider: "BUNNY", url: BUNNY }) as never,
+    });
+    expect(props.video).toMatchObject({
+      embedUrl: BUNNY,
+      reportsPosition: false,
+      tracked: null,
     });
   });
 });

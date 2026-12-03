@@ -6,9 +6,10 @@ import { cleanup, click, render, settle } from "./dom";
 
 /**
  * The notes panel (MDRS-150): the author's notes next to a video, a new note
- * stamped from the YouTube player when there is one, and a typed time when
- * there is not (Drive and other hosts report no position). With no video on
- * screen at all, the celse's clock while it is live (MDRS-266).
+ * stamped from the YouTube player, or Bunny's (MDRS-264), when there is one,
+ * and a typed time when there is not (Drive and other hosts report no
+ * position) or the player has not answered. With no video on screen at all,
+ * the celse's clock while it is live (MDRS-266).
  */
 
 const mocks = vi.hoisted(() => ({
@@ -17,6 +18,7 @@ const mocks = vi.hoisted(() => ({
   update: vi.fn(),
   remove: vi.fn(),
   player: { current: null as null | Record<string, unknown> },
+  bunny: { current: null as null | Record<string, unknown> },
 }));
 
 vi.mock("next-intl", async () => {
@@ -65,6 +67,21 @@ vi.mock("../features/courses/youtube-player", () => ({
   },
 }));
 
+// The real hook speaks Player.js to Bunny's frame (bunny-player.spec.ts).
+const bunnyFrames: Array<string | null> = [];
+vi.mock("~/features/courses/bunny-player", () => ({
+  useBunnyPlayer: (frameId: string | null) => {
+    bunnyFrames.push(frameId);
+    return frameId ? mocks.bunny.current : null;
+  },
+}));
+vi.mock("../features/courses/bunny-player", () => ({
+  useBunnyPlayer: (frameId: string | null) => {
+    bunnyFrames.push(frameId);
+    return frameId ? mocks.bunny.current : null;
+  },
+}));
+
 const note = (
   id: string,
   over: Partial<LessonNoteResponse> = {}
@@ -91,13 +108,16 @@ beforeEach(() => {
   }
   mocks.list.mockResolvedValue(ok([]));
   mocks.player.current = null;
+  mocks.bunny.current = null;
   frames.length = 0;
+  bunnyFrames.length = 0;
 });
 afterEach(cleanup);
 
 const mount = async (
   props: {
     frameId?: string | null;
+    player?: "youtube" | "bunny";
     clock?: {
       startsAt: string | null;
       durationMinutes?: number;
@@ -198,6 +218,7 @@ describe("with the YouTube player", () => {
     mocks.player.current = player(754);
     const host = await mount({ frameId: "recording-frame" });
     expect(frames).toContain("recording-frame");
+    expect(bunnyFrames.every((id) => id === null)).toBe(true);
     expect(host.textContent).toContain("Oynatıcıdaki an yazılır");
 
     await act(async () => {
@@ -282,6 +303,44 @@ describe("with the YouTube player", () => {
     const host = await mount({ frameId: "recording-frame" });
     await click(button(host, "12:34"));
     expect(control.seekTo).toHaveBeenCalledWith(754);
+  });
+});
+
+describe("with the Bunny player (MDRS-264)", () => {
+  it("reads Bunny's frame, not YouTube's, and fills the time from it when the talebe starts writing", async () => {
+    mocks.player.current = player(1);
+    mocks.bunny.current = player(754);
+    const host = await mount({ frameId: "watch-frame", player: "bunny" });
+    expect(bunnyFrames).toContain("watch-frame");
+    expect(frames.every((id) => id === null)).toBe(true);
+    expect(host.textContent).toContain("Oynatıcıdaki an yazılır");
+
+    await act(async () => textarea(host).focus());
+    expect(timeInput(host).value).toBe("12:34");
+  });
+
+  it("moves Bunny's player when a note's time is pressed, and 'Şimdiki an' reads it", async () => {
+    const control = player(90);
+    mocks.bunny.current = control;
+    mocks.list.mockResolvedValue(ok([note("n1", { offsetSeconds: 754 })]));
+    const host = await mount({ frameId: "watch-frame", player: "bunny" });
+    await click(button(host, "12:34"));
+    expect(control.seekTo).toHaveBeenCalledWith(754);
+    await click(button(host, "Şimdiki an"));
+    expect(timeInput(host).value).toBe("1:30");
+  });
+
+  it("takes a typed time until the player answers", async () => {
+    mocks.list.mockResolvedValue(ok([note("n1", { offsetSeconds: 754 })]));
+    const host = await mount({ frameId: "watch-frame", player: "bunny" });
+    expect(host.textContent).toContain(
+      "İsteğe bağlı: oynatıcıdaki süreyi yaz."
+    );
+    expect(button(host, "Şimdiki an")).toBeUndefined();
+    expect(named(host, "Videoyu 12:34 anına götür")).toBeNull();
+    expect(host.querySelector("ul > li .mds-badge")?.textContent).toBe("12:34");
+    await act(async () => textarea(host).focus());
+    expect(timeInput(host).value).toBe("");
   });
 });
 

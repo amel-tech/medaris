@@ -44,7 +44,7 @@ export type WatchVideo =
       bunny: boolean;
       /** "Ders kaydı · 3 Ekim 2026 Cumartesi · 58 dk". */
       facts: string;
-      /** A YouTube frame with its player API on: the notes read its position. */
+      /** A YouTube frame with its player API on, or Bunny's: the notes read its position. */
       reportsPosition: boolean;
       /**
        * The player the counter listens to (MDRS-248), for an enrolled talebe
@@ -202,9 +202,14 @@ export function WatchView({
       </MediaPlayer>
     );
 
-  // Only a YouTube frame reports a position; with any other the time is typed.
+  // A YouTube or a Bunny frame reports a position; with any other the time is
+  // typed.
   const reportsPosition =
     video.kind === "stream" ? framedStream : video.reportsPosition;
+  const notesPlayer: TrackedPlayer =
+    video.kind === "recording" && video.tracked === "bunny"
+      ? "bunny"
+      : "youtube";
 
   // The chat fills its panel, as in the wireframe. Beside the video (the main,
   // a size container, at least 640 + 16 + 380 = 1036 px wide) the side column
@@ -315,6 +320,7 @@ export function WatchView({
               <LessonNotes
                 lessonId={lessonId}
                 frameId={reportsPosition ? WATCH_FRAME_ID : null}
+                player={notesPlayer}
               />
             </div>
           ) : null}

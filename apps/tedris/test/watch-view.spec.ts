@@ -472,7 +472,19 @@ describe("a recording", () => {
     expect(askPanel(host)).not.toBeNull();
   });
 
-  it("plays a Bunny recording in its signed frame, the time of a note typed", async () => {
+  it("plays a Bunny recording in its signed frame; the notes take a typed time until its player answers, then read and move it (MDRS-264)", async () => {
+    mocks.listNotes.mockResolvedValue(
+      ok([
+        {
+          id: "n1",
+          lessonId: "l1",
+          offsetSeconds: 754,
+          body: "Bâb-ı evvel",
+          createdAt: new Date("2026-10-03T18:00:00Z"),
+          updatedAt: new Date("2026-10-03T18:00:00Z"),
+        },
+      ] as LessonNoteResponse[])
+    );
     const host = await mount({
       video: {
         kind: "recording",
@@ -481,8 +493,8 @@ describe("a recording", () => {
         openUrl: BUNNY,
         bunny: true,
         facts: "Ders kaydı",
-        reportsPosition: false,
-        tracked: null,
+        reportsPosition: true,
+        tracked: "bunny",
         view: null,
       },
     });
@@ -497,6 +509,37 @@ describe("a recording", () => {
     expect(host.textContent).toContain(
       "İsteğe bağlı: oynatıcıdaki süreyi yaz."
     );
+
+    // Bunny's player answers from its frame (happy-dom loads none: the
+    // frame is given a window that records what the page sends it).
+    const sent: Array<Record<string, unknown>> = [];
+    const player = {
+      postMessage: (message: string) => sent.push(JSON.parse(message)),
+    };
+    Object.defineProperty(bunny, "contentWindow", { value: player });
+    const say = (event: string, value?: unknown) =>
+      act(async () => {
+        window.dispatchEvent(
+          new MessageEvent("message", {
+            data: JSON.stringify({ context: "player.js", event, value }),
+            origin: "https://player.mediadelivery.net",
+            source: player as unknown as Window,
+          })
+        );
+      });
+    await say("ready", {});
+    await say("timeupdate", { seconds: 90.4, duration: 3480 });
+    expect(host.textContent).not.toContain("İsteğe bağlı");
+    await click(button(host, "Şimdiki an"));
+    expect(
+      (notesPanel(host).querySelector("input") as HTMLInputElement).value
+    ).toBe("1:30");
+
+    sent.length = 0;
+    await click(button(host, "12:34"));
+    expect(sent).toEqual([
+      expect.objectContaining({ method: "setCurrentTime", value: 754 }),
+    ]);
   });
 });
 

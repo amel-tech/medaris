@@ -17,6 +17,7 @@ import {
   listLessonNotes,
   updateLessonNote,
 } from "../actions/notes";
+import { useBunnyPlayer } from "../bunny-player";
 import {
   formatOffset,
   LESSON_NOTE_BODY_MAX,
@@ -27,6 +28,7 @@ import {
 } from "../lesson-note-model";
 import { sessionStateOf } from "../session-model";
 import { type PlayerControl, useYouTubePlayer } from "../youtube-player";
+import type { TrackedPlayer } from "./watch-progress";
 
 type Load = { state: "loading" } | { state: "failed" } | { state: "ready" };
 
@@ -97,11 +99,12 @@ const GROWING =
  * session, and a note's time is the position from the start of the video, so
  * one taken on the stream points at the same moment in the recording.
  *
- * `frameId` names the YouTube frame on the page. With it the panel reads the
- * player's position for a new note and a note's time seeks the player; without
- * it (Bunny, Drive and other hosts report no position) the time is typed, and
- * may be left empty. Only the author's notes ever reach the panel: the API
- * returns no others.
+ * `frameId` names the player's frame on the page, and `player` whose it is:
+ * YouTube's, through its IFrame API, or Bunny's, through Player.js. With it
+ * the panel reads the player's position for a new note and a note's time
+ * seeks the player; without it (Drive and other hosts report no position), and
+ * until the player answers, the time is typed, and may be left empty. Only the
+ * author's notes ever reach the panel: the API returns no others.
  *
  * `clock` says there is no video on screen at all (MDRS-266): the panel is
  * about the celse itself, held on a meeting link, in person or not started
@@ -112,14 +115,19 @@ const GROWING =
 export function LessonNotes({
   lessonId,
   frameId = null,
+  player: host = "youtube",
   clock,
 }: {
   lessonId: string;
   frameId?: string | null;
+  /** Whose player `frameId` names. */
+  player?: TrackedPlayer;
   clock?: CelseClock;
 }) {
   const t = useTranslations("tedrisLearn.LessonNotes");
-  const player = useYouTubePlayer(frameId);
+  const youtube = useYouTubePlayer(host === "youtube" ? frameId : null);
+  const bunny = useBunnyPlayer(host === "bunny" ? frameId : null);
+  const player = host === "bunny" ? bunny : youtube;
   const celse = useCelseClock(clock);
   const video = clock === undefined;
   const [load, setLoad] = useState<Load>({ state: "loading" });
@@ -416,8 +424,9 @@ const NoteForm = ({
           </Button>
         </div>
         {player ? null : (
-          // Bunny, Drive and other hosts report no position: the talebe reads
-          // it off the player, or leaves it out. With no video, the line says
+          // Drive and other hosts report no position, nor a player that has
+          // not answered yet: the talebe reads it off the player, or leaves it
+          // out. With no video, the line says
           // the time is the celse's, from its clock while it is live and
           // typed otherwise (MDRS-266); it stays in sight, as no video
           // explains the number.
@@ -443,7 +452,7 @@ const NoteForm = ({
 
 /**
  * One note on the timeline: its time first (a button that moves the YouTube
- * player there, a label otherwise), its text after, its actions at the end.
+ * or Bunny player there, a label otherwise), its text after, its actions at the end.
  * In a narrow panel the text goes under the time and the actions; under a
  * page-wide video it keeps a reading measure of 70ch.
  */

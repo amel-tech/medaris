@@ -25,8 +25,8 @@ import { type WatchVideo, WatchView } from "./watch-view";
  * page learns the stream ended. A YouTube recording's frame gets it for an
  * enrolled talebe, whose notes read and move its position (MDRS-150). A Bunny
  * recording plays in the player link tedrisat signed for this viewer in this
- * response (MDRS-114); it reports no position to the notes, but the counter
- * hears it through Player.js (MDRS-248).
+ * response (MDRS-114); its player speaks Player.js, through which the counter
+ * hears it (MDRS-248) and the talebe's notes read and move its position.
  */
 export const WatchPage = async ({
   course,
@@ -56,10 +56,9 @@ export const WatchPage = async ({
   } else {
     const { recording } = target;
     const embed = embedUrlOf(recording.provider, recording.url);
-    const reportsPosition =
-      talebe && recording.provider === "YOUTUBE" && embed !== null;
-    // The counter (MDRS-248): a framed YouTube or Bunny recording, for an
-    // enrolled talebe, who also gets back where they stopped.
+    // The counter (MDRS-248) and the notes' position (MDRS-150): a framed
+    // YouTube or Bunny recording, for an enrolled talebe, who also gets back
+    // where they stopped.
     const tracked =
       talebe && embed !== null
         ? recording.provider === "YOUTUBE"
@@ -68,6 +67,7 @@ export const WatchPage = async ({
             ? ("bunny" as const)
             : null
         : null;
+    const reportsPosition = tracked !== null;
     const view = tracked
       ? ((await getMyLessonViews(course.id))?.find(
           (v) => v.lessonId === session.id

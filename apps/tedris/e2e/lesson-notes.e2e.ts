@@ -381,9 +381,11 @@ test.describe("the enrolled talebe", () => {
     expect(Math.abs((await top()) - before)).toBeLessThanOrEqual(1);
   });
 
-  test("on a pasted Bunny link: the time is typed, there is no position to take, and the note keeps it", async ({
+  test("on a pasted Bunny link whose player does not answer: the time is typed, there is no position to take, and the note keeps it", async ({
     page,
   }) => {
+    // Bunny's hosts are blocked, so its player never answers Player.js
+    // (MDRS-264) and the panel keeps the typed time.
     await blockBunny(page);
     const s = fixture.sessions.bunny;
     await openWatchPage(page, s.id, "Kaydı izle");
