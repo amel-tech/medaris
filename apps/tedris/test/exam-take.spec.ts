@@ -593,6 +593,40 @@ describe("the exam page (MDRS-299)", () => {
     expect(toggle.getAttribute("aria-expanded")).toBe("false");
   });
 
+  it("says before the start until when a late talebe may start (MDRS-248)", async () => {
+    const host = await mount(briefing());
+    const fact = host.querySelector("[data-testid=late-start-fact]");
+    expect(fact?.textContent).toMatch(
+      /^Sınava en geç .+ saatine kadar başlayabilirsin; bu saatten sonra başlayamazsın\./
+    );
+  });
+
+  it("says the late window has passed, and that the exam can no longer be started (MDRS-248)", async () => {
+    const host = await mount(briefing({ window: "CLOSED" }));
+    expect(host.textContent).toContain("Geç başlama süresi doldu");
+    expect(host.textContent).toContain(
+      "Bu saatten sonra sınava başlayamazsın."
+    );
+    expect(button(host, "Sınava başla")).toBeUndefined();
+  });
+
+  it("shows why when the start is refused past the late window (MDRS-248)", async () => {
+    mocks.startExamAttempt.mockResolvedValue({
+      success: false,
+      error: "not open",
+      status: 409,
+      code: "EXAM_NOT_OPEN",
+    });
+    mocks.readExamBriefing.mockResolvedValue(
+      ok(briefing({ window: "CLOSED" }))
+    );
+    const host = await mount(briefing());
+    await click(button(host, "Sınava başla"));
+    await settle();
+    expect(mocks.readExamBriefing).toHaveBeenCalledWith("l1");
+    expect(host.textContent).toContain("Geç başlama süresi doldu");
+  });
+
   it("names the list's colours among what to know before the start", async () => {
     const host = await mount(briefing());
     expect(host.textContent).toContain(

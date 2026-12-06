@@ -195,9 +195,10 @@ export const pointsFit = (
 // ----- publishing ------------------------------------------------------------------------------
 
 /**
- * The latest start the page fills in: the earliest plus ten minutes. Those
- * who asked for exams, relayed on 22 Nov 2026: "'sınava en geç başlama
- * saati' de defaultta 10 dakika sonra olacak".
+ * The late window when the exam has no length to take it from. Published
+ * without one, an exam's late window is its length (MDRS-248, the owner,
+ * 6 Dec 2026: "her sınav için en geç başlama varsayılan sınav süresi kadar
+ * olsun"); it was ten minutes from 22 Nov 2026 until then.
  */
 export const LATEST_START_DEFAULT_MINUTES = 10;
 

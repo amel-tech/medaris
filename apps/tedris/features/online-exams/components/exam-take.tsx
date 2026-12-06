@@ -441,7 +441,11 @@ export function ExamTake({
               : takeErrorKey(failure(result).code)
           ),
         });
-        if (failure(result).code === "EXAM_ALREADY_TAKEN") await reread();
+        const code = failure(result).code;
+        // Past the late window, the page shows why it cannot be started.
+        if (code === "EXAM_ALREADY_TAKEN" || code === "EXAM_NOT_OPEN") {
+          await reread();
+        }
       }
     } catch (error) {
       if (isStaleAction(error)) staleNotice();
@@ -803,6 +807,10 @@ export function ExamTake({
         <ul className="mds-body flex list-disc flex-col gap-1 ps-5">
           <li>{t("factLength", { minutes: String(brief.durationMinutes) })}</li>
           <li>{t("factQuestions", { count: String(brief.questionCount) })}</li>
+          {/* The late window (MDRS-248): after it, no one starts. */}
+          <li data-testid="late-start-fact">
+            {t("factLateStart", { latest: time(brief.latestStartAt) })}
+          </li>
           <li>{t("factMarks")}</li>
           <li>{t("factSaved")}</li>
           <li>{t("factConnection")}</li>

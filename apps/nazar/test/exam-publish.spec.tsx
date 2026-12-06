@@ -137,7 +137,7 @@ afterEach(async () => {
 });
 
 describe("publishing an online exam (MDRS-299)", () => {
-  it("schedules it at the day and time chosen, the latest start ten minutes later", async () => {
+  it("schedules it at the day and time chosen, the latest start as late as the exam is long (MDRS-248)", async () => {
     actions.publishOnlineExam.mockImplementation(async (_id, input) => ({
       success: true,
       data: scheduled(
@@ -149,16 +149,16 @@ describe("publishing an online exam (MDRS-299)", () => {
     }));
     const root = await page(ready);
     const earliest = fieldsUnder("En erken başlama");
-    // The next whole hour on the viewer's clock, and ten minutes after it.
+    // The next whole hour on the viewer's clock.
     expect([earliest.date.value, earliest.time.value]).toEqual([
       "2026-11-30",
       "13:00",
     ]);
     await typeInto(earliest.date, "2026-12-02");
     await typeInto(earliest.time, "20:00");
-    // Ten minutes for late starters, and the time they come to.
-    expect(minutesField().value).toBe("10");
-    expect(root.textContent).toContain("20:10 saatine kadar başlayabilir");
+    // The exam's 60 minutes for late starters, and the time they come to.
+    expect(minutesField().value).toBe("60");
+    expect(root.textContent).toContain("21:00 saatine kadar başlayabilir");
 
     await click(button(root, "Zamanla"));
     await settle(80);
@@ -170,7 +170,7 @@ describe("publishing an online exam (MDRS-299)", () => {
     expect(actions.publishOnlineExam).toHaveBeenCalledWith("e1", {
       version: 3,
       startsAt: "2026-12-02T17:00:00.000Z",
-      latestStartMinutes: 10,
+      latestStartMinutes: 60,
     });
     // The published exam, with no read of the page.
     expect(root.textContent).toContain("Zamanlandı");

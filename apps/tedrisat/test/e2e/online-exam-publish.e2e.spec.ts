@@ -167,11 +167,12 @@ describe("online exams, publishing (e2e)", () => {
       version: 3,
       startsAt: new Date(startsAt.getTime() + 25_000).toISOString(),
     }).expect(200);
-    // The seconds are dropped; the latest start is ten minutes later.
+    // The seconds are dropped; the latest start is as late as the exam is
+    // long, 60 minutes (MDRS-248).
     expect(res.body).toMatchObject({
       status: "SCHEDULED",
       startsAt: startsAt.toISOString(),
-      latestStartAt: new Date(startsAt.getTime() + 10 * MINUTE).toISOString(),
+      latestStartAt: new Date(startsAt.getTime() + 60 * MINUTE).toISOString(),
       problems: [],
       version: 4,
     });
@@ -209,8 +210,8 @@ describe("online exams, publishing (e2e)", () => {
     expect(celse).toMatchObject({
       title: "Ara sınav",
       scheduledAt: startsAt,
-      // The hour and the ten minutes a late talebe may still start in.
-      durationMinutes: 70,
+      // The hour and the hour a late talebe may still start in.
+      durationMinutes: 120,
     });
     const [row] = await db()
       .select()
