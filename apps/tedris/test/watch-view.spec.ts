@@ -62,9 +62,6 @@ const questions = {
 };
 vi.mock("~/features/courses/actions/questions", () => questions);
 vi.mock("../features/courses/actions/questions", () => questions);
-const views = { recordLessonView: vi.fn(async () => ({ success: false })) };
-vi.mock("~/features/courses/actions/views", () => views);
-vi.mock("../features/courses/actions/views", () => views);
 
 interface FakeEvents {
   onReady: () => void;
