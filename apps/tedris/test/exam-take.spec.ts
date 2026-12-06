@@ -205,6 +205,72 @@ describe("the exam page (MDRS-299)", () => {
     expect(host.textContent).not.toContain("50.00");
   });
 
+  it("goes on counting its saves after a reload, so the server takes the choices after a reconnect (MDRS-248)", async () => {
+    // The tab sent 40 saves before the reload; the server holds 40.
+    window.sessionStorage.setItem("exam-seq:l1", "40");
+    mocks.resumeExamAttempt.mockResolvedValue(ok(attempt()));
+    mocks.saveExamAnswer.mockImplementation(
+      async (_lesson, questionId, body: { optionIds: string[] }) =>
+        ok({
+          questionId,
+          optionIds: body.optionIds,
+          skipped: false,
+          written: true,
+          secondsLeft: 1700,
+        })
+    );
+    const host = await mount(
+      briefing({
+        attempt: { status: "IN_PROGRESS", finishedAt: null, finishedBy: null },
+      } as Partial<ExamBriefingResponse>)
+    );
+    await settle();
+    await click(radio(host, "Elif"));
+    await settle();
+    expect(mocks.saveExamAnswer).toHaveBeenLastCalledWith(
+      "l1",
+      "q1",
+      expect.objectContaining({ optionIds: ["a"], seq: 41 })
+    );
+    expect(window.sessionStorage.getItem("exam-seq:l1")).toBe("41");
+  });
+
+  it("sends a choice again when the server did not write it and holds something else (MDRS-248)", async () => {
+    mocks.startExamAttempt.mockResolvedValue(ok(attempt()));
+    mocks.saveExamAnswer
+      .mockResolvedValueOnce(
+        // A later count was taken first: nothing written, nothing held.
+        ok({
+          questionId: "q1",
+          optionIds: [],
+          skipped: false,
+          written: false,
+          secondsLeft: 1790,
+        })
+      )
+      .mockResolvedValueOnce(
+        ok({
+          questionId: "q1",
+          optionIds: ["a"],
+          skipped: false,
+          written: true,
+          secondsLeft: 1789,
+        })
+      );
+    const host = await mount(briefing());
+    await click(button(host, "Sınava başla"));
+    await settle();
+    await click(radio(host, "Elif"));
+    await settle();
+    expect(
+      mocks.saveExamAnswer.mock.calls.map((c) => [c[2].seq, c[2].optionIds])
+    ).toEqual([
+      [1, ["a"]],
+      [2, ["a"]],
+    ]);
+    expect(host.textContent).toContain("Cevabın kaydedildi.");
+  });
+
   it("asks for the zeroth answer before the start", async () => {
     mocks.answerZerothQuestion.mockReturnValue(later(ok({ optionId: "z1" })));
     const host = await mount(
