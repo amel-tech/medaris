@@ -33,12 +33,15 @@ import {
   type LocalAnswer,
   nextIndex,
   pointsText,
+  readSeq,
   readTextScale,
   readUnsent,
+  sameAnswer,
   stateOf,
   TEXT_SCALES,
   TICK_MS,
   takeErrorKey,
+  writeSeq,
   writeTextScale,
   writeUnsent,
 } from "../take-model";
@@ -158,7 +161,17 @@ export function ExamTake({
   };
 
   const holder = useRef("");
-  const seq = useRef(0);
+  // The count of this tab's saves, read from the tab once and never reset
+  // (MDRS-248): see `readSeq`.
+  const seq = useRef<number | null>(null);
+  const nextSeq = () => {
+    seq.current = (seq.current ?? readSeq(lessonId, window.sessionStorage)) + 1;
+    writeSeq(lessonId, seq.current, window.sessionStorage);
+    return seq.current;
+  };
+  // The latest save of each question, so a refused one is sent again only
+  // when nothing newer followed it.
+  const latestFor = useRef(new Map<string, number>());
   // Choices the connection did not carry, sent again after the resume.
   const unsent = useRef(new Map<string, LocalAnswer>());
   // When the page lost the talebe: hidden, or its window without focus.
@@ -211,9 +224,9 @@ export function ExamTake({
   refusedRef.current = refused;
 
   const send = useCallback(
-    async (questionId: string, answer: LocalAnswer) => {
-      seq.current += 1;
-      const mine = seq.current;
+    async (questionId: string, answer: LocalAnswer, again = false) => {
+      const mine = nextSeq();
+      latestFor.current.set(questionId, mine);
       setSavedFor(null);
       setPending((n) => n + 1);
       try {
@@ -225,6 +238,19 @@ export function ExamTake({
           currentQuestionId: questionId,
         });
         if (result.success) {
+          // Not written (an earlier count was taken last) and the server
+          // holds something else: this choice is still the latest of its
+          // question, so it goes once more, with a count above every one
+          // sent (MDRS-248). Never shown as saved before that.
+          if (
+            !result.data.written &&
+            !again &&
+            latestFor.current.get(questionId) === mine &&
+            !sameAnswer(result.data, answer)
+          ) {
+            void send(questionId, answer, true);
+            return;
+          }
           unsent.current.delete(questionId);
           writeUnsent(lessonId, unsent.current, window.sessionStorage);
           if (result.data.written) setLeft(result.data.secondsLeft);
@@ -258,7 +284,6 @@ export function ExamTake({
         setPhase("ended");
         return;
       }
-      seq.current = 0;
       setAttempt(a);
       const held = new Map<string, LocalAnswer>(
         a.answers.map((x) => [
