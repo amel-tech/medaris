@@ -6,7 +6,15 @@ import { NextIntlClientProvider } from "next-intl";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ExamWorkspace } from "~/features/online-exams/components/exam-workspace";
-import { cleanup, click, pick, render, settle, type as typeInto } from "./dom";
+import {
+  cleanup,
+  click,
+  pick,
+  render,
+  rerender,
+  settle,
+  type as typeInto,
+} from "./dom";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -178,6 +186,32 @@ describe("publishing an online exam (MDRS-299)", () => {
     expect(button(root, "Taslağa al")).toBeTruthy();
     expect(button(root, "Soru ekle")).toBeUndefined();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("keeps the late window following the exam's length when the length itself is typed (MDRS-248)", async () => {
+    const workspace = (durationMinutes: number) =>
+      wrap(
+        <ExamWorkspace
+          courseId="c1"
+          draft={{
+            ...ready,
+            durationMinutes,
+            version: ready.version + durationMinutes,
+          }}
+          timeZone="Europe/Istanbul"
+          locale="tr"
+        />
+      );
+    const root = await page(ready);
+    // Typed key by key over the 60 it shows: 6, then 60 again.
+    await typeInto(minutesField(), "6");
+    await typeInto(minutesField(), "60");
+    await rerender(root, workspace(90));
+    expect(minutesField().value).toBe("90");
+
+    await typeInto(minutesField(), "25");
+    await rerender(root, workspace(120));
+    expect(minutesField().value).toBe("25");
   });
 
   it("publishes now with the late window counted from the press, twenty minutes when the hoca says so", async () => {

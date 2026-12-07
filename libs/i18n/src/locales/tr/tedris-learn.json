@@ -320,7 +320,7 @@
     "resultWhere": "Sonucun, ders kadrosu sonuçları açıkladığında görünür.",
     "alreadyTaken": "Bu sınava girdin; bir sınava bir kez girilir.",
     "switchCounted": "Başka bir sekmeye geçtin; bu sayıldı. Sınav kaldığın yerden devam ediyor.",
-    "errorNotOpen": "Geç başlama süresi doldu; bu sınava artık başlayamazsın.",
+    "errorNotOpen": "Bu sınav şu an açık değil.",
     "errorZerothLocked": "Sınav başladı; sıfırıncı sorunun cevabı artık değişmez.",
     "errorFailed": "Bir şeyler ters gitti. Biraz sonra yeniden dene.",
     "entryResult": "Sonucu gör",

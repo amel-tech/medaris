@@ -320,7 +320,7 @@
     "resultWhere": "Your result shows once the course team releases the results.",
     "alreadyTaken": "You have taken this exam; an exam is taken once.",
     "switchCounted": "You switched to another tab; it was counted. The exam goes on where you left it.",
-    "errorNotOpen": "The time to start late has passed; this exam can no longer be started.",
+    "errorNotOpen": "This exam is not open now.",
     "errorZerothLocked": "The exam has started; the answer to question zero no longer changes.",
     "errorFailed": "Something went wrong. Try again in a moment.",
     "entryResult": "See the result",

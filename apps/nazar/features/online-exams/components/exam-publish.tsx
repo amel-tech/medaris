@@ -138,10 +138,14 @@ export function PublishSection({
   // The late window in minutes, counted from the exam's real opening: the
   // press for "Şimdi yayınla", the chosen time otherwise. A clock time would
   // drift between the choice and the press.
-  // It follows the exam's length until the müderris types a number.
+  // It follows the exam's length until the müderris types a number other
+  // than that length; typing the length itself, or clearing the field and
+  // typing it again, keeps it following.
   const [typedLate, setTypedLate] = useState<string | null>(null);
-  const lateMinutes = typedLate ?? String(defaultLateMinutes(durationMinutes));
-  const setLateMinutes = (value: string) => setTypedLate(value);
+  const followed = String(defaultLateMinutes(durationMinutes));
+  const lateMinutes = typedLate ?? followed;
+  const setLateMinutes = (value: string) =>
+    setTypedLate(value === followed ? null : value);
   const [asking, setAsking] = useState(false);
   const [tried, setTried] = useState(false);
   // "Şimdi" moves with the clock; the time shown under the minutes follows it.

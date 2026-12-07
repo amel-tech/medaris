@@ -303,7 +303,7 @@ nodes:
   # the question's card is a region named by its h1; the bar is a region too
   questionRegion: { css: 'section[aria-labelledby=exam-question]' }
   # an error toast is aria-hidden until it has the focus (Base UI's ToastRoot, priority high; rule EXM-TAKE-14): found by its class and words
-  startFailedToast: { css: '.mds-toast--error', hasText: '/Sınav başlatılamadı|Geç başlama süresi doldu; bu sınava artık başlayamazsın|Sınava başlamak için|Bir şeyler ters gitti/' }
+  startFailedToast: { css: '.mds-toast--error', hasText: '/Sınav başlatılamadı|Bu sınav şu an açık değil|Sınava başlamak için|Bir şeyler ters gitti/' }
   # the error toast's close button, hidden from assistive technology with it (EXM-TAKE-14)
   toastClose: { css: '.mds-toast .mds-toast__close' }
   # a choice is a radio not chosen yet: a resumed question already holds one, and pressing it again changes nothing

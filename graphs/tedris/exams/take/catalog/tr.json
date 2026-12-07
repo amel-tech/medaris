@@ -11,7 +11,7 @@
   "OnlineExam.elsewhere": "Bu sınavı başka bir sekmede ya da cihazda açtın; cevapların artık orada kaydediliyor. Buradan devam etmek istersen sınavı burada aç.",
   "OnlineExam.elsewhereTitle": "Sınav başka bir yerde açık",
   "OnlineExam.errorFailed": "Bir şeyler ters gitti. Biraz sonra yeniden dene.",
-  "OnlineExam.errorNotOpen": "Geç başlama süresi doldu; bu sınava artık başlayamazsın.",
+  "OnlineExam.errorNotOpen": "Bu sınav şu an açık değil.",
   "OnlineExam.errorZerothLocked": "Sınav başladı; sıfırıncı sorunun cevabı artık değişmez.",
   "OnlineExam.factColors": "Alttaki sorular listesinde cevaplamadığın sorular düz, cevapladıkların mavi, atladıkların koyu sarı görünür.",
   "OnlineExam.factConnection": "Bağlantın koparsa ya da sayfa kapanırsa sınav kaldığın yerden devam eder; bu sırada süre işlemez.",
