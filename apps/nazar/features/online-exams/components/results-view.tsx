@@ -16,6 +16,7 @@ import { handleUnauthenticated } from "~/lib/unauthenticated";
 import { paragraphDir } from "../arabic";
 import { closeExamEarly, readExamResults } from "../results-actions";
 import { ArabicText } from "./arabic-text";
+import { RescoreSection } from "./rescore-section";
 
 type Results = OnlineExamResultsResponse;
 
@@ -206,6 +207,19 @@ export function ResultsView({ initial }: { initial: Results }) {
     value === null
       ? t("ExamResults.none")
       : t("ExamResults.percent", { percent: value });
+  // How each question is answered and scored (MDRS-248), so the team sees
+  // which ones a rescore changes and how the rest stand.
+  const modeOf = (q: Results["questions"][number]) =>
+    q.answerMode === "SINGLE"
+      ? t("ExamResults.modeSingle")
+      : t("ExamResults.modeMultipleScored", {
+          scoring:
+            q.scoring === "ALL_OR_NOTHING"
+              ? t("OnlineExams.scoringAll")
+              : q.scoring === "ANY_CORRECT"
+                ? t("OnlineExams.scoringAny")
+                : t("OnlineExams.scoringShares"),
+        });
   const count = (value: number | null) =>
     value === null ? t("ExamResults.none") : String(value);
 
@@ -413,6 +427,8 @@ export function ResultsView({ initial }: { initial: Results }) {
         </section>
       ) : null}
 
+      <RescoreSection results={results} onRescored={setResults} />
+
       <section
         className="flex flex-col gap-3"
         aria-labelledby="results-questions"
@@ -434,6 +450,7 @@ export function ResultsView({ initial }: { initial: Results }) {
                     blank: q.blank,
                   })}
                 </span>
+                <Badge variant="secondary">{modeOf(q)}</Badge>
               </div>
               <p className="mds-body" dir={paragraphDir(q.text)}>
                 <ArabicText text={q.text} />

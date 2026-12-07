@@ -2679,7 +2679,20 @@
     "correctBadge": "Doğru cevap",
     "zerothTitle": "Sıfırıncı soru",
     "zerothNoScore": "Bu sorunun doğru ya da yanlış cevabı yoktur; puana katılmaz.",
-    "zerothOptionCount": "{option}: {count} talebe"
+    "zerothOptionCount": "{option}: {count} talebe",
+    "modeSingle": "Tek seçim",
+    "modeMultipleScored": "Çoklu seçim · {scoring}",
+    "rescoreTitle": "Çok doğrulu sorular",
+    "rescoreBody": "Bu sınavda {count} soruda birden çok doğru şık var. Hepsine aynı puanlamayı uygulayıp bitiren herkesin puanını yeniden hesaplayabilirsiniz; tek seçimli olanlar da çoklu seçime çevrilir.",
+    "rescoreNone": "Bu sınavda birden çok doğru şıkkı olan soru yok.",
+    "rescoreWaits": "Sınav herkes için bitince çok doğrulu soruların puanlamasını değiştirebilirsiniz.",
+    "rescoreAction": "Yeniden puanla",
+    "rescoreConfirmTitle": "Çok doğrulu sorular yeniden puanlansın mı?",
+    "rescoreConfirm": "Yeniden puanla",
+    "rescoreConfirmBody": "{count} soru “{scoring}” ile puanlanır ve bitiren herkesin puanı yeniden hesaplanır. Değerlendirme'de elle değiştirdiğiniz puanlar olduğu gibi kalır.",
+    "rescoredToast": "{questions} soru yeniden puanlandı; {rescored} talebenin puanı değişti.",
+    "rescoreFailed": "Yeniden puanlanamadı.",
+    "rescoreStillOpen": "Sınav henüz herkes için bitmedi."
   },
   "ExamAnswers": {
     "title": "Talebenin cevapları",

@@ -20,6 +20,7 @@ import {
   mayCloseEarly,
   percentOf,
   type ResultQuestion,
+  rescoredQuestions,
   TalebeExamState,
   tallyAttempt,
   verdictOf,
@@ -27,17 +28,20 @@ import {
 import {
   ExamKind,
   pointsText,
+  type Scoring,
   sharePoints,
   shareText,
 } from "./domain/online-exam";
 import type {
   OnlineExamClosedResponse,
+  OnlineExamRescoredResponse,
   OnlineExamResultsResponse,
   ResultsTalebeResponse,
   TalebeAnswersResponse,
 } from "./dto/exam-results.dto";
 import {
   ExamNotOpenError,
+  ExamStillOpenError,
   TalebeAttemptNotFoundError,
 } from "./errors/exam-results.errors";
 import {
@@ -241,6 +245,7 @@ export class ExamResultsService {
           exam.closedEarlyAt,
           inProgress
         ),
+        mayRescore: closed,
       },
       talebe,
       counts: {
@@ -278,6 +283,7 @@ export class ExamResultsService {
           number: i + 1,
           text: q.text,
           answerMode: q.answerMode,
+          scoring: q.scoring,
           points: p ? shareText(p) : pointsText(0),
           rightPercent: percentOf(
             verdicts.filter((v) => v === AnswerVerdict.RIGHT).length,
@@ -537,5 +543,73 @@ export class ExamResultsService {
       via: write.via,
     });
     return inProgress.length;
+  }
+
+  /**
+   * "Çok doğrulu soruları yeniden puanla" (MDRS-248): once the exam has
+   * closed for everyone, every question with two correct options or more
+   * takes check boxes and the one scoring picked (`rescoredQuestions`), and
+   * every finished attempt is scored again from its saved answers. The new
+   * score stands in Değerlendirme too, unless the team changed the result
+   * there by hand. Written to `audit_log` as `online_exam.rescore`.
+   */
+  async rescore(
+    examId: string,
+    scoring: Scoring,
+    user: AuthenticatedUser,
+    now: Date = new Date()
+  ): Promise<OnlineExamRescoredResponse> {
+    await this.assertExamKind(examId);
+    const before = await this.questionsToScore(examId);
+    return this.repo.transaction(async (tx) => {
+      const held = await this.hold(tx, examId);
+      if (
+        !closedForEveryone(
+          now,
+          held.latest,
+          held.exam.closedEarlyAt,
+          held.inProgress.length
+        )
+      ) {
+        throw new ExamStillOpenError(examId);
+      }
+      const { questions, changed } = rescoredQuestions(before, scoring);
+      await this.repo.setScoring(tx, {
+        examId,
+        questionIds: changed,
+        scoring,
+        at: now,
+      });
+      const finished = await this.repo.holdFinished(tx, examId);
+      let rescored = 0;
+      for (const attempt of finished) {
+        const answers = await this.repo.answersOf(tx, attempt.id);
+        const after = scoreHundredths(
+          questions,
+          new Map(answers.map((a) => [a.questionId, a.optionIds]))
+        );
+        const was = attempt.scoreHundredths ?? 0;
+        if (after === was && attempt.scoreHundredths !== null) continue;
+        await this.repo.rescoreAttempt(tx, {
+          examId,
+          attemptId: attempt.id,
+          userId: attempt.userId,
+          before: was,
+          after,
+          gradedBy: user.sub,
+          at: now,
+        });
+        rescored += 1;
+      }
+      await this.repo.logRescore(tx, {
+        examId,
+        courseId: held.exam.courseId,
+        actorId: user.sub,
+        scoring,
+        questions: changed,
+        rescored,
+      });
+      return { examId, scoring, questions: changed.length, rescored };
+    });
   }
 }
