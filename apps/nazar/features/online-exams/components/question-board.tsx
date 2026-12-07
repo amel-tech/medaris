@@ -128,6 +128,8 @@ export interface QuestionLine {
   lacking?: string[];
   pending?: boolean;
   failed?: boolean;
+  /** its form is open and holds a change not saved yet */
+  unsaved?: boolean;
 }
 
 /**
@@ -135,7 +137,9 @@ export interface QuestionLine {
  * görünüm): "3. soru · its text…", cut with an ellipsis where the line ends.
  * A click brings the question into view on the start side and marks it, its
  * line too (`aria-current`). A question that is not ready is tinted red and
- * ends with its exclamation mark.
+ * ends with its exclamation mark. One whose open form holds a change not
+ * saved is tinted in the warning tone and says "Kaydedilmemiş", so the
+ * list on the side shows it while the form is scrolled out of view.
  */
 function QuestionRow({
   line,
@@ -160,11 +164,14 @@ function QuestionRow({
       className={`flex min-w-0 items-center gap-1 rounded-control border pe-1 ${
         lacks
           ? "border-error-default bg-error-subtle"
-          : picked
-            ? "border-brand-default bg-brand-subtle"
-            : "border-neutral-subtle bg-neutral-surface"
+          : line.unsaved
+            ? "border-warning-default bg-warning-subtle"
+            : picked
+              ? "border-brand-default bg-brand-subtle"
+              : "border-neutral-subtle bg-neutral-surface"
       }`}
       data-question-row=""
+      data-unsaved={line.unsaved || undefined}
       data-picked={picked || undefined}
       data-lacks-row={lacks ? "" : undefined}
     >
@@ -197,6 +204,9 @@ function QuestionRow({
       ) : null}
       {line.failed ? (
         <Badge variant="error">{t("OnlineExams.notSaved")}</Badge>
+      ) : null}
+      {line.unsaved ? (
+        <Badge variant="warning">{t("OnlineExams.unsavedShort")}</Badge>
       ) : null}
       {lacks && onEdit ? <LacksMark lacking={lacking} onEdit={onEdit} /> : null}
     </div>

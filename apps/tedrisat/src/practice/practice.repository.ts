@@ -28,8 +28,10 @@ import {
 import {
   type AnswerMode,
   ExamKind,
+  effectiveMode,
   type Scoring,
 } from "../online-exam/domain/online-exam";
+import { severalCorrectOf } from "../online-exam/online-exam.repository";
 import type { PoolMode } from "./domain/practice";
 
 type Db = DatabaseService["db"];
@@ -268,6 +270,8 @@ export class PracticeRepository {
           text: examQuestions.text,
           answerMode: examQuestions.answerMode,
           scoring: examQuestions.scoring,
+          severalCorrectAnswerMode: onlineExams.severalCorrectAnswerMode,
+          severalCorrectScoring: onlineExams.severalCorrectScoring,
           ownPoints: examQuestions.ownPoints,
           talebeNotes: examQuestions.talebeNotes,
         })
@@ -291,10 +295,24 @@ export class PracticeRepository {
       list.push(o);
       byQuestion.set(questionId, list);
     }
-    return questions.map((q) => ({
-      ...q,
-      options: byQuestion.get(q.id) ?? [],
-    }));
+    return questions.map(
+      ({ severalCorrectAnswerMode, severalCorrectScoring, ...q }) => {
+        const own = byQuestion.get(q.id) ?? [];
+        // Its own setting, or its set's (d-1207-76), as the talebe get it.
+        return {
+          ...q,
+          ...effectiveMode(
+            q,
+            severalCorrectOf({
+              severalCorrectAnswerMode,
+              severalCorrectScoring,
+            }),
+            own.filter((o) => o.correct).length
+          ),
+          options: own,
+        };
+      }
+    );
   }
 
   /** The caller's pool attempt in progress in the course, or null. */

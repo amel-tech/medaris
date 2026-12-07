@@ -116,14 +116,29 @@ export class QuestionNotFoundError extends NotFoundError {
   }
 }
 
-/** Check boxes with fewer than two correct options, or a scoring without check boxes. */
+/** Check boxes with fewer than two correct options, a scoring without check boxes, or two correct options or more with no setting here or on the exam. */
 export class QuestionModeInvalidError extends BadRequestError {
   static readonly code = "QUESTION_MODE_INVALID";
   constructor(correct: number) {
     super(
       QuestionModeInvalidError.code,
-      `Check boxes need two correct options or more and a scoring; radio buttons take none (${correct} correct)`,
+      `Check boxes need two correct options or more and a scoring; radio buttons take none; two correct options or more with no setting of the question's own need the exam's (${correct} correct)`,
       { correct }
+    );
+  }
+}
+
+/**
+ * The exam's setting for its questions with two correct options or more does
+ * not fit: check boxes without a scoring, a scoring without them, or "Hepsine
+ * uygula" with no setting to take.
+ */
+export class SeveralCorrectInvalidError extends BadRequestError {
+  static readonly code = "SEVERAL_CORRECT_INVALID";
+  constructor() {
+    super(
+      SeveralCorrectInvalidError.code,
+      "Check boxes need a scoring, radio buttons take none, and every question can take the exam's setting only when it has one"
     );
   }
 }
