@@ -72,6 +72,53 @@ export interface ViewReport {
 }
 
 /**
+ * The report a request to `/api/lessons/:id/view` carries, or null when it is
+ * not one: only the three fields go on, each of the type the API takes.
+ * tedrisat checks the values themselves.
+ */
+export const viewReportFrom = (body: unknown): ViewReport | null => {
+  if (!body || typeof body !== "object") return null;
+  const { positionSeconds, durationSeconds, ended } = body as Record<
+    string,
+    unknown
+  >;
+  if (typeof positionSeconds !== "number") return null;
+  const report: ViewReport = { positionSeconds };
+  if (typeof durationSeconds === "number") {
+    report.durationSeconds = durationSeconds;
+  }
+  if (ended === true) report.ended = true;
+  return report;
+};
+
+/**
+ * The talebe's record as `/api/lessons/:id/view` answers it (JSON, dates as
+ * strings), or null for anything else.
+ */
+export const viewFromJson = (json: unknown): LessonViewResponse | null => {
+  if (!json || typeof json !== "object") return null;
+  const value = json as Record<string, unknown>;
+  if (
+    typeof value.lessonId !== "string" ||
+    typeof value.positionSeconds !== "number"
+  ) {
+    return null;
+  }
+  const date = (raw: unknown) =>
+    typeof raw === "string" && !Number.isNaN(Date.parse(raw))
+      ? new Date(raw)
+      : null;
+  return {
+    lessonId: value.lessonId,
+    positionSeconds: value.positionSeconds,
+    durationSeconds:
+      typeof value.durationSeconds === "number" ? value.durationSeconds : null,
+    completedAt: date(value.completedAt),
+    updatedAt: date(value.updatedAt) ?? new Date(0),
+  };
+};
+
+/**
  * A report from what the player said, in whole seconds, or null when the
  * position is not a number the API takes. A length that is not a positive
  * number (a player not ready yet says 0) is left out.
