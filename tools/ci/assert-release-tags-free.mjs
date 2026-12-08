@@ -17,8 +17,9 @@
  * Usage:
  *   node tools/ci/assert-release-tags-free.mjs \
  *     --config release-please-config.json \
- *     --base .release-please-manifest.json \
- *     --proposed <the release PR branch's manifest>
+ *     --base <the manifest before the release> \
+ *     --proposed <the manifest the release PR proposes, or merged> \
+ *     [--allow-at <rev>]   # tags on this commit are not collisions
  *
  * Tags are read with `git tag --list` from the current checkout, which must
  * have fetched them (actions/checkout with `fetch-depth: 0` does).
@@ -53,7 +54,7 @@ export function takenTags(config, base, proposed, existingTags) {
 function argValue(args, name) {
   const i = args.indexOf(name);
   if (i === -1 || i + 1 >= args.length) {
-    throw new Error(`missing ${name} <file>`);
+    throw new Error(`missing ${name} <value>`);
   }
   return args[i + 1];
 }
@@ -63,11 +64,18 @@ function main(args) {
   const config = readJson(argValue(args, "--config"));
   const base = readJson(argValue(args, "--base"));
   const proposed = readJson(argValue(args, "--proposed"));
-  const tags = execFileSync("git", ["tag", "--list"], { encoding: "utf8" })
-    .split("\n")
-    .filter(Boolean);
+  const git = (...a) => execFileSync("git", a, { encoding: "utf8" }).trim();
+  const tags = git("tag", "--list").split("\n").filter(Boolean);
 
-  const taken = takenTags(config, base, proposed, tags);
+  // --allow-at <rev>: a tag on that very commit is this release's own (a
+  // re-run of the workflow after it tagged), not a collision.
+  const allowAt = args.includes("--allow-at")
+    ? git("rev-parse", `${argValue(args, "--allow-at")}^{commit}`)
+    : null;
+  const taken = takenTags(config, base, proposed, tags).filter(
+    ({ tag }) =>
+      allowAt === null || git("rev-parse", `${tag}^{commit}`) !== allowAt
+  );
   if (taken.length === 0) {
     console.log("✔ every version the release PR proposes is untagged");
     return 0;
@@ -81,9 +89,12 @@ function main(args) {
     [
       "",
       "release-please would skip these releases with a warning and deploy nothing.",
-      "A release line has already shipped these versions. Let this branch take",
-      "the line's versions first: node tools/release/sync-main.mjs <release line>",
-      "(docs/runbooks/release-lines.md, step 5), then let release-please run again.",
+      "A release line has already shipped these versions; this branch has not taken",
+      "the line's versions (docs/runbooks/release-lines.md, step 5).",
+      "- Release PR still open: run node tools/release/sync-main.mjs <release line>",
+      "  on this branch, merge that, and release-please updates the release PR.",
+      "- Release PR already merged: nothing was tagged (this check runs first).",
+      "  Revert that release commit on this branch, then do the same.",
     ].join("\n")
   );
   return 1;

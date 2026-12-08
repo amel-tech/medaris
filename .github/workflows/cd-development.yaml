@@ -152,6 +152,8 @@ jobs:
       # apps/*/project.json and `nx show projects`.
       - name: Compute affected deployable projects
         id: affected
+        env:
+          BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
           echo "NX_BASE=${NX_BASE:-<unset>}"
@@ -159,10 +161,20 @@ jobs:
 
           if [[ "${GITHUB_REF}" == refs/heads/release/* ]]; then
             # A release line: the apps whose files differ from the cut commit
-            # (see RELEASE LINES above), never a diff against main's head.
+            # (see RELEASE LINES above), never a diff against main's head,
+            # plus the files this push changed. The second set matters when a
+            # push reverts a line's change: the cut diff is then empty for
+            # that app, yet development still runs the image of the change.
             NX_BASE=$(git merge-base HEAD origin/main)
             NX_HEAD=$(git rev-parse HEAD)
-            files=$(git diff --name-only "${NX_BASE}" HEAD -- . ':(exclude).github/**' ':(exclude)tools/**' ':(exclude)docs/**' | paste -sd, -)
+            paths=(. ':(exclude).github/**' ':(exclude)tools/**' ':(exclude)docs/**')
+            pushed=""
+            if [[ "${BEFORE:-}" =~ ^[0-9a-f]{40}$ && "${BEFORE}" != 0000000000000000000000000000000000000000 ]] &&
+              git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+              pushed=$(git diff --name-only "${BEFORE}" HEAD -- "${paths[@]}")
+            fi
+            files=$( { git diff --name-only "${NX_BASE}" HEAD -- "${paths[@]}"; printf '%s\n' "${pushed}"; } |
+              sed '/^$/d' | sort -u | paste -sd, -)
             echo "release line cut at ${NX_BASE}; files changed since: ${files:-none}"
             if [ -z "${files}" ]; then
               echo '[]' > affected.json

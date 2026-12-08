@@ -70,8 +70,10 @@ request. Nothing on `main` is reverted.
 
 ## 3. Test on development
 
-Development now runs the line's image for the apps the line changed. The other
-apps, and the APIs, keep running `main`. Test there.
+Development now runs the line's image for the apps the line changed: the apps
+whose own files, or whose libraries, the line touched (a change to
+`libs/common` deploys both APIs from the line). Every other app keeps running
+`main`. Test there.
 
 A push to `main` that touches the same app replaces the line's image in
 development. Hold such merges until the test is done, or redeploy the line
@@ -128,5 +130,5 @@ from `main` has shipped, the line has no use; delete it
 |---|---|---|
 | A push to the line runs no CD (development) | The line was cut before MDRS-305 without the tooling commit | Re-cut with the script, or take `.github/workflows` from `main` in a pull request into the line |
 | *Record the image* says "built from the release tag" | CD (development) did not build the line's release commit (cancelled, failed) | The release still deployed, built from its tag; the warning says it never ran in development. Re-run CD on the line and promote by hand (deploy runbook §3) if that matters |
-| `Refuse a version that is already tagged` fails on `main` | Step 5 was not done | Do step 5 |
+| `Refuse a version that is already tagged` fails on `main` | Step 5 was not done | Release PR still open: do step 5. Release PR already merged: nothing was tagged; revert the release commit on `main`, then do step 5 |
 | The release PR on the line lists other components | Those components changed on the line, or step 1 cut from a commit after their last release | Expected for "release a tested commit". For a hotfix, cut from the release tag |

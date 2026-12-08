@@ -64,6 +64,38 @@ jobs:
             exit 1
           fi
 
+      # release-please skips a release whose tag already exists with only a
+      # warning (DuplicateReleaseError in src/manifest.ts, 17.1.2): nothing
+      # tagged, nothing deployed, all green. A version a release line already
+      # shipped gets there when `main` has not taken the line's versions yet
+      # (tools/release/sync-main.mjs). Two checks: this one, on the push that
+      # merges a release PR, before release-please tags anything; and one on
+      # the open release PR after release-please has updated it. The first
+      # catches the case the second cannot see: the line tagged the version
+      # after the release PR was last updated. Tags already on this very
+      # commit are this release's own (a re-run), not a collision.
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Refuse a version that is already tagged (merged release PR)
+        if: ${{ github.event_name == 'push' }}
+        run: |
+          set -euo pipefail
+          subject=$(git log -1 --format=%s HEAD)
+          release_title='^chore\(repo\): release (main|release/[^ ]+)( \(#[0-9]+\))?$'
+          if ! [[ "${subject}" =~ ${release_title} ]]; then
+            echo "Not a release PR merge (${subject}); nothing to check."
+            exit 0
+          fi
+          git show "HEAD^:.release-please-manifest.json" > "${RUNNER_TEMP}/base-manifest.json"
+          node tools/ci/assert-release-tags-free.mjs \
+            --config release-please-config.json \
+            --base "${RUNNER_TEMP}/base-manifest.json" \
+            --proposed .release-please-manifest.json \
+            --allow-at HEAD
+
       - name: release-please
         id: release
         uses: googleapis/release-please-action@c2a5a2bd6a758a0937f1ddb1e8950609867ed15c # v4.3.0
@@ -73,26 +105,24 @@ jobs:
           target-branch: ${{ github.ref_name }}
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
 
-      # release-please skips a release whose tag already exists with only a
-      # warning (DuplicateReleaseError in src/manifest.ts, 17.1.2), so a
-      # version a release line already shipped would be dropped silently from
-      # the next release here: nothing tagged, nothing deployed, all green.
-      # It happens when `main` has not taken a line's versions yet
-      # (tools/release/sync-main.mjs). Fail on the open release PR instead.
-      - name: Checkout
-        uses: actions/checkout@v4
-        with:
-          fetch-depth: 0
-
-      - name: Refuse a version that is already tagged
+      # The open release PR, after release-please has updated it: fail on it
+      # while it proposes a version that is already tagged (see the step
+      # before release-please).
+      - name: Refuse a version that is already tagged (open release PR)
         env:
           RELEASE_BRANCH: release-please--branches--${{ github.ref_name }}
         run: |
           set -euo pipefail
-          if ! git fetch --quiet origin "refs/heads/${RELEASE_BRANCH}"; then
+          status=0
+          git ls-remote --exit-code --heads origin "refs/heads/${RELEASE_BRANCH}" >/dev/null || status=$?
+          if [ "${status}" -eq 2 ]; then
             echo "No open release PR branch ${RELEASE_BRANCH}; nothing to check."
             exit 0
+          elif [ "${status}" -ne 0 ]; then
+            echo "::error::could not look up ${RELEASE_BRANCH} (git ls-remote exit ${status})"
+            exit 1
           fi
+          git fetch --quiet origin "refs/heads/${RELEASE_BRANCH}"
           git show "FETCH_HEAD:.release-please-manifest.json" > "${RUNNER_TEMP}/proposed-manifest.json"
           node tools/ci/assert-release-tags-free.mjs \
             --config release-please-config.json \
