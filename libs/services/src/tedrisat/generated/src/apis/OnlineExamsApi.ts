@@ -27,10 +27,12 @@ import type {
   OnlineExamClosedResponse,
   OnlineExamCreatedResponse,
   OnlineExamDraftResponse,
+  OnlineExamRescoredResponse,
   OnlineExamResultsResponse,
   OnlineExamSummaryResponse,
   PublishOnlineExamDto,
   QuestionTalebeNotesResponse,
+  RescoreOnlineExamDto,
   SaveExamQuestionDto,
   SaveZerothQuestionDto,
   SetQuestionPointsDto,
@@ -66,6 +68,8 @@ import {
     OnlineExamCreatedResponseToJSON,
     OnlineExamDraftResponseFromJSON,
     OnlineExamDraftResponseToJSON,
+    OnlineExamRescoredResponseFromJSON,
+    OnlineExamRescoredResponseToJSON,
     OnlineExamResultsResponseFromJSON,
     OnlineExamResultsResponseToJSON,
     OnlineExamSummaryResponseFromJSON,
@@ -74,6 +78,8 @@ import {
     PublishOnlineExamDtoToJSON,
     QuestionTalebeNotesResponseFromJSON,
     QuestionTalebeNotesResponseToJSON,
+    RescoreOnlineExamDtoFromJSON,
+    RescoreOnlineExamDtoToJSON,
     SaveExamQuestionDtoFromJSON,
     SaveExamQuestionDtoToJSON,
     SaveZerothQuestionDtoFromJSON,
@@ -165,6 +171,11 @@ export interface RemoveExamQuestionRequest {
     examId: string;
     questionId: string;
     version: number;
+}
+
+export interface RescoreOnlineExamRequest {
+    examId: string;
+    rescoreOnlineExamDto: RescoreOnlineExamDto;
 }
 
 export interface SaveCourseZerothQuestionRequest {
@@ -995,6 +1006,60 @@ export class OnlineExamsApi extends runtime.BaseAPI {
      */
     async removeExamQuestion(requestParameters: RemoveExamQuestionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ExamVersionResponse> {
         const response = await this.removeExamQuestionRaw(requestParameters, initOverrides);
+        return await response.value();
+    }
+
+    /**
+     * \"Çok doğrulu soruları yeniden puanla\" (MDRS-248): once the exam has closed for everyone, every question with two correct options or more, radio buttons included, takes check boxes and the scoring given, and every finished attempt is scored again from its saved answers; the new score stands in Değerlendirme too, unless the team changed that result by hand. Refused while someone may still start it or is still in it (EXAM_STILL_OPEN). Written to `audit_log` as `online_exam.rescore`.
+     * Score an online exam\'s multi-answer questions again
+     */
+    async rescoreOnlineExamRaw(requestParameters: RescoreOnlineExamRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<OnlineExamRescoredResponse>> {
+        if (requestParameters['examId'] == null) {
+            throw new runtime.RequiredError(
+                'examId',
+                'Required parameter "examId" was null or undefined when calling rescoreOnlineExam().'
+            );
+        }
+
+        if (requestParameters['rescoreOnlineExamDto'] == null) {
+            throw new runtime.RequiredError(
+                'rescoreOnlineExamDto',
+                'Required parameter "rescoreOnlineExamDto" was null or undefined when calling rescoreOnlineExam().'
+            );
+        }
+
+        const queryParameters: any = {};
+
+        const headerParameters: runtime.HTTPHeaders = {};
+
+        headerParameters['Content-Type'] = 'application/json';
+
+        if (this.configuration && this.configuration.accessToken) {
+            // oauth required
+            headerParameters["Authorization"] = await this.configuration.accessToken("bearer", []);
+        }
+
+
+        let urlPath = `/online-exams/{examId}/rescore`;
+        urlPath = urlPath.replace(`{${"examId"}}`, encodeURIComponent(String(requestParameters['examId'])));
+
+        const response = await this.request({
+            path: urlPath,
+            method: 'POST',
+            headers: headerParameters,
+            query: queryParameters,
+            body: RescoreOnlineExamDtoToJSON(requestParameters['rescoreOnlineExamDto']),
+        }, initOverrides);
+
+        return new runtime.JSONApiResponse(response, (jsonValue) => OnlineExamRescoredResponseFromJSON(jsonValue));
+    }
+
+    /**
+     * \"Çok doğrulu soruları yeniden puanla\" (MDRS-248): once the exam has closed for everyone, every question with two correct options or more, radio buttons included, takes check boxes and the scoring given, and every finished attempt is scored again from its saved answers; the new score stands in Değerlendirme too, unless the team changed that result by hand. Refused while someone may still start it or is still in it (EXAM_STILL_OPEN). Written to `audit_log` as `online_exam.rescore`.
+     * Score an online exam\'s multi-answer questions again
+     */
+    async rescoreOnlineExam(requestParameters: RescoreOnlineExamRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<OnlineExamRescoredResponse> {
+        const response = await this.rescoreOnlineExamRaw(requestParameters, initOverrides);
         return await response.value();
     }
 

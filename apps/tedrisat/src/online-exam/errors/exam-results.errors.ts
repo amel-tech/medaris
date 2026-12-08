@@ -24,3 +24,16 @@ export class TalebeAttemptNotFoundError extends NotFoundError {
     );
   }
 }
+
+/**
+ * The exam has not closed for everyone yet, so its questions cannot be
+ * scored again: someone may still start it or is still in it (MDRS-248).
+ */
+export class ExamStillOpenError extends ConflictError {
+  static readonly code = "EXAM_STILL_OPEN";
+  constructor(examId: string) {
+    super(ExamStillOpenError.code, `Exam ${examId} has not closed`, {
+      examId,
+    });
+  }
+}

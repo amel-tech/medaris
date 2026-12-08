@@ -22,10 +22,12 @@ const actions = {
   readExamResults: vi.fn(),
   closeExamEarly: vi.fn(),
   releaseExamResults: vi.fn(),
+  rescoreExam: vi.fn(),
 };
 vi.mock("~/features/online-exams/results-actions", () => ({
   readExamResults: (...a: unknown[]) => actions.readExamResults(...a),
   closeExamEarly: (...a: unknown[]) => actions.closeExamEarly(...a),
+  rescoreExam: (...a: unknown[]) => actions.rescoreExam(...a),
 }));
 vi.mock("~/features/evaluation/actions", () => ({
   releaseExamResults: (...a: unknown[]) => actions.releaseExamResults(...a),
@@ -305,5 +307,81 @@ describe("an online exam's results page (MDRS-299)", () => {
     );
     vi.advanceTimersByTime(RESULTS_REFRESH_MS * 2);
     expect(actions.readExamResults).not.toHaveBeenCalled();
+  });
+});
+
+describe("scoring the multi-answer questions again (MDRS-248)", () => {
+  const question = (
+    n: number,
+    mode: "SINGLE" | "MULTIPLE",
+    scoring: "ALL_OR_NOTHING" | "IN_SHARES" | null
+  ) => ({
+    questionId: `q${n}`,
+    number: n,
+    text: `Soru ${n}`,
+    answerMode: mode,
+    scoring,
+    points: "50.00",
+    rightPercent: 0,
+    blank: 0,
+    options: [
+      { id: `q${n}a`, text: "A", correct: true, chosen: 1 },
+      { id: `q${n}b`, text: "B", correct: true, chosen: 0 },
+      { id: `q${n}c`, text: "C", correct: false, chosen: 0 },
+    ],
+  });
+  const closedExam = (mayRescore: boolean) =>
+    results({
+      exam: { ...results().exam, closed: true, mayClose: false, mayRescore },
+      questions: [
+        question(1, "SINGLE", null),
+        question(2, "MULTIPLE", "ALL_OR_NOTHING"),
+      ],
+    } as Partial<OnlineExamResultsResponse>);
+
+  it("waits for the exam to end for everyone", async () => {
+    const root = await render(
+      wrap(<ResultsView initial={closedExam(false)} />)
+    );
+    expect(root.textContent).toContain(
+      "Sınav herkes için bitince çok doğrulu soruların puanlamasını değiştirebilirsiniz."
+    );
+    expect(button(root, "Yeniden puanla")).toBeUndefined();
+    // Each question says how it is answered and scored.
+    expect(root.textContent).toContain("Tek seçim");
+    expect(root.textContent).toContain("Çoklu seçim · Hepsi ya da hiç");
+  });
+
+  it("scores them all one way once it has ended, and reads the results again", async () => {
+    actions.rescoreExam.mockResolvedValue({
+      success: true,
+      data: { examId: "e1", scoring: "IN_SHARES", questions: 2, rescored: 1 },
+    });
+    actions.readExamResults.mockResolvedValue({
+      success: true,
+      data: results({
+        exam: { ...results().exam, closed: true, mayRescore: true },
+        questions: [
+          question(1, "MULTIPLE", "IN_SHARES"),
+          question(2, "MULTIPLE", "IN_SHARES"),
+        ],
+      } as Partial<OnlineExamResultsResponse>),
+    });
+    const root = await render(wrap(<ResultsView initial={closedExam(true)} />));
+    expect(root.textContent).toContain(
+      "Bu sınavda 2 soruda birden çok doğru şık var."
+    );
+    await click(button(root, "Yeniden puanla"));
+    expect(dialog().textContent).toContain(
+      "2 soru “Kesirli, yanlış düşer” ile puanlanır"
+    );
+    await click(button(dialog(), "Yeniden puanla"));
+    await settle();
+    expect(actions.rescoreExam).toHaveBeenCalledWith("e1", "IN_SHARES");
+    expect(actions.readExamResults).toHaveBeenCalledWith("e1");
+    expect(document.body.textContent).toContain(
+      "2 soru yeniden puanlandı; 1 talebenin puanı değişti."
+    );
+    expect(root.textContent).not.toContain("Tek seçim");
   });
 });
