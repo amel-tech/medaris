@@ -13,6 +13,21 @@
  */
 
 import { mapValues } from '../runtime';
+import type { Scoring } from './Scoring';
+import {
+    ScoringFromJSON,
+    ScoringFromJSONTyped,
+    ScoringToJSON,
+    ScoringToJSONTyped,
+} from './Scoring';
+import type { AnswerMode } from './AnswerMode';
+import {
+    AnswerModeFromJSON,
+    AnswerModeFromJSONTyped,
+    AnswerModeToJSON,
+    AnswerModeToJSONTyped,
+} from './AnswerMode';
+
 /**
  * 
  * @export
@@ -49,7 +64,27 @@ export interface UpdateOnlineExamDto {
      * @memberof UpdateOnlineExamDto
      */
     topicIds?: Array<string>;
+    /**
+     * How the questions with two correct options or more are answered when they have no setting of their own (d-1207-76, "sınav geneli bir ayar"); null is none, and each such question is then set on its own. Sent with `severalCorrectScoring`. Taking it off leaves the questions that took it with it as their own. A setting that does not fit is 400 SEVERAL_CORRECT_INVALID.
+     * @type {AnswerMode}
+     * @memberof UpdateOnlineExamDto
+     */
+    severalCorrectAnswerMode?: AnswerMode | null;
+    /**
+     * The scoring that goes with `severalCorrectAnswerMode` MULTIPLE, where it is required; null otherwise.
+     * @type {Scoring}
+     * @memberof UpdateOnlineExamDto
+     */
+    severalCorrectScoring?: Scoring | null;
+    /**
+     * "Hepsine uygula": every question drops its own setting and takes the exam's. Only with `severalCorrectAnswerMode` set in the same request.
+     * @type {boolean}
+     * @memberof UpdateOnlineExamDto
+     */
+    severalCorrectForAll?: boolean;
 }
+
+
 
 /**
  * Check if a given object implements the UpdateOnlineExamDto interface.
@@ -74,6 +109,9 @@ export function UpdateOnlineExamDtoFromJSONTyped(json: any, ignoreDiscriminator:
         'durationMinutes': json['durationMinutes'] == null ? undefined : json['durationMinutes'],
         'instructions': json['instructions'] == null ? undefined : json['instructions'],
         'topicIds': json['topicIds'] == null ? undefined : json['topicIds'],
+        'severalCorrectAnswerMode': json['severalCorrectAnswerMode'] == null ? undefined : AnswerModeFromJSON(json['severalCorrectAnswerMode']),
+        'severalCorrectScoring': json['severalCorrectScoring'] == null ? undefined : ScoringFromJSON(json['severalCorrectScoring']),
+        'severalCorrectForAll': json['severalCorrectForAll'] == null ? undefined : json['severalCorrectForAll'],
     };
 }
 
@@ -93,6 +131,9 @@ export function UpdateOnlineExamDtoToJSONTyped(value?: UpdateOnlineExamDto | nul
         'durationMinutes': value['durationMinutes'],
         'instructions': value['instructions'],
         'topicIds': value['topicIds'],
+        'severalCorrectAnswerMode': AnswerModeToJSON(value['severalCorrectAnswerMode']),
+        'severalCorrectScoring': ScoringToJSON(value['severalCorrectScoring']),
+        'severalCorrectForAll': value['severalCorrectForAll'],
     };
 }
 

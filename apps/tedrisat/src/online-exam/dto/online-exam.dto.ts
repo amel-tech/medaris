@@ -105,6 +105,38 @@ export class UpdateOnlineExamDto extends VersionedDto {
   @ArrayMaxSize(200)
   @IsUUID("all", { each: true })
   topicIds?: string[];
+
+  @ApiPropertyOptional({
+    enum: AnswerMode,
+    enumName: "AnswerMode",
+    nullable: true,
+    description:
+      'How the questions with two correct options or more are answered when they have no setting of their own (d-1207-76, "sınav geneli bir ayar"); null is none, and each such question is then set on its own. Sent with `severalCorrectScoring`. Taking it off leaves the questions that took it with it as their own. A setting that does not fit is 400 SEVERAL_CORRECT_INVALID.',
+  })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsEnum(AnswerMode)
+  severalCorrectAnswerMode?: AnswerMode | null;
+
+  @ApiPropertyOptional({
+    enum: Scoring,
+    enumName: "Scoring",
+    nullable: true,
+    description:
+      "The scoring that goes with `severalCorrectAnswerMode` MULTIPLE, where it is required; null otherwise.",
+  })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
+  @IsEnum(Scoring)
+  severalCorrectScoring?: Scoring | null;
+
+  @ApiPropertyOptional({
+    description:
+      '"Hepsine uygula": every question drops its own setting and takes the exam\'s. Only with `severalCorrectAnswerMode` set in the same request.',
+  })
+  @IsOptional()
+  @IsBoolean()
+  severalCorrectForAll?: boolean;
 }
 
 /** "Yeni sınav": a draft of the course, with no celse until it is published. */
@@ -255,9 +287,17 @@ export class SaveExamQuestionDto extends VersionedDto {
   @Type(() => QuestionOptionDto)
   options!: QuestionOptionDto[];
 
-  @ApiProperty({ enum: AnswerMode, enumName: "AnswerMode" })
+  @ApiPropertyOptional({
+    enum: AnswerMode,
+    enumName: "AnswerMode",
+    nullable: true,
+    description:
+      "Its own setting. Null or left out is none: it takes the exam's (`severalCorrectAnswerMode`) with two correct options or more, and is radio buttons with fewer. Two correct options or more with none here or on the exam is 400 QUESTION_MODE_INVALID (d-1207-76: nothing is filled in for the hoca).",
+  })
+  @IsOptional()
+  @ValidateIf((_, v) => v !== null)
   @IsEnum(AnswerMode)
-  answerMode!: AnswerMode;
+  answerMode?: AnswerMode | null;
 
   @ApiPropertyOptional({
     enum: Scoring,
@@ -337,10 +377,20 @@ export class ExamQuestionResponse {
   number!: number;
   @ApiProperty() text!: string;
   @ApiProperty({ type: [ExamOptionResponse] }) options!: ExamOptionResponse[];
-  @ApiProperty({ enum: AnswerMode, enumName: "AnswerMode" })
+  @ApiProperty({
+    enum: AnswerMode,
+    enumName: "AnswerMode",
+    description:
+      "How the talebe answer it: its own setting, or with `followsExam` its exam's; radio buttons with fewer than two correct options.",
+  })
   answerMode!: AnswerMode;
   @ApiProperty({ enum: Scoring, enumName: "Scoring", nullable: true })
   scoring!: Scoring | null;
+  @ApiPropertyOptional({
+    description:
+      "It has no setting of its own: with two correct options or more it takes the exam's (d-1207-76). Always sent by the server; optional in the contract.",
+  })
+  followsExam?: boolean;
   @ApiProperty({ type: [String], format: "uuid" }) topicIds!: string[];
   @ApiProperty({
     type: String,
@@ -401,6 +451,19 @@ export class OnlineExamDraftResponse {
   })
   durationMinutes!: number | null;
   @ApiProperty({ type: String, nullable: true }) instructions!: string | null;
+  // How its questions with two correct options or more are answered when
+  // they have no setting of their own, and the scoring that goes with check
+  // boxes; null is none (d-1207-76). Always sent by the server; optional in
+  // the contract. No `description` here: the first property that names an
+  // enum gives the shared `AnswerMode` and `Scoring` schemas its own.
+  @ApiPropertyOptional({
+    enum: AnswerMode,
+    enumName: "AnswerMode",
+    nullable: true,
+  })
+  severalCorrectAnswerMode?: AnswerMode | null;
+  @ApiPropertyOptional({ enum: Scoring, enumName: "Scoring", nullable: true })
+  severalCorrectScoring?: Scoring | null;
   @ApiProperty({
     description:
       "The medrese's zeroth question as it was copied when the exam was published; empty in a draft.",

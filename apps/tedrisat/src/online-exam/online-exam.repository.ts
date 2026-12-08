@@ -1,5 +1,15 @@
 import { Injectable } from "@nestjs/common";
-import { and, asc, count, desc, eq, inArray, max, sql } from "drizzle-orm";
+import {
+  and,
+  asc,
+  count,
+  desc,
+  eq,
+  inArray,
+  isNull,
+  max,
+  sql,
+} from "drizzle-orm";
 import { DatabaseService } from "../database/database.service";
 import { auditLog } from "../database/schema/audit.schema";
 import { lessons } from "../database/schema/course.schema";
@@ -17,6 +27,8 @@ import { questionNotes } from "../database/schema/question-note.schema";
 import {
   type AnswerMode,
   ExamKind,
+  effectiveMode,
+  type ModeSetting,
   nextFreeTopicNumber,
   type Scoring,
   topicNameKey,
@@ -49,8 +61,11 @@ export interface IDraftQuestion {
   id: string;
   position: number;
   text: string;
+  /** How the talebe answer it and how it is scored: its own setting, or its exam's (`effectiveMode`). */
   answerMode: AnswerMode;
   scoring: Scoring | null;
+  /** It has no setting of its own: with two correct options or more it takes its exam's. */
+  followsExam: boolean;
   ownPoints: number | null;
   /** Whether the talebe may write a note on it (MDRS-248, soru notları). */
   talebeNotes: boolean;
@@ -81,6 +96,8 @@ export interface IOnlineExamDraft {
   /** Null until the team types it; a published exam always has it. */
   durationMinutes: number | null;
   instructions: string | null;
+  /** How its questions with two correct options or more are answered when they have no setting of their own. */
+  severalCorrect: ModeSetting;
   zerothQuestion: string;
   zerothOptions: Array<{ id: string; text: string }>;
   topicIds: string[];
@@ -94,6 +111,15 @@ export interface IOnlineExamDraft {
   latestStartAt: Date | null;
   version: number;
 }
+
+/** An exam row's setting for its questions with two correct options or more. */
+export const severalCorrectOf = (exam: {
+  severalCorrectAnswerMode: AnswerMode | null;
+  severalCorrectScoring: Scoring | null;
+}): ModeSetting => ({
+  answerMode: exam.severalCorrectAnswerMode,
+  scoring: exam.severalCorrectScoring,
+});
 
 export interface IExamWrite {
   courseId: string;
@@ -271,6 +297,7 @@ export class OnlineExamRepository {
       .limit(1);
     if (!found) return null;
     const { exam } = found;
+    const severalCorrect = severalCorrectOf(exam);
     const [zeroth, picked, questions] = await Promise.all([
       db
         .select({ id: zerothOptions.id, text: zerothOptions.text })
@@ -309,24 +336,32 @@ export class OnlineExamRepository {
       title: exam.title,
       durationMinutes: exam.durationMinutes,
       instructions: exam.instructions,
+      severalCorrect,
       zerothQuestion: exam.zerothQuestion,
       zerothOptions: zeroth,
       topicIds: picked.map((p) => p.topicId),
-      questions: questions.map((q) => ({
-        id: q.id,
-        position: q.position,
-        text: q.text,
-        answerMode: q.answerMode,
-        scoring: q.scoring,
-        ownPoints: q.ownPoints,
-        talebeNotes: q.talebeNotes,
-        topicIds: carried
-          .filter((c) => c.questionId === q.id)
-          .map((c) => c.topicId),
-        options: options
+      questions: questions.map((q) => {
+        const own = options
           .filter((o) => o.questionId === q.id)
-          .map((o) => ({ id: o.id, text: o.text, correct: o.correct })),
-      })),
+          .map((o) => ({ id: o.id, text: o.text, correct: o.correct }));
+        return {
+          id: q.id,
+          position: q.position,
+          text: q.text,
+          ...effectiveMode(
+            q,
+            severalCorrect,
+            own.filter((o) => o.correct).length
+          ),
+          followsExam: q.answerMode === null,
+          ownPoints: q.ownPoints,
+          talebeNotes: q.talebeNotes,
+          topicIds: carried
+            .filter((c) => c.questionId === q.id)
+            .map((c) => c.topicId),
+          options: own,
+        };
+      }),
       publishedAt: exam.publishedAt,
       closedEarlyAt: exam.closedEarlyAt,
       lessonId: exam.lessonId,
@@ -794,6 +829,8 @@ export class OnlineExamRepository {
       durationMinutes?: number | null;
       instructions?: string | null;
       topicIds?: string[];
+      severalCorrect?: ModeSetting;
+      severalCorrectForAll?: boolean;
     }
   ): Promise<void> {
     const set = {
@@ -804,9 +841,49 @@ export class OnlineExamRepository {
       ...(input.instructions === undefined
         ? {}
         : { instructions: input.instructions }),
+      ...(input.severalCorrect === undefined
+        ? {}
+        : {
+            severalCorrectAnswerMode: input.severalCorrect.answerMode,
+            severalCorrectScoring: input.severalCorrect.scoring,
+          }),
     };
+    if (input.severalCorrect?.answerMode === null) {
+      // The setting taken off: a question that took it keeps it as its own,
+      // so no question changes how it is answered unseen.
+      const [before] = await tx
+        .select({
+          answerMode: onlineExams.severalCorrectAnswerMode,
+          scoring: onlineExams.severalCorrectScoring,
+        })
+        .from(onlineExams)
+        .where(eq(onlineExams.id, w.examId));
+      if (before?.answerMode) {
+        await tx
+          .update(examQuestions)
+          .set({
+            answerMode: before.answerMode,
+            scoring: before.scoring,
+            updatedAt: new Date(),
+          })
+          .where(
+            and(
+              eq(examQuestions.examId, w.examId),
+              isNull(examQuestions.answerMode),
+              sql`(select count(*) from ${examOptions} where ${examOptions.questionId} = ${examQuestions.id} and ${examOptions.correct}) >= 2`
+            )
+          );
+      }
+    }
     if (Object.keys(set).length > 0) {
       await tx.update(onlineExams).set(set).where(eq(onlineExams.id, w.examId));
+    }
+    if (input.severalCorrectForAll) {
+      // "Hepsine uygula": every question takes the exam's setting.
+      await tx
+        .update(examQuestions)
+        .set({ answerMode: null, scoring: null, updatedAt: new Date() })
+        .where(eq(examQuestions.examId, w.examId));
     }
     if (input.topicIds !== undefined) {
       const picked = [...new Set(input.topicIds)];
@@ -925,6 +1002,19 @@ export class OnlineExamRepository {
     return question;
   }
 
+  /** The exam's setting for its questions with two correct options or more, read in the write's transaction. */
+  async severalCorrectIn(tx: Tx, examId: string): Promise<ModeSetting> {
+    const [exam] = await tx
+      .select({
+        severalCorrectAnswerMode: onlineExams.severalCorrectAnswerMode,
+        severalCorrectScoring: onlineExams.severalCorrectScoring,
+      })
+      .from(onlineExams)
+      .where(eq(onlineExams.id, examId));
+    if (!exam) throw new OnlineExamNotFoundError(examId);
+    return severalCorrectOf(exam);
+  }
+
   /**
    * Replaces a question as written: its text, options, mode and topics. A
    * topic of the course the exam has not picked yet is picked with it (a
@@ -937,7 +1027,8 @@ export class OnlineExamRepository {
     input: {
       text: string;
       options: Array<{ text: string; correct: boolean }>;
-      answerMode: AnswerMode;
+      /** Null: no setting of its own, its exam's is taken. */
+      answerMode: AnswerMode | null;
       scoring: Scoring | null;
       topicIds: string[];
       talebeNotes?: boolean;
