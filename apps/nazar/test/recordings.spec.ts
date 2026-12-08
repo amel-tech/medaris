@@ -17,6 +17,7 @@ import {
   type RecordingFact,
   type ReleaseForm,
   recordingErrorKey,
+  recordingOpenHref,
   recordingsHref,
   recordingsMoved,
   recordingWeeks,
@@ -337,6 +338,69 @@ describe("providers", () => {
     ["", "OTHER"],
   ])("read %s as %s, as tedrisat does", (link, provider) => {
     expect(providerOfLink(link)).toBe(provider);
+  });
+});
+
+describe("where 'Aç' opens a recording", () => {
+  const COURSE = "8d0c2a1e-4b6f-4c3d-9e2a-1f0b3c4d5e6f";
+  const LESSON = "2b7e4f10-6a3c-4d8e-b1f2-3c4d5e6f7a8b";
+  const TEDRIS = "https://tedris.medaris.test";
+  const where = { courseId: COURSE, lessonId: LESSON };
+  const SIGNED = `https://player.mediadelivery.net/embed/424242/${VIDEO}?token=${"a".repeat(64)}&expires=1791300000`;
+
+  it("opens a Bunny video on its celse's watch page in Tedris, never at Bunny", () => {
+    expect(
+      recordingOpenHref({ provider: "BUNNY", url: SIGNED }, where, TEDRIS)
+    ).toBe(`${TEDRIS}/courses/${COURSE}/lessons/${LESSON}/izle`);
+    // Tedris's address may carry a path or a trailing slash; the page is at its root.
+    expect(
+      recordingOpenHref(
+        { provider: "BUNNY", url: SIGNED },
+        where,
+        `${TEDRIS}/tr/`
+      )
+    ).toBe(`${TEDRIS}/courses/${COURSE}/lessons/${LESSON}/izle`);
+  });
+
+  it.each([
+    ["YOUTUBE", "https://www.youtube.com/watch?v=abcdefghijk"],
+    ["DRIVE", "https://drive.google.com/file/d/xyz/view"],
+    ["OTHER", "https://us02web.zoom.us/rec/share/abc123"],
+  ] as const)("opens a %s link at its host, as before", (provider, url) => {
+    expect(recordingOpenHref({ provider, url }, where, TEDRIS)).toBe(url);
+    // Tedris's address plays no part in it.
+    expect(recordingOpenHref({ provider, url }, where, null)).toBe(url);
+  });
+
+  it("gives a Bunny video no link without Tedris's address", () => {
+    expect(
+      recordingOpenHref({ provider: "BUNNY", url: SIGNED }, where, null)
+    ).toBeNull();
+    expect(
+      recordingOpenHref({ provider: "BUNNY", url: SIGNED }, where, "")
+    ).toBeNull();
+  });
+
+  it("builds the address from UUIDs only", () => {
+    const bunny = { provider: "BUNNY", url: SIGNED } as const;
+    expect(
+      recordingOpenHref(bunny, { courseId: "../x", lessonId: LESSON }, TEDRIS)
+    ).toBeNull();
+    expect(
+      recordingOpenHref(
+        bunny,
+        { courseId: COURSE, lessonId: "l-1?soru=1" },
+        TEDRIS
+      )
+    ).toBeNull();
+  });
+
+  it("gives nothing a link while it has no url: PROCESSING, or held back from this caller", () => {
+    for (const provider of ["BUNNY", "YOUTUBE", "OTHER"] as const) {
+      expect(recordingOpenHref({ provider, url: null }, where, TEDRIS)).toBe(
+        null
+      );
+    }
   });
 });
 
