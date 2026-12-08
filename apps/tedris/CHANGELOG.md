@@ -1,5 +1,18 @@
 # Changelog
 
+## [2.20.0](https://github.com/amel-tech/medaris/compare/tedris-web-v2.19.0...tedris-web-v2.20.0) (2026-12-08)
+
+
+### Features
+
+* **nazar-web, tedris-web, sarf, i18n:** MDRS-248 emsile fixes, two generators, rtl grid ([#488](https://github.com/amel-tech/medaris/issues/488)) ([fa35bcb](https://github.com/amel-tech/medaris/commit/fa35bcb00fdb77c6621311af7167a297871b011d))
+* **tedrisat, nizam-web, nazar-web, tedris-web, sarf, i18n:** emsile material, MDRS-194, MDRS-211 ([#447](https://github.com/amel-tech/medaris/issues/447)) ([c1a6854](https://github.com/amel-tech/medaris/commit/c1a6854f152556577f473fc1796cb9c710828c8c))
+
+
+### Bug Fixes
+
+* **tedris-web:** MDRS-248 keep the exam's save count across a reconnect ([#491](https://github.com/amel-tech/medaris/issues/491)) ([c755076](https://github.com/amel-tech/medaris/commit/c755076689719f11e60de6573a793107c2d81563))
+
 ## [2.19.0](https://github.com/amel-tech/medaris/compare/tedris-web-v2.18.0...tedris-web-v2.19.0) (2026-11-27)
 
 

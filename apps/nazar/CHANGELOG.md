@@ -1,5 +1,15 @@
 # Changelog
 
+## [0.2.23](https://github.com/amel-tech/medaris/compare/nazar-web-v0.2.22...nazar-web-v0.2.23) (2026-12-08)
+
+
+### Features
+
+* **nazar-web, i18n:** MDRS-248 the müderris names the course in Ders ayarları ([#485](https://github.com/amel-tech/medaris/issues/485)) ([466bc8f](https://github.com/amel-tech/medaris/commit/466bc8feb0cf76073eec04a698df042c9143cda4))
+* **nazar-web, tedris-web, sarf, i18n:** MDRS-248 emsile fixes, two generators, rtl grid ([#488](https://github.com/amel-tech/medaris/issues/488)) ([fa35bcb](https://github.com/amel-tech/medaris/commit/fa35bcb00fdb77c6621311af7167a297871b011d))
+* **nazar-web:** MDRS-248 deck cards of one size, the sîga's name on its own line ([#483](https://github.com/amel-tech/medaris/issues/483)) ([3edd9df](https://github.com/amel-tech/medaris/commit/3edd9df7df555486c997b27635a577ce64ac4cf5))
+* **tedrisat, nizam-web, nazar-web, tedris-web, sarf, i18n:** emsile material, MDRS-194, MDRS-211 ([#447](https://github.com/amel-tech/medaris/issues/447)) ([c1a6854](https://github.com/amel-tech/medaris/commit/c1a6854f152556577f473fc1796cb9c710828c8c))
+
 ## [0.2.22](https://github.com/amel-tech/medaris/compare/nazar-web-v0.2.21...nazar-web-v0.2.22) (2026-11-27)
 
 
