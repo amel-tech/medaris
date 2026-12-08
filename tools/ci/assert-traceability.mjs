@@ -90,8 +90,12 @@ const EXEMPT_ACTORS = new Set([
  * and a token choice cannot change. Anchored on both ends — an unanchored
  * `release-please` substring would wave through `feature/release-please-tweak`.
  * Only honoured for a head in the base repository.
+ *
+ * A release line (MDRS-305, `release/<name>`) gets its own release PR, on
+ * `release-please--branches--release/<name>`, for the same reason.
  */
-const RELEASE_BRANCH = /^release-please--branches--main$/;
+const RELEASE_BRANCH =
+  /^release-please--branches--(main|release\/[A-Za-z0-9._-]+(\/[A-Za-z0-9._-]+)*)$/;
 
 function summary(lines) {
   const text = `${lines.join("\n")}\n`;

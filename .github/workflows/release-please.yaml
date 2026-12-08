@@ -11,10 +11,21 @@ name: Release Please
 # `release: created` and guard on the tag prefix. That handoff is the reason
 # this workflow needs a PAT rather than GITHUB_TOKEN — see below.
 
+# RELEASE LINES (MDRS-305): it runs on `release/**` branches too, with that
+# branch as `target-branch`. A release line is cut from a tested commit of
+# `main`, or from the commit production runs for a hotfix; release-please
+# reads the line's own manifest, finds each component's last release by that
+# version, and keeps a release PR into the line. Merging it tags and releases
+# from the line, and the per-app workflows promote the image CD (development)
+# built from the line's release commit, as they do for `main`. Afterwards
+# `main` takes the new versions with tools/release/sync-main.mjs.
+# docs/runbooks/release-lines.md, ADR-005.
+
 on:
   push:
     branches:
       - main
+      - 'release/**'
   # Deliberate manual entry point: the first run after this lands regenerates
   # every component's changelog from whatever history it can see (see the
   # missing-tags note in docs/migration/mdrs-17-release-please-consolidation.md),
@@ -29,7 +40,7 @@ permissions:
 # One release run at a time. Two concurrent runs would race on the same release
 # branch, and the loser can leave a half-written release PR behind.
 concurrency:
-  group: release-please
+  group: release-please-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -53,10 +64,67 @@ jobs:
             exit 1
           fi
 
+      # release-please skips a release whose tag already exists with only a
+      # warning (DuplicateReleaseError in src/manifest.ts, 17.1.2): nothing
+      # tagged, nothing deployed, all green. A version a release line already
+      # shipped gets there when `main` has not taken the line's versions yet
+      # (tools/release/sync-main.mjs). Two checks: this one, on the push that
+      # merges a release PR, before release-please tags anything; and one on
+      # the open release PR after release-please has updated it. The first
+      # catches the case the second cannot see: the line tagged the version
+      # after the release PR was last updated. Tags already on this very
+      # commit are this release's own (a re-run), not a collision.
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Refuse a version that is already tagged (merged release PR)
+        if: ${{ github.event_name == 'push' }}
+        run: |
+          set -euo pipefail
+          subject=$(git log -1 --format=%s HEAD)
+          release_title='^chore\(repo\): release (main|release/[^ ]+)( \(#[0-9]+\))?$'
+          if ! [[ "${subject}" =~ ${release_title} ]]; then
+            echo "Not a release PR merge (${subject}); nothing to check."
+            exit 0
+          fi
+          git show "HEAD^:.release-please-manifest.json" > "${RUNNER_TEMP}/base-manifest.json"
+          node tools/ci/assert-release-tags-free.mjs \
+            --config release-please-config.json \
+            --base "${RUNNER_TEMP}/base-manifest.json" \
+            --proposed .release-please-manifest.json \
+            --allow-at HEAD
+
       - name: release-please
         id: release
         uses: googleapis/release-please-action@c2a5a2bd6a758a0937f1ddb1e8950609867ed15c # v4.3.0
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+          target-branch: ${{ github.ref_name }}
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+
+      # The open release PR, after release-please has updated it: fail on it
+      # while it proposes a version that is already tagged (see the step
+      # before release-please).
+      - name: Refuse a version that is already tagged (open release PR)
+        env:
+          RELEASE_BRANCH: release-please--branches--${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          status=0
+          git ls-remote --exit-code --heads origin "refs/heads/${RELEASE_BRANCH}" >/dev/null || status=$?
+          if [ "${status}" -eq 2 ]; then
+            echo "No open release PR branch ${RELEASE_BRANCH}; nothing to check."
+            exit 0
+          elif [ "${status}" -ne 0 ]; then
+            echo "::error::could not look up ${RELEASE_BRANCH} (git ls-remote exit ${status})"
+            exit 1
+          fi
+          git fetch --quiet origin "refs/heads/${RELEASE_BRANCH}"
+          git show "FETCH_HEAD:.release-please-manifest.json" > "${RUNNER_TEMP}/proposed-manifest.json"
+          node tools/ci/assert-release-tags-free.mjs \
+            --config release-please-config.json \
+            --base .release-please-manifest.json \
+            --proposed "${RUNNER_TEMP}/proposed-manifest.json"
