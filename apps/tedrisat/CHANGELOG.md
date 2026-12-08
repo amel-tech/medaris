@@ -1,5 +1,17 @@
 # Changelog
 
+## [0.2.25](https://github.com/amel-tech/medaris/compare/tedrisat-v0.2.24...tedrisat-v0.2.25) (2026-12-08)
+
+
+### Features
+
+* **tedrisat, nizam-web, nazar-web, tedris-web, sarf, i18n:** emsile material, MDRS-194, MDRS-211 ([#447](https://github.com/amel-tech/medaris/issues/447)) ([c1a6854](https://github.com/amel-tech/medaris/commit/c1a6854f152556577f473fc1796cb9c710828c8c))
+
+
+### Bug Fixes
+
+* **tedrisat:** MDRS-248 a deck's cards in the order they were added ([#484](https://github.com/amel-tech/medaris/issues/484)) ([3abd7dc](https://github.com/amel-tech/medaris/commit/3abd7dce4ca06e08d80bde31ced7eae2a46046cb))
+
 ## [0.2.24](https://github.com/amel-tech/medaris/compare/tedrisat-v0.2.23...tedrisat-v0.2.24) (2026-11-27)
 
 
