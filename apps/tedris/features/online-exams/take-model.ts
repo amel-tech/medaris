@@ -126,6 +126,48 @@ export const writeTextScale = (
   }
 };
 
+const seqKey = (lessonId: string) => `exam-seq:${lessonId}`;
+
+/**
+ * The count of this tab's saves on the exam, kept across a reload and a
+ * resume (MDRS-248): the server writes a save only when its seq is above the
+ * last one it took, so a count that started again from 0 had every choice
+ * after a reconnect refused until it caught up, and the talebe saw them as
+ * saved. 0 when none is kept.
+ */
+export const readSeq = (
+  lessonId: string,
+  storage: Pick<Storage, "getItem"> | undefined
+): number => {
+  try {
+    const seq = Number(storage?.getItem(seqKey(lessonId)));
+    return Number.isSafeInteger(seq) && seq > 0 ? seq : 0;
+  } catch {
+    return 0;
+  }
+};
+
+export const writeSeq = (
+  lessonId: string,
+  seq: number,
+  storage: Pick<Storage, "setItem"> | undefined
+): void => {
+  try {
+    storage?.setItem(seqKey(lessonId), String(seq));
+  } catch {
+    // A full or blocked storage keeps the count in memory only.
+  }
+};
+
+/** Whether the answer the server holds is the one the page sent. */
+export const sameAnswer = (
+  held: { optionIds: readonly string[]; skipped: boolean },
+  sent: LocalAnswer
+): boolean =>
+  held.skipped === sent.skipped &&
+  held.optionIds.length === sent.optionIds.length &&
+  held.optionIds.every((id) => sent.optionIds.includes(id));
+
 const unsentKey = (lessonId: string) => `exam-unsent:${lessonId}`;
 
 /**
