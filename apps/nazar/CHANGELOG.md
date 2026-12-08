@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.23](https://github.com/amel-tech/medaris/compare/nazar-web-v0.2.22...nazar-web-v0.2.23) (2026-12-08)
+
+
+### Bug Fixes
+
+* **nazar-web, tedris-web:** open a Bunny recording on Tedris's watch page ([#502](https://github.com/amel-tech/medaris/issues/502)) ([b099c0c](https://github.com/amel-tech/medaris/commit/b099c0ccc3e5a3c05d72e017aa1258c714439ff5))
+
 ## [0.2.22](https://github.com/amel-tech/medaris/compare/nazar-web-v0.2.21...nazar-web-v0.2.22) (2026-11-27)
 
 
