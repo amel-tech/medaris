@@ -278,7 +278,7 @@ docker buildx imagetools inspect ghcr.io/amel-tech/medaris-tedrisat-api:latest
 
 # Tell Coolify to pull it. Same request the workflow makes.
 curl --fail-with-body --silent --show-error \
-     --request GET "$COOLIFY_WEBHOOK" \
+     --request POST "$COOLIFY_WEBHOOK" \
      --header "Authorization: Bearer $COOLIFY_DEPLOY_TOKEN"
 ```
 
@@ -310,7 +310,7 @@ docker buildx imagetools inspect "$IMAGE:stable" --format '{{.Manifest.Digest}}'
 
 # $PROD_COOLIFY_WEBHOOK is the value of the TEDRISAT_SERVICE_PROD_COOLIFY_WEBHOOK secret.
 curl --fail-with-body --silent --show-error \
-     --request GET "$PROD_COOLIFY_WEBHOOK" \
+     --request POST "$PROD_COOLIFY_WEBHOOK" \
      --header "Authorization: Bearer $COOLIFY_DEPLOY_TOKEN"
 ```
 

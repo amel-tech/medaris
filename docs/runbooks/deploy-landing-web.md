@@ -246,7 +246,7 @@ docker buildx imagetools inspect ghcr.io/amel-tech/medaris-landing-web:latest
 
 # Tell Coolify to pull it. Same request the workflow makes.
 curl --fail-with-body --silent --show-error \
-     --request GET "$COOLIFY_WEBHOOK" \
+     --request POST "$COOLIFY_WEBHOOK" \
      --header "Authorization: Bearer $COOLIFY_DEPLOY_TOKEN"
 ```
 
@@ -278,7 +278,7 @@ docker buildx imagetools inspect "$IMAGE:stable" --format '{{.Manifest.Digest}}'
 
 # $PROD_COOLIFY_WEBHOOK is the value of the LANDING_WEB_PROD_COOLIFY_WEBHOOK secret.
 curl --fail-with-body --silent --show-error \
-     --request GET "$PROD_COOLIFY_WEBHOOK" \
+     --request POST "$PROD_COOLIFY_WEBHOOK" \
      --header "Authorization: Bearer $COOLIFY_DEPLOY_TOKEN"
 ```
 

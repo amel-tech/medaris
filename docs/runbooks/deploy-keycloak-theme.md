@@ -214,7 +214,7 @@ docker buildx imagetools create --tag "$IMAGE:stable" "$IMAGE@$good"
 docker buildx imagetools inspect "$IMAGE:stable" --format '{{.Manifest.Digest}}'   # must print $good
 
 curl --fail-with-body --silent --show-error \
-     --request GET "$KEYCLOAK_COOLIFY_RESTART_WEBHOOK" \
+     --request POST "$KEYCLOAK_COOLIFY_RESTART_WEBHOOK" \
      --header "Authorization: Bearer $COOLIFY_DEPLOY_TOKEN"
 ```
 
