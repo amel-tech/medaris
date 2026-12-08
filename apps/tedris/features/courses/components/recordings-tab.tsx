@@ -6,6 +6,7 @@ import { Icon } from "@medaris/ui/mds/icon";
 import { useLocale, useTimeZone, useTranslations } from "next-intl";
 import { useState } from "react";
 import {
+  bunnyPlayerUrlOf,
   groupByWeek,
   isPlainWeekTitle,
   RECORDING_PROVIDER_NAMES,
@@ -17,6 +18,7 @@ import {
   releaseWordsOf,
 } from "../recordings-model";
 import { watchPath } from "../watch-model";
+import { MediaFrame } from "./media-player";
 import { RecordingReleaseNote } from "./recording-release";
 import { RecordingsFailed } from "./recordings-failed";
 
@@ -34,10 +36,11 @@ const ROW =
  * leaves out what this caller may not see — so the tab only chooses what each
  * row offers. Since MDRS-285 a recording plays on its celse's watch page, with
  * the talebe's notes and questions beside it, and the tab has no player of
- * its own: a ready row opens that page, or the recording at its host for a
- * viewer who may not read the content (`watch` false) and for a recording of
- * a lesson that is not a celse, which has no watch page; one still being
- * prepared offers nothing.
+ * its own: a ready row opens that page. A viewer who may not read the
+ * content (`watch` false) and a recording of a lesson that is not a celse
+ * have no watch page: such a row plays a Bunny recording under itself, the
+ * one player the tab draws, and opens any other at its host
+ * (`recordingAction`). One still being prepared offers nothing.
  *
  * MDRS-288: a recording held back until the time the course team set is
  * listed to a talebe or a visitor with that time and no link, so its row
@@ -210,8 +213,11 @@ const ReleaseLine = ({
 
 /**
  * A recording in the list. A ready one is one link, to its celse's watch
- * page in this tab, or to its host in a new tab; one still being prepared,
- * or held back from this viewer until its release time, is plain text.
+ * page in this tab, or to its host in a new tab, or, for a Bunny recording
+ * with no watch page, one button that shows and hides its player under the
+ * row; the frame, and the signed link in it, is drawn only while shown. One
+ * still being prepared, or held back from this viewer until its release
+ * time, is plain text.
  */
 const RecordingRow = ({
   recording: rec,
@@ -232,9 +238,12 @@ const RecordingRow = ({
   watchHref: string;
 }) => {
   const t = useTranslations("tedrisLearn.RecordingsTab");
+  const watchText = useTranslations("tedrisLearn.WatchPage");
+  const [playing, setPlaying] = useState(false);
   const provider = RECORDING_PROVIDER_NAMES[rec.provider];
   const factsId = `recording-facts-${rec.id}`;
   const releaseId = `recording-release-${rec.id}`;
+  const playerId = `recording-player-${rec.id}`;
   const describedBy = release ? `${factsId} ${releaseId}` : factsId;
   // A READY recording held back has no link but is no longer prepared.
   const preparing = rec.status !== "READY" || (action === "none" && !release);
@@ -285,6 +294,37 @@ const RecordingRow = ({
         <Icon name="play" size="sm" />
         {body}
       </a>
+    );
+  }
+  const frame = action === "play" ? bunnyPlayerUrlOf(rec.url) : null;
+  if (frame) {
+    return (
+      <>
+        <button
+          type="button"
+          className={`${ROW} cursor-pointer transition-colors hover:bg-neutral-hover`}
+          aria-label={t("watchLabel", { title: rec.title })}
+          aria-describedby={describedBy}
+          aria-expanded={playing}
+          aria-controls={playerId}
+          onClick={() => setPlaying((shown) => !shown)}
+        >
+          <Icon name="play" size="sm" />
+          {body}
+        </button>
+        <div
+          id={playerId}
+          className="overflow-hidden rounded-control"
+          hidden={!playing}
+        >
+          {playing ? (
+            <MediaFrame
+              embedUrl={frame}
+              title={watchText("bunnyFrameTitle", { title: rec.title })}
+            />
+          ) : null}
+        </div>
+      </>
     );
   }
   if (action === "open" && rec.url) {
