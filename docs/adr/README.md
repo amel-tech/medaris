@@ -10,6 +10,7 @@ Decisions that shape this repository. An ADR is written **before** the work that
 | [ADR-002](002-api-response-shape.md) | One API Response Shape — Bare Payloads, No Envelope | Proposed | 2026-08-25 |
 | [ADR-003](003-medrese-layer.md) | The Medrese Layer — Built as PRD §4.1 Draws It, in tedrisat | Proposed | 2026-09-28 |
 | [ADR-004](004-one-release-pr.md) | One Release PR for Every Component | Proposed | 2026-10-16 |
+| [ADR-005](005-release-lines.md) | Release Lines for a Tested Commit or a Hotfix | Proposed | 2026-12-08 |
 
 ## Process
 

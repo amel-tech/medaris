@@ -139,6 +139,11 @@ not bytes development ran; the warning says so.
 
 ## 2. Normal deploy
 
+To release a tested commit while `main`'s head is not ready, or to ship a
+hotfix on top of what production runs, use a release line:
+[release-lines.md](release-lines.md) (MDRS-305). It ends in the same
+release path as below.
+
 Two channels (MDRS-87), told apart by the event that started the run:
 
 | Channel | Coolify application | Pulls | Started by | Webhook secret |

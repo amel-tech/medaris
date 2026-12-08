@@ -60,9 +60,23 @@ name: CD (development)
 # is 'push' and every gate passes — the trap the old
 # `== 'workflow_dispatch' || == 'workflow_call'` form would have sprung.
 
+# RELEASE LINES (MDRS-305)
+# A push to a `release/**` branch deploys too: a release line is cut from a
+# tested commit of `main` (or from the commit production runs, for a hotfix),
+# and its commits must run in `development`, and leave a `sha-<short>` image,
+# before a release from it can promote that image to production. On such a
+# branch the deployables are not what `nx affected` says since the last run:
+# they are the apps whose own files differ from the commit the branch was cut
+# from (`git merge-base HEAD origin/main`), with `.github/`, `tools/` and
+# `docs/` left out. Those three are left out because a line cut before
+# MDRS-305 has to take this file and its callers from `main` first, and
+# `.github/workflows/ci.yaml` is in `sharedGlobals`: counted, it would make
+# every app "affected" and roll all of `development` back to the cut.
+# See docs/runbooks/release-lines.md.
+
 on:
   push:
-    branches: [main]
+    branches: [main, 'release/**']
   workflow_dispatch:
     inputs:
       dry_run:
@@ -106,10 +120,11 @@ jobs:
       # there is no such run and it falls back to HEAD~1.
       # SHA-pinned; identical ref to ci.yaml:108.
       - name: Derive nx affected SHAs
+        if: ${{ !startsWith(github.ref, 'refs/heads/release/') }}
         uses: nrwl/nx-set-shas@3e9ad7370203c1e93d109be57f3b72eb0eb511b1 # v4.4.0
 
       - name: Override base ref
-        if: ${{ inputs.base != '' }}
+        if: ${{ inputs.base != '' && !startsWith(github.ref, 'refs/heads/release/') }}
         env:
           BASE_INPUT: ${{ inputs.base }}
         run: |
@@ -137,12 +152,38 @@ jobs:
       # apps/*/project.json and `nx show projects`.
       - name: Compute affected deployable projects
         id: affected
+        env:
+          BEFORE: ${{ github.event.before }}
         run: |
           set -euo pipefail
           echo "NX_BASE=${NX_BASE:-<unset>}"
           echo "NX_HEAD=${NX_HEAD:-<unset>}"
 
-          pnpm exec nx show projects --affected --json > affected.json
+          if [[ "${GITHUB_REF}" == refs/heads/release/* ]]; then
+            # A release line: the apps whose files differ from the cut commit
+            # (see RELEASE LINES above), never a diff against main's head,
+            # plus the files this push changed. The second set matters when a
+            # push reverts a line's change: the cut diff is then empty for
+            # that app, yet development still runs the image of the change.
+            NX_BASE=$(git merge-base HEAD origin/main)
+            NX_HEAD=$(git rev-parse HEAD)
+            paths=(. ':(exclude).github/**' ':(exclude)tools/**' ':(exclude)docs/**')
+            pushed=""
+            if [[ "${BEFORE:-}" =~ ^[0-9a-f]{40}$ && "${BEFORE}" != 0000000000000000000000000000000000000000 ]] &&
+              git cat-file -e "${BEFORE}^{commit}" 2>/dev/null; then
+              pushed=$(git diff --name-only "${BEFORE}" HEAD -- "${paths[@]}")
+            fi
+            files=$( { git diff --name-only "${NX_BASE}" HEAD -- "${paths[@]}"; printf '%s\n' "${pushed}"; } |
+              sed '/^$/d' | sort -u | paste -sd, -)
+            echo "release line cut at ${NX_BASE}; files changed since: ${files:-none}"
+            if [ -z "${files}" ]; then
+              echo '[]' > affected.json
+            else
+              pnpm exec nx show projects --affected --files="${files}" --json > affected.json
+            fi
+          else
+            pnpm exec nx show projects --affected --json > affected.json
+          fi
           echo "all affected projects: $(cat affected.json)"
 
           deployable='["landing-web","nazar-web","nizam-web","tedris-web","tedrisat","teskilat","keycloak-theme"]'
