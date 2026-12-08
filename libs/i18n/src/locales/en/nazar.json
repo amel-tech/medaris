@@ -2450,7 +2450,7 @@
     "earliestStartLabel": "Earliest start",
     "earliestStartHelp": "This becomes the date and time of the exam's session.",
     "latestStartLabel": "Latest start",
-    "latestStartHelp": "For latecomers: 10 minutes after the earliest start is suggested. A student may start until then and gets the whole time whenever they start.",
+    "latestStartHelp": "For latecomers: by default, as long as the exam. A student may start until then and gets the whole time whenever they start.",
     "dateLabel": "Date",
     "timeLabel": "Time",
     "timeZoneNote": "Times are in your time zone ({zone}).",

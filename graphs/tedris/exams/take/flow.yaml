@@ -242,6 +242,8 @@ effects:
   savedNotice: { set: { saved: "yes" } }
   switchedNotice: { set: { toast: switched } }
   startFailedNotice: { set: { toast: startFailed } }
+  # EXAM_NOT_OPEN: the briefing is read again, and the window it says is not known in advance (exam-take.tsx:446)
+  windowRefused: { havoc: [window], set: { toast: startFailed } }
   failedNotice: { set: { toast: failed } }
   endedRead: { havoc: [endedBy] }
   endedUnknown: { set: { endedBy: unknown } }
@@ -266,7 +268,8 @@ failures:
     from: startExamAttempt
     signedOut: [HTTP_401]
     taken: [EXAM_ALREADY_TAKEN]
-    other: [EXAM_NOT_OPEN, ZEROTH_UNANSWERED, EXAM_NOT_FOUND, VALIDATION_ERROR, network, timeout, 5xx]
+    notOpen: [EXAM_NOT_OPEN]
+    other: [ZEROTH_UNANSWERED, EXAM_NOT_FOUND, VALIDATION_ERROR, network, timeout, 5xx]
   resuming:
     from: resumeExamAttempt
     signedOut: [HTTP_401]
@@ -298,6 +301,10 @@ failures:
     signedOut: [HTTP_401]
     other: [EXAM_NOT_FOUND, AUTHZ_FORBIDDEN, network, timeout, 5xx]
   rereading:
+    from: getExamBriefing
+    signedOut: [HTTP_401]
+    other: [EXAM_NOT_FOUND, AUTHZ_FORBIDDEN, network, timeout, 5xx]
+  rereadingWindow:
     from: getExamBriefing
     signedOut: [HTTP_401]
     other: [EXAM_NOT_FOUND, AUTHZ_FORBIDDEN, network, timeout, 5xx]
@@ -366,10 +373,25 @@ states:
     by: human
     on:
       NAVIGATE: left
+  rereadingWindow:
+    title: Read the window again
+    source: apps/tedris/features/online-exams/components/exam-take.tsx:177
+    description: >-
+      The start was refused with EXAM_NOT_OPEN (MDRS-248): the page reads the briefing again (exam-take.tsx:446) and draws what it
+      says. Past the latest start it is "Geç başlama süresi doldu"; before the earliest start, the page that says when it opens; still
+      open, the briefing. When the read fails, the briefing stays with the toast.
+    invoke: { action: getExamBriefing }
+    on:
+      DONE:
+        - { guard: isClosed, target: closed, say: "the read says the latest start has passed" }
+        - { guard: notYetOpen, target: notOpen, say: "the read says the earliest start has not come" }
+        - { target: briefing, say: "the read says the exam is open: the briefing stays, with the toast" }
+      FAIL.signedOut: sent_to_sign_in
+      FAIL.other: { target: briefing, say: "the read fails: the briefing stays, with the toast" }
   closed:
     title: The time to start has passed
     source: apps/tedris/features/online-exams/components/exam-take.tsx:776
-    description: An alert "Başlama süresi geçti" says the exam could be started until its latest start, and that the talebe did not take it.
+    description: An alert "Geç başlama süresi doldu" says the exam could be started until its latest start, and that it can no longer be started (MDRS-248).
     by: human
     on:
       NAVIGATE: left
@@ -420,7 +442,8 @@ states:
       DONE: { target: question, effect: [startOver], say: "the first question of the talebe's own order is shown and the clock runs" }
       FAIL.signedOut: sent_to_sign_in
       FAIL.taken: { target: already_finished, effect: [takenNotice], say: "the attempt has ended already: a toast says \"Bu sınava girdin; bir sınava bir kez girilir.\" and the briefing, read again, opens Sınav bitti", source: "apps/tedris/features/online-exams/components/exam-take.tsx:443" }
-      FAIL.other: { target: briefing, effect: [startFailedNotice], say: "the start is refused or does not get through: a toast says why (\"Bu sınav şu an açık değil.\", \"Sınava başlamak için önce sıfırıncı soruyu cevapla.\", or \"Sınav başlatılamadı. Biraz sonra yeniden dene.\") and the briefing stays", source: "apps/tedris/features/online-exams/components/exam-take.tsx:435" }
+      FAIL.notOpen: { target: rereadingWindow, effect: [windowRefused], say: "the start is refused with EXAM_NOT_OPEN: a toast says \"Bu sınav şu an açık değil.\" and the briefing is read again", source: "apps/tedris/features/online-exams/components/exam-take.tsx:446" }
+      FAIL.other: { target: briefing, effect: [startFailedNotice], say: "the start is refused or does not get through: a toast says why (\"Sınava başlamak için önce sıfırıncı soruyu cevapla.\", or \"Sınav başlatılamadı. Biraz sonra yeniden dene.\") and the briefing stays", source: "apps/tedris/features/online-exams/components/exam-take.tsx:435" }
   resuming:
     title: The attempt goes on where it stopped
     source: apps/tedris/features/online-exams/components/exam-take.tsx:285
