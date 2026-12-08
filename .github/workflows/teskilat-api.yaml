@@ -144,9 +144,17 @@ jobs:
           # `stable` and redeploy production with a release candidate. A
           # pre-release still builds and still moves `latest`, so it reaches
           # `development` — which is where an rc belongs.
+          #
+          # A push to a `release/**` branch (MDRS-305, docs/runbooks/release-lines.md)
+          # moves `latest` too: cd-development.yaml deploys that branch's commits
+          # to `development` so a hotfix, and the release commit after it, run
+          # there before a release promotes them. `development` keeps that image
+          # until the next push to `main` that touches this app, or until CD
+          # (development) is dispatched on `main` with the branch's cut commit
+          # as `base`; the runbook's last step does that.
           tags: |
             type=match,pattern=teskilat-v(.+),group=1
-            type=raw,value=latest,enable=${{ (github.event_name == 'release' && github.event.release.prerelease) || github.ref == format('refs/heads/{0}', github.event.repository.default_branch) }}
+            type=raw,value=latest,enable=${{ (github.event_name == 'release' && github.event.release.prerelease) || github.ref == format('refs/heads/{0}', github.event.repository.default_branch) || startsWith(github.ref, 'refs/heads/release/') }}
             type=sha
             type=raw,value=stable,enable=${{ github.event_name == 'release' && github.event.release.prerelease == false }}
 

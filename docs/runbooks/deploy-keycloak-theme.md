@@ -144,6 +144,11 @@ by hand on 2026-10-13 (ready in 14–18 s; `/admin/serverinfo` listed
 
 ## 2. Normal deploy
 
+To release a tested commit while `main`'s head is not ready, or to ship a
+hotfix on top of what production runs, use a release line:
+[release-lines.md](release-lines.md) (MDRS-305). It ends in the same
+release path as below.
+
 | Trigger | What happens | Image tags | Restarts Keycloak |
 |---|---|---|---|
 | Push to `main` that `nx affected` maps to `keycloak-theme` (CD (development)) | JAR build and smoke test, image build and push | `sha-<short>`, `latest` | no; there is no development Keycloak |

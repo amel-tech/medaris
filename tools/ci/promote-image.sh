@@ -3,7 +3,8 @@
 #
 # Called by the seven deploy workflows on a FULL release (event `release`, its
 # own tag, `prerelease == false`). The release commit was pushed to `main`
-# first, so cd-development.yaml has normally built and deployed
+# first, or to a release line `release/**` (MDRS-305,
+# docs/runbooks/release-lines.md), so cd-development.yaml has normally built and deployed
 # `<image>:sha-<short sha>` for it already. Production should run those exact
 # bytes, not a second build of the same commit: this script finds that image
 # and moves the release tags onto its digest. No pull, no rebuild.

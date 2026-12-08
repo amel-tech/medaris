@@ -11,10 +11,21 @@ name: Release Please
 # `release: created` and guard on the tag prefix. That handoff is the reason
 # this workflow needs a PAT rather than GITHUB_TOKEN — see below.
 
+# RELEASE LINES (MDRS-305): it runs on `release/**` branches too, with that
+# branch as `target-branch`. A release line is cut from a tested commit of
+# `main`, or from the commit production runs for a hotfix; release-please
+# reads the line's own manifest, finds each component's last release by that
+# version, and keeps a release PR into the line. Merging it tags and releases
+# from the line, and the per-app workflows promote the image CD (development)
+# built from the line's release commit, as they do for `main`. Afterwards
+# `main` takes the new versions with tools/release/sync-main.mjs.
+# docs/runbooks/release-lines.md, ADR-005.
+
 on:
   push:
     branches:
       - main
+      - 'release/**'
   # Deliberate manual entry point: the first run after this lands regenerates
   # every component's changelog from whatever history it can see (see the
   # missing-tags note in docs/migration/mdrs-17-release-please-consolidation.md),
@@ -29,7 +40,7 @@ permissions:
 # One release run at a time. Two concurrent runs would race on the same release
 # branch, and the loser can leave a half-written release PR behind.
 concurrency:
-  group: release-please
+  group: release-please-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
@@ -59,4 +70,31 @@ jobs:
         with:
           config-file: release-please-config.json
           manifest-file: .release-please-manifest.json
+          target-branch: ${{ github.ref_name }}
           token: ${{ secrets.RELEASE_PLEASE_TOKEN }}
+
+      # release-please skips a release whose tag already exists with only a
+      # warning (DuplicateReleaseError in src/manifest.ts, 17.1.2), so a
+      # version a release line already shipped would be dropped silently from
+      # the next release here: nothing tagged, nothing deployed, all green.
+      # It happens when `main` has not taken a line's versions yet
+      # (tools/release/sync-main.mjs). Fail on the open release PR instead.
+      - name: Checkout
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Refuse a version that is already tagged
+        env:
+          RELEASE_BRANCH: release-please--branches--${{ github.ref_name }}
+        run: |
+          set -euo pipefail
+          if ! git fetch --quiet origin "refs/heads/${RELEASE_BRANCH}"; then
+            echo "No open release PR branch ${RELEASE_BRANCH}; nothing to check."
+            exit 0
+          fi
+          git show "FETCH_HEAD:.release-please-manifest.json" > "${RUNNER_TEMP}/proposed-manifest.json"
+          node tools/ci/assert-release-tags-free.mjs \
+            --config release-please-config.json \
+            --base .release-please-manifest.json \
+            --proposed "${RUNNER_TEMP}/proposed-manifest.json"
