@@ -1,5 +1,15 @@
 # Changelog
 
+## [2.19.1](https://github.com/amel-tech/medaris/compare/tedris-web-v2.19.0...tedris-web-v2.19.1) (2026-12-08)
+
+
+### Bug Fixes
+
+* **nazar-web, tedris-web:** open a Bunny recording on Tedris's watch page ([#502](https://github.com/amel-tech/medaris/issues/502)) ([b099c0c](https://github.com/amel-tech/medaris/commit/b099c0ccc3e5a3c05d72e017aa1258c714439ff5))
+* **tedris-web:** a Bunny recording with no watch page plays in the recordings tab ([#504](https://github.com/amel-tech/medaris/issues/504)) ([35da79a](https://github.com/amel-tech/medaris/commit/35da79a63654b1c28fe3dbce2f308a23d944531e))
+* **tedris-web:** MDRS-248 keep the exam's save count across a reconnect ([#491](https://github.com/amel-tech/medaris/issues/491)) ([#500](https://github.com/amel-tech/medaris/issues/500)) ([423e4bc](https://github.com/amel-tech/medaris/commit/423e4bcceb629c65fec8d9d507cd0eb0ae86f852))
+* **tedris-web:** MDRS-248 the recording player keeps its place when the page renders again ([#501](https://github.com/amel-tech/medaris/issues/501)) ([dff171a](https://github.com/amel-tech/medaris/commit/dff171adbca6fe24a0a58ae2e85f73d1b967c8ee))
+
 ## [2.19.0](https://github.com/amel-tech/medaris/compare/tedris-web-v2.18.0...tedris-web-v2.19.0) (2026-11-27)
 
 
