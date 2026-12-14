@@ -17279,6 +17279,62 @@
         ]
       }
     },
+    "/online-exams/{examId}/rescore": {
+      "post": {
+        "description": "\"Çok doğrulu soruları yeniden puanla\" (MDRS-248): once the exam has closed for everyone, every question with two correct options or more, radio buttons included, takes check boxes and the scoring given, and every finished attempt is scored again from its saved answers; the new score stands in Değerlendirme too, unless the team changed that result by hand. Refused while someone may still start it or is still in it (EXAM_STILL_OPEN). Written to `audit_log` as `online_exam.rescore`.",
+        "operationId": "rescoreOnlineExam",
+        "parameters": [
+          {
+            "name": "examId",
+            "required": true,
+            "in": "path",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RescoreOnlineExamDto"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OnlineExamRescoredResponse"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "No `exam.prepare` on the course."
+          },
+          "404": {
+            "description": "EXAM_NOT_FOUND"
+          },
+          "409": {
+            "description": "EXAM_STILL_OPEN, EXAM_KIND_MISMATCH (a çalışma seti)"
+          }
+        },
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "summary": "Score an online exam's multi-answer questions again",
+        "tags": [
+          "online-exams"
+        ]
+      }
+    },
     "/me/exams": {
       "get": {
         "description": "The exams of the courses where the caller holds an ENROLLED or COMPLETED seat, written, oral and online: the open and coming ones first, soonest first, then the past ones, latest first. Each says where it stands for the caller; a score only once the course team released the results. A draft online exam is not listed, and neither is a cancelled or hidden celse, nor a course the caller left.",
@@ -18223,7 +18279,7 @@
   "info": {
     "title": "Tedrisat Service API",
     "description": "Education management service for Madrasah platform",
-    "version": "0.2.0",
+    "version": "0.2.24",
     "contact": {}
   },
   "tags": [
@@ -35105,6 +35161,10 @@
           "mayClose": {
             "type": "boolean",
             "description": "The team may close it early: it has opened, and someone may still start it or is still in it."
+          },
+          "mayRescore": {
+            "type": "boolean",
+            "description": "The team may score its questions with two correct options or more again (`rescoreOnlineExam`): it has closed for everyone."
           }
         },
         "required": [
@@ -35117,7 +35177,8 @@
           "latestStartAt",
           "closedEarlyAt",
           "closed",
-          "mayClose"
+          "mayClose",
+          "mayRescore"
         ]
       },
       "TalebeExamState": {
@@ -35356,6 +35417,15 @@
               }
             ]
           },
+          "scoring": {
+            "nullable": true,
+            "description": "How a MULTIPLE question is scored; null with SINGLE.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Scoring"
+              }
+            ]
+          },
           "points": {
             "type": "string",
             "description": "Its points, \"2.00\"."
@@ -35381,6 +35451,7 @@
           "number",
           "text",
           "answerMode",
+          "scoring",
           "points",
           "rightPercent",
           "blank",
@@ -35726,6 +35797,52 @@
           "examId",
           "closedEarlyAt",
           "finished"
+        ]
+      },
+      "RescoreOnlineExamDto": {
+        "type": "object",
+        "properties": {
+          "scoring": {
+            "description": "The scoring every question with two correct options or more takes.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Scoring"
+              }
+            ]
+          }
+        },
+        "required": [
+          "scoring"
+        ]
+      },
+      "OnlineExamRescoredResponse": {
+        "type": "object",
+        "properties": {
+          "examId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "scoring": {
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Scoring"
+              }
+            ]
+          },
+          "questions": {
+            "type": "number",
+            "description": "The questions whose answer mode or scoring changed."
+          },
+          "rescored": {
+            "type": "number",
+            "description": "The finished attempts scored again."
+          }
+        },
+        "required": [
+          "examId",
+          "scoring",
+          "questions",
+          "rescored"
         ]
       },
       "MyExamFormat": {

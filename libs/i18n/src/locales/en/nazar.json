@@ -2679,7 +2679,20 @@
     "correctBadge": "Correct answer",
     "zerothTitle": "Zeroth question",
     "zerothNoScore": "This question has no right or wrong answer; it is not scored.",
-    "zerothOptionCount": "{option}: {count} talebe"
+    "zerothOptionCount": "{option}: {count} talebe",
+    "modeSingle": "Single choice",
+    "modeMultipleScored": "Multiple choice · {scoring}",
+    "rescoreTitle": "Questions with several correct options",
+    "rescoreBody": "{count} questions in this exam have more than one correct option. You can score them all the same way and recalculate everyone who finished; single-choice ones become multiple choice.",
+    "rescoreNone": "No question in this exam has more than one correct option.",
+    "rescoreWaits": "Once the exam has ended for everyone you can change how its questions with several correct options are scored.",
+    "rescoreAction": "Score again",
+    "rescoreConfirmTitle": "Score the questions with several correct options again?",
+    "rescoreConfirm": "Score again",
+    "rescoreConfirmBody": "{count} questions are scored “{scoring}” and everyone who finished is scored again. Scores you changed by hand in Evaluation stay as they are.",
+    "rescoredToast": "{questions} questions scored again; {rescored} talebe have a new score.",
+    "rescoreFailed": "Could not score again.",
+    "rescoreStillOpen": "The exam has not ended for everyone yet."
   },
   "ExamAnswers": {
     "title": "A talebe's answers",

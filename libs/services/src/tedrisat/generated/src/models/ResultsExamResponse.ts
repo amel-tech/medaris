@@ -79,6 +79,12 @@ export interface ResultsExamResponse {
      * @memberof ResultsExamResponse
      */
     mayClose: boolean;
+    /**
+     * The team may score its questions with two correct options or more again (`rescoreOnlineExam`): it has closed for everyone.
+     * @type {boolean}
+     * @memberof ResultsExamResponse
+     */
+    mayRescore: boolean;
 }
 
 /**
@@ -95,6 +101,7 @@ export function instanceOfResultsExamResponse(value: object): value is ResultsEx
     if (!('closedEarlyAt' in value) || value['closedEarlyAt'] === undefined) return false;
     if (!('closed' in value) || value['closed'] === undefined) return false;
     if (!('mayClose' in value) || value['mayClose'] === undefined) return false;
+    if (!('mayRescore' in value) || value['mayRescore'] === undefined) return false;
     return true;
 }
 
@@ -118,6 +125,7 @@ export function ResultsExamResponseFromJSONTyped(json: any, ignoreDiscriminator:
         'closedEarlyAt': (json['closedEarlyAt'] == null ? null : new Date(json['closedEarlyAt'])),
         'closed': json['closed'],
         'mayClose': json['mayClose'],
+        'mayRescore': json['mayRescore'],
     };
 }
 
@@ -142,6 +150,7 @@ export function ResultsExamResponseToJSONTyped(value?: ResultsExamResponse | nul
         'closedEarlyAt': ((value['closedEarlyAt'] as any).toISOString()),
         'closed': value['closed'],
         'mayClose': value['mayClose'],
+        'mayRescore': value['mayRescore'],
     };
 }
 

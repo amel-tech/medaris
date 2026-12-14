@@ -8,7 +8,7 @@
  * Everything here is pure.
  */
 import { earnedPart, type ScoredQuestion } from "./exam-attempt";
-import { sharePoints } from "./online-exam";
+import { AnswerMode, type Scoring, sharePoints } from "./online-exam";
 
 /** How one answer stands: every point earned, nothing chosen, or anything else (a partial share included). */
 export enum AnswerVerdict {
@@ -157,4 +157,29 @@ export const earnedHundredths = (
   const num = BigInt(points.numerator) * BigInt(part.numerator);
   const den = BigInt(points.denominator) * BigInt(part.denominator);
   return Number((BigInt(2) * num + den) / (BigInt(2) * den));
+};
+
+/**
+ * "Çok doğrulu soruları yeniden puanla" (MDRS-248; the medrese, 7 Dec 2026:
+ * "Çoktan seçmeli sorularda hocamızın dediği seçeneği uygulamamız gerekiyor
+ * tüm çoklu cevaplara"): once the exam has closed for everyone, every
+ * question with two correct options or more, radio buttons included, is
+ * scored by the one scoring the team picks. A radio question becomes check
+ * boxes, which is what fits two correct options (`modeFits`); its saved
+ * answer, one option, stays a valid answer of it.
+ *
+ * Returns the questions as they now stand and the ids of those it changed.
+ */
+export const rescoredQuestions = <Q extends ScoredQuestion>(
+  questions: readonly Q[],
+  scoring: Scoring
+): { questions: Q[]; changed: string[] } => {
+  const changed: string[] = [];
+  const next = questions.map((q) => {
+    if (q.options.filter((o) => o.correct).length < 2) return q;
+    if (q.answerMode === AnswerMode.MULTIPLE && q.scoring === scoring) return q;
+    changed.push(q.id);
+    return { ...q, answerMode: AnswerMode.MULTIPLE, scoring };
+  });
+  return { questions: next, changed };
 };

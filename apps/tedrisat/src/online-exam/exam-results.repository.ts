@@ -16,13 +16,14 @@ import {
   lessonExams,
 } from "../database/schema/lesson-exam.schema";
 import {
+  examQuestions,
   onlineExams,
   zerothOptions,
 } from "../database/schema/online-exam.schema";
 import { users } from "../database/schema/user.schema";
 import type { FinishedBy } from "./domain/exam-attempt";
 import { wholeScore } from "./domain/exam-results";
-import { publishedMinutes } from "./domain/online-exam";
+import { AnswerMode, publishedMinutes, Scoring } from "./domain/online-exam";
 import type { IAttempt, Tx } from "./exam-attempt.repository";
 
 /** Who has a seat in the course and so a row in the results: ENROLLED or COMPLETED, as Değerlendirme has it. */
@@ -374,5 +375,107 @@ export class ExamResultsRepository {
       .update(examAttempts)
       .set({ ...set, countedAt: set.finishedAt })
       .where(eq(examAttempts.id, attemptId));
+  }
+
+  /** The exam's finished attempts, held, for "Çok doğrulu soruları yeniden puanla". */
+  holdFinished(tx: Tx, examId: string): Promise<IAttempt[]> {
+    return tx
+      .select()
+      .from(examAttempts)
+      .where(
+        and(eq(examAttempts.examId, examId), isNotNull(examAttempts.finishedAt))
+      )
+      .for("update");
+  }
+
+  /** The questions take check boxes and the one scoring (MDRS-248). */
+  async setScoring(
+    tx: Tx,
+    entry: { examId: string; questionIds: string[]; scoring: Scoring; at: Date }
+  ): Promise<void> {
+    if (entry.questionIds.length === 0) return;
+    await tx
+      .update(examQuestions)
+      .set({
+        answerMode: AnswerMode.MULTIPLE,
+        scoring: entry.scoring,
+        updatedAt: entry.at,
+      })
+      .where(
+        and(
+          eq(examQuestions.examId, entry.examId),
+          inArray(examQuestions.id, entry.questionIds)
+        )
+      );
+  }
+
+  /**
+   * A finished attempt scored again, and its result on the celse's exam row
+   * with it, where Değerlendirme reads it: only while it still holds the
+   * score the attempt had, so a result the team changed by hand stays.
+   */
+  async rescoreAttempt(
+    tx: Tx,
+    entry: {
+      examId: string;
+      attemptId: string;
+      userId: string;
+      before: number;
+      after: number;
+      gradedBy: string;
+      at: Date;
+    }
+  ): Promise<void> {
+    await tx
+      .update(examAttempts)
+      .set({ scoreHundredths: entry.after })
+      .where(eq(examAttempts.id, entry.attemptId));
+    const [row] = await tx
+      .select({ lessonExamId: lessonExams.id })
+      .from(onlineExams)
+      .innerJoin(lessonExams, eq(lessonExams.lessonId, onlineExams.lessonId))
+      .where(eq(onlineExams.id, entry.examId))
+      .limit(1);
+    if (!row) return;
+    await tx
+      .update(examResults)
+      .set({
+        score: wholeScore(entry.after),
+        gradedBy: entry.gradedBy,
+        updatedAt: entry.at,
+      })
+      .where(
+        and(
+          eq(examResults.examId, row.lessonExamId),
+          eq(examResults.userId, entry.userId),
+          eq(examResults.score, wholeScore(entry.before))
+        )
+      );
+  }
+
+  /** Writes `online_exam.rescore` to the audit log. */
+  async logRescore(
+    tx: Tx,
+    entry: {
+      examId: string;
+      courseId: string;
+      actorId: string;
+      scoring: Scoring;
+      questions: string[];
+      rescored: number;
+    }
+  ): Promise<void> {
+    await tx.insert(auditLog).values({
+      actorId: entry.actorId,
+      action: "online_exam.rescore",
+      entity: "online_exam",
+      entityId: entry.examId,
+      details: {
+        courseId: entry.courseId,
+        scoring: entry.scoring,
+        questions: entry.questions,
+        rescored: entry.rescored,
+      },
+    });
   }
 }
