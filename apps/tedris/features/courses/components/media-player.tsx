@@ -22,6 +22,32 @@ const SANDBOXED_FRAME = {
 };
 
 /**
+ * A provider's player in a 16:9 box: Bunny's framed as its embed code frames
+ * it, every other one sandboxed, each sent this site's origin as its
+ * referrer. The player card below draws it, and so does a recordings tab row
+ * that plays a Bunny recording in place.
+ */
+export const MediaFrame = ({
+  id,
+  embedUrl,
+  title,
+}: {
+  id?: string;
+  embedUrl: string;
+  title: string;
+}) => (
+  <iframe
+    id={id}
+    className="block inline-full border-0 aspect-video"
+    src={embedUrl}
+    title={title}
+    loading="lazy"
+    referrerPolicy="strict-origin-when-cross-origin"
+    {...(bunnyPlayerUrlOf(embedUrl) ? BUNNY_FRAME : SANDBOXED_FRAME)}
+  />
+);
+
+/**
  * The player card of the session page and of the recordings tab (designs
  * tedris/16, 17, 24): a 16:9 frame over a title and one line of facts. With an
  * embed address the frame is the provider's player; without one it is the
@@ -61,14 +87,10 @@ export const MediaPlayer = ({
     <section className="mds-card" aria-labelledby={id}>
       <div className="mds-card__media">
         {embedUrl ? (
-          <iframe
+          <MediaFrame
             id={frameId}
-            className="block inline-full border-0 aspect-video"
-            src={embedUrl}
+            embedUrl={embedUrl}
             title={frameTitle ?? title}
-            loading="lazy"
-            referrerPolicy="strict-origin-when-cross-origin"
-            {...(bunnyPlayerUrlOf(embedUrl) ? BUNNY_FRAME : SANDBOXED_FRAME)}
           />
         ) : (
           <div className="mds-join__status flex aspect-video flex-col items-center justify-center gap-3 text-center">
