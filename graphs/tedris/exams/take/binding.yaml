@@ -11,7 +11,7 @@
 #                  the start, a choice, Sonraki, Sınavı bitir, Bitir, "Sınav bitti"
 #   instructions   the same with the team's own words ("Hazırlayanın notu")
 #   notOpen        published to open in two hours: "Sınav henüz açılmadı"
-#   closed         published now and closed early by the hoca with no attempt: "Başlama süresi geçti"
+#   closed         published now and closed early by the hoca with no attempt: "Geç başlama süresi doldu"
 #   taken          published now and taken through the API: the page opens on "Sınav bitti"
 #   runningMid     five questions, started through the API with another holder and put on the third of the talebe's order (SQL):
 #                  the page takes the attempt up ("Sınav kaldığın yerden devam ediyor.") inside the order
@@ -281,7 +281,7 @@ nodes:
   notFoundAlert: { role: status, hasText: Böyle bir sınav yok }
   readFailedAlert: { role: alert, hasText: Sınav okunamadı }
   notOpenAlert: { role: status, hasText: Sınav henüz açılmadı }
-  closedAlert: { role: status, hasText: Başlama süresi geçti }
+  closedAlert: { role: status, hasText: Geç başlama süresi doldu }
   offlineAlert: { role: status, hasText: Bağlantı koptu }
   staleAlert: { role: status, hasText: Medaris güncellendi }
   # the briefing's list and the question list have no name: each is found in its own part of the page

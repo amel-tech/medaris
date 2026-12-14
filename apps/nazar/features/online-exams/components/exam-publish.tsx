@@ -27,8 +27,18 @@ import { HocaSheet, QuestionsBoard, usePickedQuestion } from "./question-board";
 import { QuestionNotesSwitch } from "./talebe-notes-toggle";
 
 const MINUTE = 60_000;
-/** The latest start the page fills in: the earliest plus ten minutes (decided 22 Nov 2026). */
+/**
+ * The late window the page fills in when the exam has no length yet. With
+ * one, the window is the exam's length (MDRS-248, the owner, 6 Dec 2026);
+ * the müderris may type another.
+ */
 export const LATEST_START_DEFAULT_MINUTES = 10;
+
+/** The late window the field starts at: the exam's length, else the default. */
+export const defaultLateMinutes = (durationMinutes: number | null): number =>
+  durationMinutes !== null && durationMinutes >= 1
+    ? durationMinutes
+    : LATEST_START_DEFAULT_MINUTES;
 
 /** The next whole hour on the viewer's clock: where "İleri bir tarihte" starts. */
 const nextHour = (now: Date, timeZone: string): Date => {
@@ -128,9 +138,14 @@ export function PublishSection({
   // The late window in minutes, counted from the exam's real opening: the
   // press for "Şimdi yayınla", the chosen time otherwise. A clock time would
   // drift between the choice and the press.
-  const [lateMinutes, setLateMinutes] = useState(
-    String(LATEST_START_DEFAULT_MINUTES)
-  );
+  // It follows the exam's length until the müderris types a number other
+  // than that length; typing the length itself, or clearing the field and
+  // typing it again, keeps it following.
+  const [typedLate, setTypedLate] = useState<string | null>(null);
+  const followed = String(defaultLateMinutes(durationMinutes));
+  const lateMinutes = typedLate ?? followed;
+  const setLateMinutes = (value: string) =>
+    setTypedLate(value === followed ? null : value);
   const [asking, setAsking] = useState(false);
   const [tried, setTried] = useState(false);
   // "Şimdi" moves with the clock; the time shown under the minutes follows it.

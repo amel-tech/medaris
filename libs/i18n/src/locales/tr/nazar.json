@@ -2450,7 +2450,7 @@
     "earliestStartLabel": "En erken başlama",
     "earliestStartHelp": "Bu, sınav celsesinin tarihi ve saati olur.",
     "latestStartLabel": "En geç başlama",
-    "latestStartHelp": "Gecikenler için: en erken başlamadan 10 dakika sonrası önerilir. Talebe bu saate kadar başlayabilir ve ne zaman başlarsa başlasın sürenin tamamını alır.",
+    "latestStartHelp": "Gecikenler için: varsayılan, sınav süresi kadardır. Talebe bu saate kadar başlayabilir ve ne zaman başlarsa başlasın sürenin tamamını alır.",
     "dateLabel": "Tarih",
     "timeLabel": "Saat",
     "timeZoneNote": "Saatler sizin saat diliminizde ({zone}).",
