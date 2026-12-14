@@ -8,7 +8,7 @@ summary: >-
   (D1 to D3 of flow.yaml); none is read off what the dialog does today, and the ones it does not meet say so under `missing`.
   planned.md holds no item for this flow. No replay has run (the owner's word: replays happen once, at the end), so no replay
   scenario is named under `walked`: the Vitest specs, which run with the API stubbed
-  (apps/nazar/test/siga-generator-dialog.spec.tsx, siga.spec.ts) and apps/tedris/test/siga-table.spec.ts, are named as `test:`. No
+  (apps/nazar/test/siga-generator-dialog.spec.tsx, libs/sarf/test/ilk-uretec.spec.ts) and libs/sarf/test/meta.spec.ts, are named as `test:`. No
   web e2e touches the deck pages (apps/nazar/e2e has none for Ders desteleri).
 
 needs:
@@ -29,9 +29,9 @@ needs:
       - node: previewButton
       - node: draftFront
       - node: draftMeaning
-      - source: apps/nazar/features/decks/siga.ts:370
+      - source: apps/nazar/features/decks/siga.ts:62
       - source: apps/nazar/features/decks/components/siga-generator-dialog.tsx:99
-      - test: apps/nazar/test/siga.spec.ts
+      - test: libs/sarf/test/ilk-uretec.spec.ts
       - test: apps/nazar/test/siga-generator-dialog.spec.tsx
 
   - id: refuse-a-root-it-cannot-conjugate
@@ -46,9 +46,9 @@ needs:
       - node: rootDoubled
       - state: checking
       - node: rootHelp
-      - source: apps/nazar/features/decks/siga.ts:141
+      - source: libs/sarf/src/harf.ts:61
       - source: apps/nazar/features/decks/components/siga-generator-dialog.tsx:257
-      - test: apps/nazar/test/siga.spec.ts
+      - test: libs/sarf/test/ilk-uretec.spec.ts
       - test: apps/nazar/test/siga-generator-dialog.spec.tsx
 
   - id: choose-the-tenses
@@ -105,8 +105,8 @@ needs:
     evidence:
       - state: saved
       - node: cardTile
-      - source: apps/tedris/features/courses/siga-table.ts:123
-      - test: apps/tedris/test/siga-table.spec.ts
+      - source: libs/sarf/src/meta.ts:134
+      - test: libs/sarf/test/meta.spec.ts
 
   - id: a-siga-card-has-a-decided-type
     need: >-
