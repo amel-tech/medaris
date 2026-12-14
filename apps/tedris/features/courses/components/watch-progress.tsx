@@ -5,7 +5,6 @@ import { Button } from "@medaris/ui/mds/button";
 import { Icon } from "@medaris/ui/mds/icon";
 import { useTranslations } from "next-intl";
 import { useCallback, useEffect, useRef, useState } from "react";
-import { recordLessonView } from "../actions/views";
 import { type BunnyEvent, useBunnyPlayer } from "../bunny-player";
 import { formatOffset } from "../lesson-note-model";
 import {
@@ -13,6 +12,7 @@ import {
   reportOf,
   resumeFrom,
   type ViewReport,
+  viewFromJson,
 } from "../watch-progress-model";
 import { type PlayerEvent, useYouTubePlayer } from "../youtube-player";
 
@@ -26,7 +26,7 @@ export type TrackedPlayer = "youtube" | "bunny";
 
 /**
  * The watch page's counter (MDRS-248, "sayaç çalışmıyor"): it sends where the
- * recording's player is to `PUT /lessons/:id/view` every 15 seconds while it
+ * recording's player is to `PUT /api/lessons/:id/view` every 15 seconds while it
  * plays, on a pause, at the end and when the page is left, and draws the line
  * under the player: "Bu celseyi izledin" once the API counts it watched, or
  * "Kaldığın yerden devam et · 12:34" while there is a place to go back to.
@@ -58,9 +58,18 @@ export function WatchProgress({
       if (!report) return;
       sentAt.current = Date.now();
       latest.current = null;
-      recordLessonView(lessonId, report)
-        .then((res) => {
-          if (res.success) setView(res.data);
+      // A route handler, not a Server Action: its answer never renders the
+      // page again, which reloaded the player (see the route's note).
+      fetch(`/api/lessons/${lessonId}/view`, {
+        method: "PUT",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(report),
+        keepalive: true,
+      })
+        .then((res) => (res.ok ? res.json() : null))
+        .then((json) => {
+          const next = viewFromJson(json);
+          if (next) setView(next);
         })
         .catch(() => {});
     },

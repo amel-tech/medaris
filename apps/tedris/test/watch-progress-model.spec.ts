@@ -3,6 +3,8 @@ import { bunnyEventOf } from "../features/courses/bunny-player";
 import {
   reportOf,
   resumeFrom,
+  viewFromJson,
+  viewReportFrom,
   viewsByLesson,
   watchMarkOf,
 } from "../features/courses/watch-progress-model";
@@ -115,5 +117,64 @@ describe("bunnyEventOf (Player.js)", () => {
     expect(bunnyEventOf(message("timeupdate", { seconds: "x" }))).toBeNull();
     expect(bunnyEventOf("{not json")).toBeNull();
     expect(bunnyEventOf(42)).toBeNull();
+  });
+});
+
+describe("viewReportFrom", () => {
+  it("passes the three fields the API takes, and nothing else", () => {
+    expect(
+      viewReportFrom({
+        positionSeconds: 754,
+        durationSeconds: 4633,
+        ended: true,
+        userId: "someone-else",
+      })
+    ).toEqual({ positionSeconds: 754, durationSeconds: 4633, ended: true });
+    expect(viewReportFrom({ positionSeconds: 12 })).toEqual({
+      positionSeconds: 12,
+    });
+  });
+
+  it("refuses a body that is not a report", () => {
+    expect(viewReportFrom(null)).toBeNull();
+    expect(viewReportFrom("754")).toBeNull();
+    expect(viewReportFrom({ positionSeconds: "754" })).toBeNull();
+    expect(
+      viewReportFrom({ positionSeconds: 1, durationSeconds: "9", ended: "yes" })
+    ).toEqual({ positionSeconds: 1 });
+  });
+});
+
+describe("viewFromJson", () => {
+  it("reads the record the route answers, dates as dates", () => {
+    expect(
+      viewFromJson({
+        lessonId: "l1",
+        positionSeconds: 1200,
+        durationSeconds: 4633,
+        completedAt: "2026-12-06T15:00:00.000Z",
+        updatedAt: "2026-12-06T15:00:05.000Z",
+      })
+    ).toEqual({
+      lessonId: "l1",
+      positionSeconds: 1200,
+      durationSeconds: 4633,
+      completedAt: new Date("2026-12-06T15:00:00.000Z"),
+      updatedAt: new Date("2026-12-06T15:00:05.000Z"),
+    });
+  });
+
+  it("keeps an open record open, and refuses what is not one", () => {
+    expect(
+      viewFromJson({
+        lessonId: "l1",
+        positionSeconds: 30,
+        durationSeconds: null,
+        completedAt: null,
+        updatedAt: "2026-12-06T15:00:05.000Z",
+      })?.completedAt
+    ).toBeNull();
+    expect(viewFromJson({ code: "UNAUTHENTICATED" })).toBeNull();
+    expect(viewFromJson(null)).toBeNull();
   });
 });
