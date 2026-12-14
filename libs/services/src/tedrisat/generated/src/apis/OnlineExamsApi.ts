@@ -1053,7 +1053,7 @@ export class OnlineExamsApi extends runtime.BaseAPI {
     }
 
     /**
-     * The text, the options with their correct marks, the answer mode and its scoring, and the topics. A question that lacks its text, a second option, a correct one or, in an exam, a topic is kept as incomplete, and the answer says what it lacks; a çalışma seti\'s question needs no topic (MDRS-248). Check boxes (MULTIPLE) with fewer than two correct options, or a scoring without them, is 400 QUESTION_MODE_INVALID. A topic of the course the exam has not picked yet is picked with it. Written to `audit_log` as `exam_question.save`.
+     * The text, the options with their correct marks, the answer mode and its scoring, and the topics. A question that lacks its text, a second option, a correct one or, in an exam, a topic is kept as incomplete, and the answer says what it lacks; a çalışma seti\'s question needs no topic (MDRS-248). With no answer mode of its own it takes the exam\'s setting for questions with two correct options or more (d-1207-76). Check boxes (MULTIPLE) with fewer than two correct options, a scoring without them, or two correct options or more with no setting here or on the exam, is 400 QUESTION_MODE_INVALID. A topic of the course the exam has not picked yet is picked with it. Written to `audit_log` as `exam_question.save`.
      * Save a question as the preparer writes it
      */
     async saveExamQuestionRaw(requestParameters: SaveExamQuestionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ExamQuestionWriteResponse>> {
@@ -1106,7 +1106,7 @@ export class OnlineExamsApi extends runtime.BaseAPI {
     }
 
     /**
-     * The text, the options with their correct marks, the answer mode and its scoring, and the topics. A question that lacks its text, a second option, a correct one or, in an exam, a topic is kept as incomplete, and the answer says what it lacks; a çalışma seti\'s question needs no topic (MDRS-248). Check boxes (MULTIPLE) with fewer than two correct options, or a scoring without them, is 400 QUESTION_MODE_INVALID. A topic of the course the exam has not picked yet is picked with it. Written to `audit_log` as `exam_question.save`.
+     * The text, the options with their correct marks, the answer mode and its scoring, and the topics. A question that lacks its text, a second option, a correct one or, in an exam, a topic is kept as incomplete, and the answer says what it lacks; a çalışma seti\'s question needs no topic (MDRS-248). With no answer mode of its own it takes the exam\'s setting for questions with two correct options or more (d-1207-76). Check boxes (MULTIPLE) with fewer than two correct options, a scoring without them, or two correct options or more with no setting here or on the exam, is 400 QUESTION_MODE_INVALID. A topic of the course the exam has not picked yet is picked with it. Written to `audit_log` as `exam_question.save`.
      * Save a question as the preparer writes it
      */
     async saveExamQuestion(requestParameters: SaveExamQuestionRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ExamQuestionWriteResponse> {
@@ -1409,7 +1409,7 @@ export class OnlineExamsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Only what is sent changes. `topicIds` replaces the list; unpicking a topic takes it off the questions that carried it. The zeroth question is the medrese\'s, copied when the exam is published. Written to `audit_log` as `online_exam.update`.
+     * Only what is sent changes. `topicIds` replaces the list; unpicking a topic takes it off the questions that carried it. `severalCorrectAnswerMode` and `severalCorrectScoring` set how its questions with two correct options or more are answered when they have no setting of their own (d-1207-76); `severalCorrectForAll` makes every question take it. The zeroth question is the medrese\'s, copied when the exam is published. Written to `audit_log` as `online_exam.update`.
      * Change an online exam\'s settings or topics
      */
     async updateOnlineExamRaw(requestParameters: UpdateOnlineExamRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<ExamVersionResponse>> {
@@ -1454,7 +1454,7 @@ export class OnlineExamsApi extends runtime.BaseAPI {
     }
 
     /**
-     * Only what is sent changes. `topicIds` replaces the list; unpicking a topic takes it off the questions that carried it. The zeroth question is the medrese\'s, copied when the exam is published. Written to `audit_log` as `online_exam.update`.
+     * Only what is sent changes. `topicIds` replaces the list; unpicking a topic takes it off the questions that carried it. `severalCorrectAnswerMode` and `severalCorrectScoring` set how its questions with two correct options or more are answered when they have no setting of their own (d-1207-76); `severalCorrectForAll` makes every question take it. The zeroth question is the medrese\'s, copied when the exam is published. Written to `audit_log` as `online_exam.update`.
      * Change an online exam\'s settings or topics
      */
     async updateOnlineExam(requestParameters: UpdateOnlineExamRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<ExamVersionResponse> {

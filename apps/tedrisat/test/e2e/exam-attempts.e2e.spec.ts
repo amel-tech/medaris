@@ -13,7 +13,7 @@ import {
   onlineExams,
   zerothOptions,
 } from "../../src/database/schema/online-exam.schema";
-import { AnswerMode } from "../../src/online-exam/domain/online-exam";
+import { AnswerMode, Scoring } from "../../src/online-exam/domain/online-exam";
 import {
   bearerOf,
   CAST,
@@ -251,6 +251,63 @@ describe("online exams, a talebe's sitting (e2e)", () => {
     expect((await briefing(exam).expect(200)).body.attempt).toMatchObject({
       status: "IN_PROGRESS",
     });
+  });
+
+  // d-1207-76: a question with two correct options and no setting of its own
+  // reaches the talebe as its exam's setting has it, and is scored by it.
+  it("gives a question with no setting of its own its exam's: check boxes, scored in shares", async () => {
+    const exam = await publish();
+    const [q1] = exam.questions;
+    await db()
+      .update(onlineExams)
+      .set({
+        severalCorrectAnswerMode: AnswerMode.MULTIPLE,
+        severalCorrectScoring: Scoring.IN_SHARES,
+      })
+      .where(eq(onlineExams.id, exam.examId));
+    await db()
+      .update(examQuestions)
+      .set({ answerMode: null, scoring: null })
+      .where(eq(examQuestions.examId, exam.examId));
+    // The first question gets a second correct option; the second keeps one.
+    const [second] = await db()
+      .insert(examOptions)
+      .values({ questionId: q1.id, position: 2, text: "Bu da", correct: true })
+      .returning();
+
+    const attempt = await started(exam);
+    const byId = new Map(
+      attempt.questions.map((q: { id: string; answerMode: string }) => [
+        q.id,
+        q.answerMode,
+      ])
+    );
+    expect(byId.get(q1.id)).toBe("MULTIPLE");
+    expect(byId.get(exam.questions[1].id)).toBe("SINGLE");
+
+    // Two of its three options: check boxes take them.
+    expect(
+      (
+        await answer(exam, q1.id, {
+          holderId: A,
+          seq: 1,
+          optionIds: [q1.correct, second.id],
+        }).expect(200)
+      ).body
+    ).toMatchObject({ written: true });
+    // One of its two correct options: half its 50 points in shares, where
+    // all or nothing gives 0, any correct one and radio buttons give 50.
+    await answer(exam, q1.id, {
+      holderId: A,
+      seq: 2,
+      optionIds: [q1.correct],
+    }).expect(200);
+    await post(exam, "/attempt/finish", { holderId: A }).expect(200);
+    const [row] = await db()
+      .select()
+      .from(examAttempts)
+      .where(eq(examAttempts.examId, exam.examId));
+    expect(row.scoreHundredths).toBe(2500);
   });
 
   it("refuses to start before the earliest start and after the latest", async () => {

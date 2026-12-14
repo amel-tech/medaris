@@ -211,6 +211,73 @@ export const modeFits = (
     ? correctCount >= 2 && scoring !== null
     : scoring === null;
 
+/**
+ * How the questions with two correct options or more are answered and
+ * scored: the exam's or set's setting ("Çok doğrulu sorular"), or a
+ * question's own; a null mode is none (d-1207-76: nothing is filled in for
+ * the hoca, and a setting for the whole exam may be chosen too).
+ */
+export type ModeSettingValue = {
+  answerMode: AnswerModeValue | null;
+  scoring: ScoringValue | null;
+};
+
+export const NO_SETTING: ModeSettingValue = { answerMode: null, scoring: null };
+
+/** As the API's `settingFits`: none, radio buttons, or check boxes with their scoring. */
+export const settingFits = (setting: ModeSettingValue): boolean =>
+  setting.answerMode === null
+    ? setting.scoring === null
+    : modeFits(setting.answerMode, setting.scoring, 2);
+
+/**
+ * As the API's `questionModeFits`: with no setting of its own a question
+ * takes its exam's, so with two correct options or more the exam needs one.
+ */
+export const questionModeFits = (
+  own: ModeSettingValue,
+  exam: ModeSettingValue,
+  correctCount: number
+): boolean =>
+  own.answerMode === null
+    ? own.scoring === null && (correctCount < 2 || exam.answerMode !== null)
+    : modeFits(own.answerMode, own.scoring, correctCount);
+
+/**
+ * As the API's `effectiveMode`: a question's own setting, else with two
+ * correct options or more its exam's, else radio buttons.
+ */
+export const effectiveMode = (
+  own: ModeSettingValue,
+  exam: ModeSettingValue,
+  correctCount: number
+): { answerMode: AnswerModeValue; scoring: ScoringValue | null } => {
+  if (own.answerMode !== null) {
+    return { answerMode: own.answerMode, scoring: own.scoring };
+  }
+  if (correctCount >= 2 && exam.answerMode !== null) {
+    return { answerMode: exam.answerMode, scoring: exam.scoring };
+  }
+  return { answerMode: "SINGLE", scoring: null };
+};
+
+/**
+ * A question's own setting as the API answers it: none when it follows its
+ * exam's (`followsExam`), else the mode and scoring it carries. An older
+ * answer without `followsExam` has a setting of its own.
+ */
+export const ownSettingOf = (q: {
+  answerMode: string;
+  scoring?: string | null;
+  followsExam?: boolean;
+}): ModeSettingValue =>
+  q.followsExam
+    ? NO_SETTING
+    : {
+        answerMode: q.answerMode as AnswerModeValue,
+        scoring: (q.scoring ?? null) as ScoringValue | null,
+      };
+
 /** The points of an exam, in hundredths: 100 points. */
 export const TOTAL_HUNDREDTHS = 10_000;
 
@@ -272,7 +339,8 @@ export type UnsavedQuestion = {
   text: string;
   options: Array<{ text: string; correct: boolean }>;
   topicIds: string[];
-  answerMode: AnswerModeValue;
+  /** Its own setting; null takes its exam's (d-1207-76). */
+  answerMode: AnswerModeValue | null;
   scoring: ScoringValue | null;
   /** Own points in hundredths; null shares what the others leave. */
   points: number | null;

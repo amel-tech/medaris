@@ -6,6 +6,7 @@ import {
   unauthenticated,
 } from "@medaris/auth/server";
 import type {
+  AnswerMode,
   CourseTopicResponse,
   CourseZerothQuestionResponse,
   ExamKind,
@@ -13,6 +14,7 @@ import type {
   ExamQuestionWriteResponse,
   OnlineExamDraftResponse,
   SaveExamQuestionDto,
+  Scoring,
   TopicRemovedResponse,
 } from "@medaris/services/tedrisat";
 import {
@@ -54,6 +56,15 @@ export interface ExamSettings {
   title: string;
   durationMinutes?: number | null;
   instructions: string | null;
+  /**
+   * "Çok doğrulu sorular": how the questions with two correct options or
+   * more are answered when they have no setting of their own, and the
+   * scoring that goes with check boxes; null is none (d-1207-76).
+   */
+  severalCorrectAnswerMode?: AnswerMode | null;
+  severalCorrectScoring?: Scoring | null;
+  /** "Hepsine uygula": every question takes the setting; sent once, never kept. */
+  severalCorrectForAll?: boolean;
 }
 
 /** Saves the settings of a draft (`PATCH /online-exams/:examId`), naming the version the page holds. */

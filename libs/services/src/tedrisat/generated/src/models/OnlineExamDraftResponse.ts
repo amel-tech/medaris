@@ -27,6 +27,13 @@ import {
     ExamQuestionResponseToJSON,
     ExamQuestionResponseToJSONTyped,
 } from './ExamQuestionResponse';
+import type { Scoring } from './Scoring';
+import {
+    ScoringFromJSON,
+    ScoringFromJSONTyped,
+    ScoringToJSON,
+    ScoringToJSONTyped,
+} from './Scoring';
 import type { DraftCourseTopicResponse } from './DraftCourseTopicResponse';
 import {
     DraftCourseTopicResponseFromJSON,
@@ -41,6 +48,13 @@ import {
     ZerothOptionResponseToJSON,
     ZerothOptionResponseToJSONTyped,
 } from './ZerothOptionResponse';
+import type { AnswerMode } from './AnswerMode';
+import {
+    AnswerModeFromJSON,
+    AnswerModeFromJSONTyped,
+    AnswerModeToJSON,
+    AnswerModeToJSONTyped,
+} from './AnswerMode';
 import type { PublishProblemResponse } from './PublishProblemResponse';
 import {
     PublishProblemResponseFromJSON,
@@ -91,6 +105,18 @@ export interface OnlineExamDraftResponse {
      * @memberof OnlineExamDraftResponse
      */
     instructions: string | null;
+    /**
+     * 
+     * @type {AnswerMode}
+     * @memberof OnlineExamDraftResponse
+     */
+    severalCorrectAnswerMode?: AnswerMode | null;
+    /**
+     * 
+     * @type {Scoring}
+     * @memberof OnlineExamDraftResponse
+     */
+    severalCorrectScoring?: Scoring | null;
     /**
      * The medrese's zeroth question as it was copied when the exam was published; empty in a draft.
      * @type {string}
@@ -225,6 +251,8 @@ export function OnlineExamDraftResponseFromJSONTyped(json: any, ignoreDiscrimina
         'title': json['title'],
         'durationMinutes': json['durationMinutes'],
         'instructions': json['instructions'],
+        'severalCorrectAnswerMode': json['severalCorrectAnswerMode'] == null ? undefined : AnswerModeFromJSON(json['severalCorrectAnswerMode']),
+        'severalCorrectScoring': json['severalCorrectScoring'] == null ? undefined : ScoringFromJSON(json['severalCorrectScoring']),
         'zerothQuestion': json['zerothQuestion'],
         'zerothOptions': ((json['zerothOptions'] as Array<any>).map(ZerothOptionResponseFromJSON)),
         'courseTopics': ((json['courseTopics'] as Array<any>).map(DraftCourseTopicResponseFromJSON)),
@@ -258,6 +286,8 @@ export function OnlineExamDraftResponseToJSONTyped(value?: OnlineExamDraftRespon
         'title': value['title'],
         'durationMinutes': value['durationMinutes'],
         'instructions': value['instructions'],
+        'severalCorrectAnswerMode': AnswerModeToJSON(value['severalCorrectAnswerMode']),
+        'severalCorrectScoring': ScoringToJSON(value['severalCorrectScoring']),
         'zerothQuestion': value['zerothQuestion'],
         'zerothOptions': ((value['zerothOptions'] as Array<any>).map(ZerothOptionResponseToJSON)),
         'courseTopics': ((value['courseTopics'] as Array<any>).map(DraftCourseTopicResponseToJSON)),
