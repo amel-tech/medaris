@@ -91,6 +91,7 @@ function AreaCard({ area, ...rules }: BoxRules & { area: PermissionArea }) {
           <Button
             variant="ghost"
             size="small"
+            className="ms-auto"
             disabled={open.length === 0}
             aria-label={t(all ? "clearLabel" : "allLabel", { area: name })}
             onClick={() => rules.onToggle(open, !all)}
