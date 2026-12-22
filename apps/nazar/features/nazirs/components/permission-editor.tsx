@@ -25,6 +25,7 @@ import type { Messages } from "~/lib/i18n/messages";
 import { handleUnauthenticated } from "~/lib/unauthenticated";
 import { type EditorData, loadEditor, saveNazirPermissions } from "../actions";
 import { type NazirRow, nazirErrorKey, permissionLabel } from "../nazirs";
+import { courseAreas } from "../permission-areas";
 import {
   type EditorDraft,
   editorProblems,
@@ -284,18 +285,33 @@ export function PermissionEditor({
               locked={(code) => isLocked(code, group)}
               disabled={(code) => pending || !givable.has(code)}
               lockedNote={t("Editor.fromGroup")}
-              onToggle={(code, on) => setDraft(tick(editor.draft, code, on))}
+              onToggle={(codes, on) =>
+                setDraft(
+                  codes.reduce(
+                    (next, code) => tick(next, code, on),
+                    editor.draft
+                  )
+                )
+              }
             />
             <hr className="mds-separator" />
             <PermissionSection
               title={t("Editor.courseSection")}
               codes={catalog.course}
+              areas={courseAreas(catalog.course)}
               labelOf={label}
               ticked={(code) => isTicked(code, editor.draft, group)}
               locked={(code) => isLocked(code, group)}
               disabled={(code) => pending || !givable.has(code)}
               lockedNote={t("Editor.fromGroup")}
-              onToggle={(code, on) => setDraft(tick(editor.draft, code, on))}
+              onToggle={(codes, on) =>
+                setDraft(
+                  codes.reduce(
+                    (next, code) => tick(next, code, on),
+                    editor.draft
+                  )
+                )
+              }
             >
               <Field
                 label={t("Editor.where")}

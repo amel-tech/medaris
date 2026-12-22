@@ -491,6 +491,23 @@
     "savedBody": "The permissions of {name} were updated.",
     "failedTitle": "The permissions could not be saved"
   },
+  "PermissionAreas": {
+    "names": {
+      "course": "Course details and publishing",
+      "sessions": "Schedule and sessions",
+      "recordings": "Recordings",
+      "students": "Students",
+      "work": "Questions, assignments and exams",
+      "decks": "Decks",
+      "team": "Posts and permissions",
+      "other": "Other"
+    },
+    "count": "{ticked}/{total} ticked",
+    "all": "Select all",
+    "clear": "Clear all",
+    "allLabel": "Select all: {area}",
+    "clearLabel": "Clear all: {area}"
+  },
   "CourseNazirs": {
     "title": "Course nazırs",
     "intro": "The course nazırs of {course}. A course nazır works only with the permissions they are given; the post and the permissions end together.",
@@ -538,8 +555,14 @@
       "permissions": "Permissions",
       "permissionsHelp": "You can give only the permissions you hold.",
       "appointOnly": "The person you appoint starts with no permission; the course's teacher gives the permissions.",
-      "endLabel": "End date and time (optional)",
-      "endHelp": "The post and the permissions end at the same moment. Left empty, there is no end.",
+      "end": {
+        "legend": "Length of the post",
+        "endless": "No end",
+        "endlessHelp": "It lasts until the person is dismissed.",
+        "until": "Ends on a date",
+        "untilHelp": "The post and the permissions end together at that moment."
+      },
+      "endLabel": "End date and time",
       "endProblems": {
         "past": "The end must be after the current time.",
         "unfinished": "Complete the end date and time."

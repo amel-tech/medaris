@@ -215,6 +215,9 @@ test("the müderris appoints a person by e-mail with two permissions and an end 
   await appoint.getByRole("checkbox", { name: RECORDING }).click();
   await appoint.getByRole("checkbox", { name: SESSION }).click();
   const end = inThirtyDays();
+  await appoint
+    .getByRole("radio", { name: "Belirli bir tarihte biter" })
+    .click();
   await appoint.locator("input[name=endsAt]").fill(end);
   await shot(page, "course-nazirs-appoint-1440");
   await appoint.getByRole("button", { name: "Kaydet" }).click();
@@ -296,7 +299,7 @@ test("the müderris takes a permission and then the end away, and the page it op
   ]);
 
   await page.getByRole("button", { name: /^İzinleri düzenle: / }).click();
-  await edit.locator("input[name=endsAt]").fill("");
+  await edit.getByRole("radio", { name: "Süresiz" }).click();
   await edit.getByRole("button", { name: "Kaydet" }).click();
   await expect(row).toContainText("Süresiz");
   expect(await fixture?.grantsOf(TALEBE.sub as string, course)).toEqual([

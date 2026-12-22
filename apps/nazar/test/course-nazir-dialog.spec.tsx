@@ -150,6 +150,16 @@ const emailField = () =>
   document.querySelector("input[type=email]") as HTMLInputElement;
 const dateField = () =>
   dialog().querySelector("input[type=datetime-local]") as HTMLInputElement;
+const choice = (name: string) =>
+  [...dialog().querySelectorAll("label.mds-choice")].find(
+    (l) =>
+      l.querySelector(".mds-radio") &&
+      l.querySelector(".mds-choice__label")?.textContent === name
+  ) as HTMLElement;
+const pickEnd = () => click(choice("Belirli bir tarihte biter"));
+const pickEndless = () => click(choice("Süresiz"));
+const area = (key: string) =>
+  dialog().querySelector(`[data-testid=permission-area-${key}]`) as HTMLElement;
 const save = async () => {
   await click(button("Kaydet"));
   await settle(60);
@@ -343,6 +353,7 @@ describe("'Ders nazırı ata'", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-05T10:00:00+03:00"));
     await pick();
+    await pickEnd();
     expect(dateField().type).toBe("datetime-local");
     await typeInto(dateField(), "2026-10-05T09:59");
     await save();
@@ -364,6 +375,7 @@ describe("'Ders nazırı ata'", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-05T10:00:00+03:00"));
     await pick({ timeZone: "America/New_York" });
+    await pickEnd();
     await typeInto(dateField(), "2026-12-31T23:59");
     await save();
     expect(appointCourseNazir).toHaveBeenCalledExactlyOnceWith("c-1", {
@@ -373,8 +385,69 @@ describe("'Ders nazırı ata'", () => {
     });
   });
 
+  it("is 'Süresiz' until an end is asked for, and then wants the date", async () => {
+    await pick();
+    expect(dateField()).toBeNull();
+    await pickEnd();
+    await save();
+    expect(dialog().textContent).toContain(
+      "Bitiş tarihini ve saatini tamamlayın."
+    );
+    expect(appointCourseNazir).not.toHaveBeenCalled();
+
+    await pickEndless();
+    await save();
+    expect(appointCourseNazir).toHaveBeenCalledExactlyOnceWith("c-1", {
+      userId: "u-9",
+      permissions: [],
+    });
+  });
+
+  it("prints the boxes by area, each with how many are ticked", async () => {
+    await pick();
+    expect(
+      [...dialog().querySelectorAll("[data-testid^=permission-area-]")].map(
+        (card) => card.getAttribute("data-testid")
+      )
+    ).toEqual(
+      [
+        "course",
+        "sessions",
+        "recordings",
+        "students",
+        "work",
+        "decks",
+        "team",
+      ].map((key) => `permission-area-${key}`)
+    );
+    expect(area("recordings").textContent).toContain("Ders kayıtları");
+    expect(area("recordings").textContent).toContain("0/3 seçili");
+    await toggle(RECORDING);
+    expect(area("recordings").textContent).toContain("1/3 seçili");
+  });
+
+  it("ticks and clears an area at once, and never a box the caller may not give", async () => {
+    await pick();
+    await click(button("Tümünü seç", area("course")));
+    expect(area("course").textContent).toContain("3/4 seçili");
+    expect(checked(PUBLISH)).toBe(false);
+    expect(checked(SESSION)).toBe(false);
+    await click(button("Tümünü seç", area("recordings")));
+    await click(button("Tümünü kaldır", area("course")));
+    await save();
+    expect(appointCourseNazir).toHaveBeenCalledExactlyOnceWith("c-1", {
+      userId: "u-9",
+      permissions: [
+        "recording.manage",
+        "recording.upload",
+        "recording.watch_restricted",
+      ],
+    });
+  });
+
   it("refuses an end left half typed, even when the field was never left", async () => {
     await pick();
+    await pickEnd();
     // A datetime-local field keeps "" until every segment is filled and says
     // so in validity.badInput; happy-dom has no widget, so it is set by hand.
     Object.defineProperty(dateField(), "validity", {
@@ -515,9 +588,10 @@ describe("'İzinleri düzenle'", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("sends `null` when the end is emptied on purpose", async () => {
+  it("sends `null` when an end is turned into 'Süresiz'", async () => {
     await open();
-    await typeInto(dateField(), "");
+    await pickEndless();
+    expect(dateField()).toBeNull();
     await save();
     expect(changeCourseNazir).toHaveBeenCalledExactlyOnceWith("c-1", "p-1", {
       permissions: ["session.manage", "course.publish"],

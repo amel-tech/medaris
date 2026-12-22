@@ -24,6 +24,7 @@ import type { Messages } from "~/lib/i18n/messages";
 import { handleUnauthenticated } from "~/lib/unauthenticated";
 import { createGroup, loadCatalog, removeGroup, updateGroup } from "../actions";
 import { nazirErrorKey, permissionLabel } from "../nazirs";
+import { courseAreas } from "../permission-areas";
 import {
   type Catalog,
   draftOfGroup,
@@ -381,6 +382,7 @@ export function GroupDialog({
                 <PermissionSection
                   title={t(title)}
                   codes={codes}
+                  areas={section === "course" ? courseAreas(codes) : undefined}
                   labelOf={label}
                   ticked={(code) => draft.permissions.includes(code)}
                   disabled={(code) =>
@@ -388,7 +390,14 @@ export function GroupDialog({
                     !givable.has(code) ||
                     !scopeAllows(draft.scope, known, code)
                   }
-                  onToggle={(code, on) => setDraft(toggleCode(draft, code, on))}
+                  onToggle={(codes, on) =>
+                    setDraft(
+                      codes.reduce(
+                        (next, code) => toggleCode(next, code, on),
+                        draft
+                      )
+                    )
+                  }
                 />
               </div>
             ))}
