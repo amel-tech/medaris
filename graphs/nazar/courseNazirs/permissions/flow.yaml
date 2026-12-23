@@ -102,8 +102,8 @@ context:
     values: [kept, cleared, later, past]
     initial: kept
     say:
-      kept: "the end field holds what the post holds (the held end on her clock, or empty): the stored instant goes back as it is"
-      cleared: "the field was emptied: the post will have no end"
+      kept: "the term is what the post holds (the held end on her clock, or 'Süresiz'): the stored instant goes back as it is"
+      cleared: "'Süresiz' was chosen: the post will have no end"
       later: "a moment ahead, other than the held one, was typed"
       past: "a moment that is not after now was typed"
   tried:

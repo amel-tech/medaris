@@ -232,7 +232,7 @@ needs:
       - source: apps/tedrisat/src/course/nazir/course-nazir.controller.ts:97
       - source: apps/nazar/features/course-nazirs/course-nazirs.ts:166
       - test: apps/nazar/e2e/course-nazirs.e2e.ts
-        name: "on a passive course the müderris hands on only what he still holds: the boxes are off and the API refuses the rest (ceiling, 403)"
+        name: "on a passive course the müderris hands on only what he still holds: the codes he may not give are not drawn and the API refuses the rest (ceiling, 403)"
       - test: apps/nazar/test/course-nazirs.spec.ts
     note: |-
       course-nazirs#14: a1-a13; a14-a20 are the appointee's pages (nazar.access.dersNazirPages), and a20 is stale (F-D2c-14)
