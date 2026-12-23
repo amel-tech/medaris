@@ -43,7 +43,7 @@ scope:
   outOfView:
     - "the deck page's other parts: the quick-add row and its paste, a card's Düzenle and Sil, Excel'den aktar, the settings, Yayımla and Desteyi sil: nazar.decks.openAndFill, nazar.decks.import, nazar.decks.publishAndDelete"
     - "the page's own refusals (no deck.manage_course, a deck that is not in the course, a read that fails): nazar.access.dersNazirPages; this flow starts on the page that opened"
-    - "how a talebe reads the cards, as sarf tables: tedris.course.deckTab (apps/tedris/features/courses/siga-table.ts)"
+    - "how a talebe reads the cards, as sarf tables: tedris.course.deckTab (libs/sarf/src/meta.ts, sigaLayout; apps/tedris/features/courses/components/course-siga-table.tsx)"
     - "an ended session: the save sends the person to sign in (handleUnauthenticated) instead of drawing the failure line"
     - "ticking the Muzâri again after it was unticked (only the Mâzî is ticked again; the model has no way back to both)"
     - "filling the 28 'Anlam' boxes one by one instead of going back (the same result as going back and typing the meanings)"
@@ -147,7 +147,7 @@ context:
     say: { none: "the deck holds no card", some: "the deck holds the cards this dialog added" }
 
 guards:
-  # readRoot(): the root problem the form would say (siga.ts:141-158), until she writes a root that reads
+  # readRoot(): the root problem the form would say (libs/sarf/src/harf.ts:61-78), until she writes a root that reads
   rootBad: "root != 'fine' and not retyped"
 
 effects:
@@ -285,13 +285,13 @@ states:
       message too, while nothing is ticked).
     source: apps/nazar/features/decks/components/siga-generator-dialog.tsx:99
     always:
-      - { guard: "rootBad and root == 'empty'", target: rootTyped, effect: [saidRequired], source: apps/nazar/features/decks/siga.ts:148, say: "'Kökü yazın.' under the root" }
-      - { guard: "rootBad and root == 'letters'", target: rootTyped, effect: [saidLetters], source: apps/nazar/features/decks/siga.ts:154, say: "'Kök üç Arapça harf olmalı.' under the root" }
-      - { guard: "rootBad and root == 'weak'", target: rootTyped, effect: [saidWeak], source: apps/nazar/features/decks/siga.ts:155, say: "'Hemzeli ya da illetli kök bu üreticide yok; yalnız sâlim fiil.' under the root" }
-      - { guard: "rootBad and root == 'doubled'", target: rootTyped, effect: [saidDoubled], source: apps/nazar/features/decks/siga.ts:156, say: "'Muzâaf kök bu üreticide yok.' under the root" }
+      - { guard: "rootBad and root == 'empty'", target: rootTyped, effect: [saidRequired], source: libs/sarf/src/harf.ts:68, say: "'Kökü yazın.' under the root" }
+      - { guard: "rootBad and root == 'letters'", target: rootTyped, effect: [saidLetters], source: libs/sarf/src/harf.ts:74, say: "'Kök üç Arapça harf olmalı.' under the root" }
+      - { guard: "rootBad and root == 'weak'", target: rootTyped, effect: [saidWeak], source: libs/sarf/src/harf.ts:75, say: "'Hemzeli ya da illetli kök bu üreticide yok; yalnız sâlim fiil.' under the root" }
+      - { guard: "rootBad and root == 'doubled'", target: rootTyped, effect: [saidDoubled], source: libs/sarf/src/harf.ts:76, say: "'Muzâaf kök bu üreticide yok.' under the root" }
       - { guard: "kips == 'none'", target: rootTyped, effect: [saidKips], source: apps/nazar/features/decks/components/siga-generator-dialog.tsx:84, say: "'En az bir kip seçin.' under the tenses" }
-      - { guard: "meanings == 'none' and not mended", target: preview, effect: [draftsBlank], source: apps/nazar/features/decks/siga.ts:385, say: "the drafts are built, every meaning empty (SIGA-3)" }
-      - { target: preview, effect: [draftsFilled], source: apps/nazar/features/decks/siga.ts:370, say: "the drafts are built: 14 for each ticked tense" }
+      - { guard: "meanings == 'none' and not mended", target: preview, effect: [draftsBlank], source: libs/sarf/src/taslak.ts:121, say: "the drafts are built, every meaning empty (SIGA-3)" }
+      - { target: preview, effect: [draftsFilled], source: apps/nazar/features/decks/siga.ts:62, say: "the drafts are built: 14 for each ticked tense" }
 
   preview:
     title: "Step 2: the drafts"
