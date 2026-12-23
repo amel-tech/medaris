@@ -117,6 +117,58 @@ export const modeFits = (
     : scoring === null;
 
 /**
+ * How the questions with two correct options or more are answered and
+ * scored, for an exam or a çalışma seti as a whole, or a question's own;
+ * a null mode is no setting (d-1207-76, the owner, 7 Dec 2026: the hoca
+ * chooses each, nothing is filled in for them, "sınav geneli bir ayar da
+ * seçilebilir olsun tabi").
+ */
+export interface ModeSetting {
+  answerMode: AnswerMode | null;
+  scoring: Scoring | null;
+}
+
+/** An exam's setting fits: none at all, radio buttons, or check boxes with their scoring. */
+export const settingFits = (setting: ModeSetting): boolean =>
+  setting.answerMode === null
+    ? setting.scoring === null
+    : modeFits(setting.answerMode, setting.scoring, 2);
+
+/**
+ * A question's own setting fits its options and its exam: with none of its
+ * own it takes the exam's, so with two correct options or more the exam
+ * must have one; with its own, `modeFits`.
+ */
+export const questionModeFits = (
+  own: ModeSetting,
+  exam: ModeSetting,
+  correctCount: number
+): boolean =>
+  own.answerMode === null
+    ? own.scoring === null && (correctCount < 2 || exam.answerMode !== null)
+    : modeFits(own.answerMode, own.scoring, correctCount);
+
+/**
+ * How a question is answered and scored, as the talebe gets it: its own
+ * setting when it has one; with two correct options or more and none of its
+ * own, its exam's; radio buttons otherwise, as a question with one correct
+ * option always is.
+ */
+export const effectiveMode = (
+  own: ModeSetting,
+  exam: ModeSetting,
+  correctCount: number
+): { answerMode: AnswerMode; scoring: Scoring | null } => {
+  if (own.answerMode !== null) {
+    return { answerMode: own.answerMode, scoring: own.scoring };
+  }
+  if (correctCount >= 2 && exam.answerMode !== null) {
+    return { answerMode: exam.answerMode, scoring: exam.scoring };
+  }
+  return { answerMode: AnswerMode.SINGLE, scoring: null };
+};
+
+/**
  * Points as typed ("12", "12,5", "12.50") in hundredths; null when it is not
  * a number with at most two decimals from 0.01 to 100.
  */

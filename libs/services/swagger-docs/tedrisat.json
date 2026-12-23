@@ -15716,7 +15716,7 @@
         ]
       },
       "patch": {
-        "description": "Only what is sent changes. `topicIds` replaces the list; unpicking a topic takes it off the questions that carried it. The zeroth question is the medrese's, copied when the exam is published. Written to `audit_log` as `online_exam.update`.",
+        "description": "Only what is sent changes. `topicIds` replaces the list; unpicking a topic takes it off the questions that carried it. `severalCorrectAnswerMode` and `severalCorrectScoring` set how its questions with two correct options or more are answered when they have no setting of their own (d-1207-76); `severalCorrectForAll` makes every question take it. The zeroth question is the medrese's, copied when the exam is published. Written to `audit_log` as `online_exam.update`.",
         "operationId": "updateOnlineExam",
         "parameters": [
           {
@@ -15750,7 +15750,7 @@
             }
           },
           "400": {
-            "description": "VALIDATION_ERROR, TOPIC_NOT_FOUND"
+            "description": "VALIDATION_ERROR, TOPIC_NOT_FOUND, SEVERAL_CORRECT_INVALID"
           },
           "403": {
             "description": "No `exam.prepare` on the course."
@@ -15983,7 +15983,7 @@
     },
     "/online-exams/{examId}/questions/{questionId}": {
       "put": {
-        "description": "The text, the options with their correct marks, the answer mode and its scoring, and the topics. A question that lacks its text, a second option, a correct one or, in an exam, a topic is kept as incomplete, and the answer says what it lacks; a çalışma seti's question needs no topic (MDRS-248). Check boxes (MULTIPLE) with fewer than two correct options, or a scoring without them, is 400 QUESTION_MODE_INVALID. A topic of the course the exam has not picked yet is picked with it. Written to `audit_log` as `exam_question.save`.",
+        "description": "The text, the options with their correct marks, the answer mode and its scoring, and the topics. A question that lacks its text, a second option, a correct one or, in an exam, a topic is kept as incomplete, and the answer says what it lacks; a çalışma seti's question needs no topic (MDRS-248). With no answer mode of its own it takes the exam's setting for questions with two correct options or more (d-1207-76). Check boxes (MULTIPLE) with fewer than two correct options, a scoring without them, or two correct options or more with no setting here or on the exam, is 400 QUESTION_MODE_INVALID. A topic of the course the exam has not picked yet is picked with it. Written to `audit_log` as `exam_question.save`.",
         "operationId": "saveExamQuestion",
         "parameters": [
           {
@@ -33734,6 +33734,21 @@
           "id"
         ]
       },
+      "AnswerMode": {
+        "type": "string",
+        "enum": [
+          "SINGLE",
+          "MULTIPLE"
+        ]
+      },
+      "Scoring": {
+        "type": "string",
+        "enum": [
+          "ALL_OR_NOTHING",
+          "IN_SHARES",
+          "ANY_CORRECT"
+        ]
+      },
       "ZerothOptionResponse": {
         "type": "object",
         "properties": {
@@ -33800,21 +33815,6 @@
           "correct"
         ]
       },
-      "AnswerMode": {
-        "type": "string",
-        "enum": [
-          "SINGLE",
-          "MULTIPLE"
-        ]
-      },
-      "Scoring": {
-        "type": "string",
-        "enum": [
-          "ALL_OR_NOTHING",
-          "IN_SHARES",
-          "ANY_CORRECT"
-        ]
-      },
       "ExamQuestionResponse": {
         "type": "object",
         "properties": {
@@ -33836,6 +33836,7 @@
             }
           },
           "answerMode": {
+            "description": "How the talebe answer it: its own setting, or with `followsExam` its exam's; radio buttons with fewer than two correct options.",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AnswerMode"
@@ -33849,6 +33850,10 @@
                 "$ref": "#/components/schemas/Scoring"
               }
             ]
+          },
+          "followsExam": {
+            "type": "boolean",
+            "description": "It has no setting of its own: with two correct options or more it takes the exam's (d-1207-76). Always sent by the server; optional in the contract."
           },
           "topicIds": {
             "type": "array",
@@ -33969,6 +33974,22 @@
           "instructions": {
             "type": "string",
             "nullable": true
+          },
+          "severalCorrectAnswerMode": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerMode"
+              }
+            ]
+          },
+          "severalCorrectScoring": {
+            "nullable": true,
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Scoring"
+              }
+            ]
           },
           "zerothQuestion": {
             "type": "string",
@@ -34098,6 +34119,28 @@
               "type": "string",
               "format": "uuid"
             }
+          },
+          "severalCorrectAnswerMode": {
+            "nullable": true,
+            "description": "How the questions with two correct options or more are answered when they have no setting of their own (d-1207-76, \"sınav geneli bir ayar\"); null is none, and each such question is then set on its own. Sent with `severalCorrectScoring`. Taking it off leaves the questions that took it with it as their own. A setting that does not fit is 400 SEVERAL_CORRECT_INVALID.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/AnswerMode"
+              }
+            ]
+          },
+          "severalCorrectScoring": {
+            "nullable": true,
+            "description": "The scoring that goes with `severalCorrectAnswerMode` MULTIPLE, where it is required; null otherwise.",
+            "allOf": [
+              {
+                "$ref": "#/components/schemas/Scoring"
+              }
+            ]
+          },
+          "severalCorrectForAll": {
+            "type": "boolean",
+            "description": "\"Hepsine uygula\": every question drops its own setting and takes the exam's. Only with `severalCorrectAnswerMode` set in the same request."
           }
         },
         "required": [
@@ -34216,6 +34259,8 @@
             }
           },
           "answerMode": {
+            "nullable": true,
+            "description": "Its own setting. Null or left out is none: it takes the exam's (`severalCorrectAnswerMode`) with two correct options or more, and is radio buttons with fewer. Two correct options or more with none here or on the exam is 400 QUESTION_MODE_INVALID (d-1207-76: nothing is filled in for the hoca).",
             "allOf": [
               {
                 "$ref": "#/components/schemas/AnswerMode"
@@ -34248,7 +34293,6 @@
           "version",
           "text",
           "options",
-          "answerMode",
           "topicIds"
         ]
       },
