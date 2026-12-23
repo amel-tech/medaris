@@ -414,6 +414,8 @@ describe("'Ders nazırı ata'", () => {
     await pick();
     expect(dateField()).toBeNull();
     await pickEnd();
+    expect(dateField().getAttribute("aria-required")).toBe("true");
+    expect(dateField().required).toBe(false);
     await save();
     expect(dialog().textContent).toContain(
       "Bitiş tarihini ve saatini tamamlayın."

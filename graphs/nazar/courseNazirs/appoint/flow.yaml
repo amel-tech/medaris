@@ -10,7 +10,7 @@
 #
 # Sibling of nizam.grants.appoint (the köşk's İzinler page writes the same API for a köşk's own courses) and twin of the medrese nazırı's
 # nazar.nazirs.appoint (the same search, the same shape); what differs here, from the code:
-#   - the dialog is also the permission form: 21 boxes (the course catalog) and an end date and time are on screen from the start, and
+#   - the dialog is also the permission form: 21 boxes (the course catalog) and the term choice ('Süresiz' or 'Belirli bir tarihte biter') is on screen from the start, and the end date and time only after the second, and
 #     "Kaydet" gives the post, the codes and the end in one write; the twin appoints holding nothing with "Ata";
 #   - the page tells the viewer and a person who holds a post already BEFORE sending (pickProblem, course-nazirs.ts:192): a warning in the
 #     chosen block and "Kaydet" off. The twin learns about herself only from the server's refusal (APPOINT-6);
@@ -40,7 +40,7 @@ summary: >-
   The hoca of a course opens "Ders nazırları" and presses "Ders nazırı ata". A dialog asks for the exact e-mail address of the person;
   Enter (or leaving the field) searches the realm's directory, and the person found is shown under "Seçilen ders nazırı" with their
   name and address. The hoca ticks the permissions the post carries (the boxes are the course's 21 codes, of which she may give the
-  ones she holds) and may type an end date and time; "Kaydet" writes the post and its permissions, which end together: a toast says
+  ones she holds) and may choose an end ("Belirli bir tarihte biter") and type its date and time; "Kaydet" writes the post and its permissions, which end together: a toast says
   "Ders nazırı atandı", the dialog closes, and the list has a row that says "{n} izin" (or "İzin yok"), the sentences of the codes, the end
   or "Süresiz", and who appointed ("(siz)" when it was the viewer). A text that is no address, an address no account has, and a directory
   that does not answer are said in the dialog. The viewer and a person who holds a post already are chosen but warned, and "Kaydet"
@@ -122,7 +122,7 @@ context:
     values: [none, future, past, pastTold]
     initial: none
     say:
-      none: "the end field is empty: no end"
+      none: "'Süresiz' is kept and no end is typed: no end"
       future: "an end ahead is typed"
       past: "an end in the past is typed and 'Kaydet' was not pressed yet"
       pastTold: "'Kaydet' was pressed with an end in the past: the field says 'Bitiş zamanı şu andan sonra olmalı.' and nothing was sent"
@@ -243,7 +243,7 @@ states:
     description: >-
       A modal "Ders nazırı ata" over the page, with the course's title above its title and one field, "E-posta adresi", with its help
       ("Adresi tam yazıp Enter'a basın. Her arama denetim kaydına yazılır."). Below the field are the 21 boxes of the course's codes
-      under "İzinler" (the ones the caller may not give are off), the end field "Bitiş tarihi ve saati (isteğe bağlı)", a note, and the
+      under "İzinler" (the ones the caller may not give are off), the term choice "Görev süresi" ("Süresiz" by default, or "Belirli bir tarihte biter", which draws the field "Bitiş tarihi ve saati"), a note, and the
       footer: "İzin seçilmedi", "Vazgeç" and "Kaydet". The scrim does not close it. The focus starts in the e-mail field (initialFocus; not
       verified in a browser). "Kaydet" is natively disabled and nothing says why (CAPPOINT-2). The field's "*" is aria-hidden and the input
       has no `required` (F-D2c-12). Enter searches (and keeps the form from being sent); leaving the field searches too (F-D2c-6). On
@@ -290,8 +290,8 @@ states:
     on:
       REMOVE: { target: asking, effect: [forgot], source: apps/nazar/features/course-nazirs/components/course-nazir-dialog.tsx:302, say: "they press 'Başka birini seç': the e-mail field is back, empty, and the focus is not moved; the boxes and the end stay" }
       TICK_PERMISSION: { guard: "ticks == 'none'", target: picked, effect: [ticked], source: apps/nazar/features/course-nazirs/components/course-nazir-dialog.tsx:377, say: "they tick two boxes: the footer says '2 izin seçili'" }
-      TYPE_FUTURE_END: { guard: "until != 'future'", target: picked, effect: [endFuture], source: apps/nazar/features/course-nazirs/components/course-nazir-dialog.tsx:409, say: "they type an end ahead in the end field" }
-      TYPE_PAST_END: { guard: "until == 'none'", target: picked, effect: [endPast], source: apps/nazar/features/course-nazirs/components/course-nazir-dialog.tsx:409, say: "they type an end in the past: nothing is said until they press Kaydet" }
+      TYPE_FUTURE_END: { guard: "until != 'future'", target: picked, effect: [endFuture], source: apps/nazar/features/course-nazirs/components/course-nazir-dialog.tsx:409, say: "they choose 'Belirli bir tarihte biter' and type an end ahead in the end field" }
+      TYPE_PAST_END: { guard: "until == 'none'", target: picked, effect: [endPast], source: apps/nazar/features/course-nazirs/components/course-nazir-dialog.tsx:409, say: "they choose 'Belirli bir tarihte biter' and type an end in the past: nothing is said until they press Kaydet" }
       SAVE:
         - { guard: endIsPast, target: picked, effect: [endTold], source: apps/nazar/features/course-nazirs/components/course-nazir-dialog.tsx:166, say: "'Kaydet' with an end that is not after now: nothing is sent, the field says 'Bitiş zamanı şu andan sonra olmalı.' (F-D2c-4)" }
         - { target: appointing, effect: [clearToast], source: apps/nazar/features/course-nazirs/components/course-nazir-dialog.tsx:172, say: "they press 'Kaydet'" }

@@ -445,6 +445,7 @@ export function CourseNazirDialog({
           <Input
             type="datetime-local"
             name="endsAt"
+            aria-required="true"
             value={end}
             disabled={pending}
             onChange={(event) => {

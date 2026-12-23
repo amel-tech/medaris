@@ -51,10 +51,11 @@ samples:
   date: '{cn.today}'
 
 events:
-  # a datetime-local field takes `YYYY-MM-DDTHH:mm`; "" empties it. It has no role, so it is found by its label (the e2e's getByLabel).
-  CLEAR_END: [{ fill: { label: 'Bitiş tarihi ve saati (isteğe bağlı)', value: '' } }]
-  TYPE_FUTURE_END: [{ fill: { label: 'Bitiş tarihi ve saati (isteğe bağlı)', value: '{cn.later}' } }]
-  TYPE_PAST_END: [{ fill: { label: 'Bitiş tarihi ve saati (isteğe bağlı)', value: '{cn.past}' } }]
+  # the term is a radio group: 'Süresiz' (CLEAR_END) or 'Belirli bir tarihte biter' (the field is drawn only then). The datetime-local field takes
+  # `YYYY-MM-DDTHH:mm`. It has no role, so it is found by its label (the e2e's getByLabel).
+  CLEAR_END: [{ click: { role: radio, name: 'Süresiz' } }]
+  TYPE_FUTURE_END: [{ click: { role: radio, name: 'Belirli bir tarihte biter' } }, { fill: { label: 'Bitiş tarihi ve saati', value: '{cn.later}' } }]
+  TYPE_PAST_END: [{ click: { role: radio, name: 'Belirli bir tarihte biter' } }, { fill: { label: 'Bitiş tarihi ve saati', value: '{cn.past}' } }]
   # the menu's "Genel bakış" of the same course: a page of the app that is not this one
   NAVIGATE: [{ goto: '{nazar}/ders/{cn.course}' }]
 
@@ -100,7 +101,9 @@ nodes:
   # a toast has a "Kapat" button of its own: the dialog's is found inside the dialog
   closeIcon: { role: button, name: Kapat, within: { role: dialog, name: İzinleri düzenle } }
   # <input type=datetime-local> has no role
-  endBox: { label: 'Bitiş tarihi ve saati (isteğe bağlı)' }
+  endBox: { label: 'Bitiş tarihi ve saati' }
+  endEndless: { role: radio, name: 'Süresiz' }
+  endUntil: { role: radio, name: 'Belirli bir tarihte biter' }
   # "2 izin seçili" or "1 izin seçili", in the footer
   summary: { text: '/^\d+ izin seçili$/' }
   # the hidden <output> beside the busy button; its words are the app's own

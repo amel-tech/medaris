@@ -67,9 +67,10 @@ events:
   TICK_PERMISSION:
     - click: { role: checkbox, name: 'Ders kaydı ekle, adlandır, gizle; görünürlüğünü değiştir' }
     - click: { role: checkbox, name: 'Celse ekle, tarihini değiştir, iptal et; toplantı bağlantısını gir' }
-  # a datetime-local field takes `YYYY-MM-DDTHH:mm`; it has no role, so it is found by its label (the e2e's getByLabel)
-  TYPE_FUTURE_END: [{ fill: { label: 'Bitiş tarihi ve saati (isteğe bağlı)', value: '{appt.future}' } }]
-  TYPE_PAST_END: [{ fill: { label: 'Bitiş tarihi ve saati (isteğe bağlı)', value: '{appt.past}' } }]
+  # the term is a radio group, 'Süresiz' by default; the datetime-local field is drawn only after 'Belirli bir tarihte biter', and takes
+  # `YYYY-MM-DDTHH:mm`. It has no role, so it is found by its label (the e2e's getByLabel); the radio is clicked first, as the e2e does
+  TYPE_FUTURE_END: [{ click: { role: radio, name: 'Belirli bir tarihte biter' } }, { fill: { label: 'Bitiş tarihi ve saati', value: '{appt.future}' } }]
+  TYPE_PAST_END: [{ click: { role: radio, name: 'Belirli bir tarihte biter' } }, { fill: { label: 'Bitiş tarihi ve saati', value: '{appt.past}' } }]
   # Vazgeç and the close icon both send CANCEL
   CANCEL:
     - click: { role: button, name: Vazgeç }
@@ -125,7 +126,9 @@ nodes:
   summaryNone: { text: '/^İzin seçilmedi$/' }
   summaryCount: { text: '/^\d+ izin seçili$/' }
   # an <input type=datetime-local> has no role
-  endField: { label: 'Bitiş tarihi ve saati (isteğe bağlı)' }
+  endField: { label: 'Bitiş tarihi ve saati' }
+  endUntil: { role: radio, name: 'Belirli bir tarihte biter' }
+  endEndless: { role: radio, name: 'Süresiz' }
   # the toasts: the success one is a dialog, the errors are alertdialogs; the five errors share one title and are told apart by their sentence
   toastAppointed: { role: dialog, name: Ders nazırı atandı }
   toastHoldsSeat: { role: alertdialog, hasText: zaten bir görevi var }
