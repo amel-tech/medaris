@@ -2,7 +2,7 @@
 import { resources } from "@medaris/i18n";
 import { Toaster, ToastProvider } from "@medaris/ui/mds/toast";
 import { NextIntlClientProvider } from "next-intl";
-import { useState } from "react";
+import { act, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AppointCourseNazir,
@@ -150,6 +150,57 @@ const emailField = () =>
   document.querySelector("input[type=email]") as HTMLInputElement;
 const dateField = () =>
   dialog().querySelector("input[type=datetime-local]") as HTMLInputElement;
+const choice = (name: string) =>
+  [...dialog().querySelectorAll("label.mds-choice")].find(
+    (l) =>
+      l.querySelector(".mds-radio") &&
+      l.querySelector(".mds-choice__label")?.textContent === name
+  ) as HTMLElement;
+const pickEnd = () => click(choice("Belirli bir tarihte biter"));
+const pickEndless = () => click(choice("Süresiz"));
+const REASON = "Bu yetkiye sahip olamadığınız için başkasına veremezsiniz";
+/** the focusable wrapper of a box the caller may not give; none for any other */
+/** the wrapper of a box the caller may not give, or null for any other box */
+const findDenied = (sentence: string): HTMLElement | null =>
+  [...dialog().querySelectorAll<HTMLElement>("[data-denied]")].find(
+    (wrap) => wrap.querySelector(".mds-choice__label")?.textContent === sentence
+  ) ?? null;
+/** the wrapper of a box the caller may not give; the test fails when there is none */
+const deniedBox = (sentence: string): HTMLElement => {
+  const wrap = findDenied(sentence);
+  if (!wrap) throw new Error(`no denied box: ${sentence}`);
+  return wrap;
+};
+const tooltip = () => document.querySelector(".mds-tooltip");
+/** the pointer leaves the element */
+const leave = async (element: Element) => {
+  await act(async () => {
+    for (const type of [
+      "pointerout",
+      "pointerleave",
+      "mouseout",
+      "mouseleave",
+    ]) {
+      element.dispatchEvent(new Event(type, { bubbles: type.endsWith("out") }));
+    }
+  });
+};
+/** the pointer enters the element, as the browser sends it to React */
+const hover = async (element: Element) => {
+  await act(async () => {
+    for (const type of [
+      "pointerover",
+      "pointerenter",
+      "mouseover",
+      "mouseenter",
+      "mousemove",
+    ]) {
+      element.dispatchEvent(new Event(type, { bubbles: true }));
+    }
+  });
+};
+const area = (key: string) =>
+  dialog().querySelector(`[data-testid=permission-area-${key}]`) as HTMLElement;
 const save = async () => {
   await click(button("Kaydet"));
   await settle(60);
@@ -310,12 +361,67 @@ describe("'Ders nazırı ata'", () => {
     expect(dialog()).toBeNull();
   });
 
-  it("leaves a box the caller may not give off", async () => {
+  it("draws a code the caller may not give off, and the rest as before", async () => {
     await pick();
     expect(dialog().querySelectorAll("[role=checkbox]")).toHaveLength(20);
+    expect(row(PUBLISH)).toBeTruthy();
     expect(locked(PUBLISH)).toBe(true);
+    expect(checked(PUBLISH)).toBe(false);
     expect(locked(SESSION)).toBe(false);
     await toggle(PUBLISH);
+    expect(checked(PUBLISH)).toBe(false);
+    expect(dialog().textContent).toContain(
+      "Verebileceğiniz izinler açık; veremediğiniz izinler soluk görünür ve üzerine gelince nedenini yazar."
+    );
+  });
+
+  it("says why on hover and to a keyboard only for a code the caller may not give", async () => {
+    await pick();
+    const denied = deniedBox(PUBLISH);
+    expect(denied.getAttribute("tabindex")).toBe("0");
+    const note = document.getElementById(
+      denied.getAttribute("aria-describedby") ?? ""
+    );
+    expect(note?.textContent).toBe(REASON);
+    // the bubble opens after the provider's delay, and the pointer can stay on it
+    await hover(denied);
+    await settle(700);
+    expect(tooltip()?.textContent).toBe(REASON);
+    // the pointer leaves the box: the reason closes and takes no pointer, so the box under it is ticked
+    await leave(denied);
+    await settle(300);
+    expect(tooltip()).toBeNull();
+    await toggle(EDIT);
+    expect(checked(EDIT)).toBe(true);
+    expect(findDenied(SESSION)).toBeNull();
+  });
+
+  it("shows the reason on keyboard focus, and not on a box the caller may give", async () => {
+    await pick();
+    await act(async () => deniedBox(PUBLISH).focus());
+    await settle(700);
+    expect(tooltip()?.textContent).toBe(REASON);
+    expect(findDenied(RECORDING)).toBeNull();
+  });
+
+  it("draws every box for one who may give the whole course", async () => {
+    await pick({ grantable: CATALOG });
+    expect(dialog().querySelectorAll("[role=checkbox]")).toHaveLength(20);
+    expect(row(PUBLISH)).toBeTruthy();
+    expect(area("course").textContent).toContain("0/4 seçili");
+  });
+
+  it("draws every area and box, and ticks only what the caller may give", async () => {
+    await pick({
+      grantable: ["course.edit", "course.settings", "session.manage"],
+    });
+    expect(
+      dialog().querySelectorAll("[data-testid^=permission-area-]")
+    ).toHaveLength(7);
+    expect(dialog().querySelectorAll("[role=checkbox]")).toHaveLength(20);
+    expect(area("course").textContent).toContain("0/4 seçili");
+    await click(button("Tümünü seç", area("course")));
+    expect(area("course").textContent).toContain("2/4 seçili");
     expect(checked(PUBLISH)).toBe(false);
   });
 
@@ -343,6 +449,7 @@ describe("'Ders nazırı ata'", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-05T10:00:00+03:00"));
     await pick();
+    await pickEnd();
     expect(dateField().type).toBe("datetime-local");
     await typeInto(dateField(), "2026-10-05T09:59");
     await save();
@@ -364,6 +471,7 @@ describe("'Ders nazırı ata'", () => {
     vi.useFakeTimers({ toFake: ["Date"] });
     vi.setSystemTime(new Date("2026-10-05T10:00:00+03:00"));
     await pick({ timeZone: "America/New_York" });
+    await pickEnd();
     await typeInto(dateField(), "2026-12-31T23:59");
     await save();
     expect(appointCourseNazir).toHaveBeenCalledExactlyOnceWith("c-1", {
@@ -373,8 +481,71 @@ describe("'Ders nazırı ata'", () => {
     });
   });
 
+  it("is 'Süresiz' until an end is asked for, and then wants the date", async () => {
+    await pick();
+    expect(dateField()).toBeNull();
+    await pickEnd();
+    expect(dateField().getAttribute("aria-required")).toBe("true");
+    expect(dateField().required).toBe(false);
+    await save();
+    expect(dialog().textContent).toContain(
+      "Bitiş tarihini ve saatini tamamlayın."
+    );
+    expect(appointCourseNazir).not.toHaveBeenCalled();
+
+    await pickEndless();
+    await save();
+    expect(appointCourseNazir).toHaveBeenCalledExactlyOnceWith("c-1", {
+      userId: "u-9",
+      permissions: [],
+    });
+  });
+
+  it("prints the boxes by area, each with how many are ticked", async () => {
+    await pick();
+    expect(
+      [...dialog().querySelectorAll("[data-testid^=permission-area-]")].map(
+        (card) => card.getAttribute("data-testid")
+      )
+    ).toEqual(
+      [
+        "course",
+        "sessions",
+        "recordings",
+        "students",
+        "work",
+        "decks",
+        "team",
+      ].map((key) => `permission-area-${key}`)
+    );
+    expect(area("recordings").textContent).toContain("Ders kayıtları");
+    expect(area("recordings").textContent).toContain("0/3 seçili");
+    await toggle(RECORDING);
+    expect(area("recordings").textContent).toContain("1/3 seçili");
+  });
+
+  it("ticks and clears an area at once, and never a box the caller may not give", async () => {
+    await pick();
+    await click(button("Tümünü seç", area("course")));
+    expect(area("course").textContent).toContain("3/4 seçili");
+    expect(locked(PUBLISH)).toBe(true);
+    expect(checked(SESSION)).toBe(false);
+    await click(button("Tümünü seç", area("recordings")));
+    await click(button("Tümünü kaldır", area("course")));
+    await save();
+    expect(appointCourseNazir).toHaveBeenCalledExactlyOnceWith("c-1", {
+      userId: "u-9",
+      permissions: [
+        "recording.manage",
+        "recording.upload",
+        "recording.watch_restricted",
+      ],
+    });
+  });
+
   it("refuses an end left half typed, even when the field was never left", async () => {
     await pick();
+    await pickEnd();
     // A datetime-local field keeps "" until every segment is filled and says
     // so in validity.badInput; happy-dom has no widget, so it is set by hand.
     Object.defineProperty(dateField(), "validity", {
@@ -471,7 +642,10 @@ describe("'İzinleri düzenle'", () => {
 
   it("lets a held code the caller could not give be unticked, and sends the whole set left", async () => {
     await open();
+    // held, so drawn, though the caller may not give it: it can be unticked, with no reason shown
+    expect(row(PUBLISH)).toBeTruthy();
     expect(locked(PUBLISH)).toBe(false);
+    expect(findDenied(PUBLISH)).toBeNull();
     await toggle(PUBLISH);
     await toggle(EDIT);
     await save();
@@ -502,6 +676,8 @@ describe("'İzinleri düzenle'", () => {
 
     expect(locked(EDIT)).toBe(true);
     expect(locked(RECORDING)).toBe(true);
+    // off because of the save, not because the caller may not give it: no reason
+    expect(findDenied(EDIT)).toBeNull();
     expect(dateField().disabled).toBe(true);
     await toggle(RECORDING);
     expect(checked(RECORDING)).toBe(false);
@@ -515,9 +691,10 @@ describe("'İzinleri düzenle'", () => {
     expect(onClose).toHaveBeenCalledOnce();
   });
 
-  it("sends `null` when the end is emptied on purpose", async () => {
+  it("sends `null` when an end is turned into 'Süresiz'", async () => {
     await open();
-    await typeInto(dateField(), "");
+    await pickEndless();
+    expect(dateField()).toBeNull();
     await save();
     expect(changeCourseNazir).toHaveBeenCalledExactlyOnceWith("c-1", "p-1", {
       permissions: ["session.manage", "course.publish"],

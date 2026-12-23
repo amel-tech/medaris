@@ -7,6 +7,7 @@ import { Dialog, DialogClose } from "@medaris/ui/mds/dialog";
 import { Field } from "@medaris/ui/mds/field";
 import { Icon } from "@medaris/ui/mds/icon";
 import { Input } from "@medaris/ui/mds/input";
+import { RadioGroup } from "@medaris/ui/mds/radio-group";
 import { useToaster } from "@medaris/ui/mds/toast";
 import { isoToZonedLocal, isUnfinishedEnd, resolveEnd } from "@medaris/utils";
 import { useRouter } from "next/navigation";
@@ -22,6 +23,7 @@ import {
 import { lookupPerson } from "~/features/nazirs/actions";
 import { PermissionSection } from "~/features/nazirs/components/permission-section";
 import { isEmailLike, type PickedPerson } from "~/features/nazirs/nazirs";
+import { courseAreas } from "~/features/nazirs/permission-areas";
 import type { Messages } from "~/lib/i18n/messages";
 import { handleUnauthenticated } from "~/lib/unauthenticated";
 import { appointCourseNazir, changeCourseNazir } from "../actions";
@@ -37,6 +39,9 @@ import {
   unchangedPost,
 } from "../course-nazirs";
 
+const ENDLESS = "endless";
+const UNTIL = "until";
+
 type Search = "idle" | "searching" | "notEmail" | "none" | "failed";
 
 /**
@@ -50,8 +55,8 @@ type Search = "idle" | "searching" | "notEmail" | "none" | "failed";
  * refused before anything is sent. The boxes are the course catalog: a code
  * the caller may not give is off, unless the post holds it already, since
  * taking a code away is no gift. One who appoints only gets no boxes, and the
- * person starts with no permission. The end is a date and a time on the
- * viewer's clock (a prop: nazar's `useTimeZone()` is always Istanbul), and the
+ * person starts with no permission. A post is "Süresiz" unless an end is
+ * asked for; the end is a date and a time on the viewer's clock (a prop: nazar's `useTimeZone()` is always Istanbul), and the
  * post and its permissions end at that moment. The scrim does not close it.
  */
 export function CourseNazirDialog({
@@ -77,6 +82,7 @@ export function CourseNazirDialog({
   const [search, setSearch] = useState<Search>("idle");
   const [picked, setPicked] = useState<PickedPerson | null>(null);
   const [chosen, setChosen] = useState<string[]>([]);
+  const [endless, setEndless] = useState(true);
   const [end, setEnd] = useState("");
   const [unfinished, setUnfinished] = useState(false);
   const [attempted, setAttempted] = useState(false);
@@ -99,6 +105,7 @@ export function CourseNazirDialog({
     setPicked(null);
     searched.current = null;
     setChosen(row ? [...row.codes] : []);
+    setEndless(!row?.ends.iso);
     setEnd(isoToZonedLocal(row?.ends.iso ?? null, timeZone));
     setUnfinished(false);
     setAttempted(false);
@@ -142,15 +149,18 @@ export function CourseNazirDialog({
   const pickedProblem = pickProblem(picked, context);
   const ready = row !== null || (picked !== null && pickedProblem === null);
   const sent = boxes ? chosenCodes(context.catalog, chosen) : [];
+  // "Süresiz" sends no end; "Belirli bir tarihte biter" is not done until it has one.
   const ends = (halfTyped: boolean) =>
-    resolveEnd({
-      value: end,
-      held: row?.ends.iso ?? null,
-      timeZone,
-      now: new Date(),
-      assignmentEnd: null,
-      unfinished: halfTyped,
-    });
+    endless
+      ? { iso: null, problem: null }
+      : resolveEnd({
+          value: end,
+          held: row?.ends.iso ?? null,
+          timeZone,
+          now: new Date(),
+          assignmentEnd: null,
+          unfinished: halfTyped || end === "",
+        });
   const endProblem = attempted || unfinished ? ends(unfinished).problem : null;
   const name = row?.name ?? picked?.name ?? "";
 
@@ -364,6 +374,7 @@ export function CourseNazirDialog({
         <PermissionSection
           title={t("CourseNazirs.dialog.permissions")}
           codes={context.catalog}
+          areas={courseAreas(context.catalog)}
           labelOf={(code) => courseNazirPermissionLabel(code, words)}
           ticked={(code) =>
             boxState(code, { grantable: context.grantable, held, chosen })
@@ -374,12 +385,16 @@ export function CourseNazirDialog({
             !boxState(code, { grantable: context.grantable, held, chosen })
               .enabled
           }
-          onToggle={(code, on) =>
-            setChosen((codes) =>
-              on
-                ? [...codes.filter((c) => c !== code), code]
-                : codes.filter((c) => c !== code)
-            )
+          deniedNote={(code) =>
+            context.grantable.includes(code) || held.includes(code)
+              ? undefined
+              : t("CourseNazirs.dialog.cannotGive")
+          }
+          onToggle={(codes, on) =>
+            setChosen((held) => {
+              const rest = held.filter((code) => !codes.includes(code));
+              return on ? [...rest, ...codes] : rest;
+            })
           }
         >
           <p className="mds-caption">
@@ -392,29 +407,54 @@ export function CourseNazirDialog({
         </p>
       )}
 
-      <Field
-        label={t("CourseNazirs.dialog.endLabel")}
-        help={t("CourseNazirs.dialog.endHelp")}
-        error={
-          endProblem === "unfinished"
-            ? t("CourseNazirs.dialog.endProblems.unfinished")
-            : endProblem
-              ? t("CourseNazirs.dialog.endProblems.past")
-              : undefined
-        }
-      >
-        <Input
-          type="datetime-local"
-          name="endsAt"
-          value={end}
-          disabled={pending}
-          onChange={(event) => {
-            setEnd(event.target.value);
-            setUnfinished(isUnfinishedEnd(event.target));
-          }}
-          onBlur={(event) => setUnfinished(isUnfinishedEnd(event.target))}
-        />
-      </Field>
+      <RadioGroup
+        legend={t("CourseNazirs.dialog.end.legend")}
+        value={endless ? ENDLESS : UNTIL}
+        disabled={pending}
+        options={[
+          {
+            value: ENDLESS,
+            label: t("CourseNazirs.dialog.end.endless"),
+            description: t("CourseNazirs.dialog.end.endlessHelp"),
+          },
+          {
+            value: UNTIL,
+            label: t("CourseNazirs.dialog.end.until"),
+            description: t("CourseNazirs.dialog.end.untilHelp"),
+          },
+        ]}
+        onChange={(value) => {
+          setEndless(value === ENDLESS);
+          setUnfinished(false);
+          setAttempted(false);
+        }}
+      />
+      {endless ? null : (
+        <Field
+          label={t("CourseNazirs.dialog.endLabel")}
+          required
+          error={
+            endProblem === "unfinished"
+              ? t("CourseNazirs.dialog.endProblems.unfinished")
+              : endProblem
+                ? t("CourseNazirs.dialog.endProblems.past")
+                : undefined
+          }
+        >
+          <Input
+            type="datetime-local"
+            name="endsAt"
+            aria-required="true"
+            value={end}
+            disabled={pending}
+            onChange={(event) => {
+              setEnd(event.target.value);
+              setUnfinished(isUnfinishedEnd(event.target));
+            }}
+            onBlur={(event) => setUnfinished(isUnfinishedEnd(event.target))}
+          />
+        </Field>
+      )}
       <p className="mds-caption">{t("CourseNazirs.dialog.note")}</p>
     </Dialog>
   );

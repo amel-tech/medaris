@@ -32,7 +32,7 @@ ui: nazar.courseNazirs.permissions
 title: Change a ders nazırı's permissions and end
 summary: >-
   The hoca opens "Ders nazırları" of her course and presses "İzinleri düzenle" on a ders nazırı's row. A dialog opens with what the post holds:
-  the permissions ticked and the end on her clock, or empty for "Süresiz". She unticks one, ticks another, changes the end or clears it, and
+  the permissions ticked and the end on her clock, or "Süresiz" (the term choice "Görev süresi": "Belirli bir tarihte biter" with the end, or "Süresiz"). She unticks one, ticks another, changes the end or chooses "Süresiz", and
   presses "Kaydet". A toast says "İzinler kaydedildi", the dialog closes and the row says "{n} izin", the sentences and the end, or "Süresiz".
   She can open it again and see it as she left it. An end that is not ahead is refused on the page and nothing is written; "Kaydet" with nothing
   changed closes the dialog and writes nothing (F-D2c-18); Vazgeç, the close icon and Esc write nothing. The server can still say no: a post that was
@@ -102,8 +102,8 @@ context:
     values: [kept, cleared, later, past]
     initial: kept
     say:
-      kept: "the end field holds what the post holds (the held end on her clock, or empty): the stored instant goes back as it is"
-      cleared: "the field was emptied: the post will have no end"
+      kept: "the term is what the post holds (the held end on her clock, or 'Süresiz'): the stored instant goes back as it is"
+      cleared: "'Süresiz' was chosen: the post will have no end"
       later: "a moment ahead, other than the held one, was typed"
       past: "a moment that is not after now was typed"
   tried:
@@ -219,8 +219,7 @@ states:
     title: The dialog, the form is open
     description: >-
       The dialog "İzinleri düzenle" over the page, the eyebrow naming the course: the person's card (name, address, "Ders nazırı · Atayan: {name} · {date}"),
-      the boxes of the course catalog in a fieldset "İzinler" (21; three are drawn: "Ders kaydı", "Celse", "Ders ayarları"), the end field "Bitiş tarihi ve saati
-      (isteğe bağlı)" with the end on her clock or empty, a note, and the footer with the count ("{n} izin seçili") and "Vazgeç" / "Kaydet". The focus starts on
+      the boxes of the course catalog in a fieldset "İzinler" (21, all drawn: a box she may not give is off and says why on hover; "Ders kaydı", "Celse" and "Ders ayarları" are the ones she may give), the term choice "Görev süresi" ("Belirli bir tarihte biter" with the end on her clock, or "Süresiz"; the field "Bitiş tarihi ve saati" is drawn after the first), a note, and the footer with the count ("{n} izin seçili") and "Vazgeç" / "Kaydet". The focus starts on
       the close icon, since edit mode gives none (F-D2c-15, not verified); the dialog is described by its whole body (F-D2c-16). "Kaydet" is on whatever the form
       says. After "Kaydet" was pressed once (`tried`) an end that is not ahead shows "Bitiş zamanı şu andan sonra olmalı." in place of the help line, and follows the
       field; the message is not announced and the focus stays on "Kaydet" (F-D2c-4). "Kaydet" against it writes nothing. "Kaydet" with the same codes and the same end
@@ -231,7 +230,7 @@ states:
       TOGGLE_SESSION:
         - { guard: "session == 'ticked'", target: editing, effect: [sessionUnticked], source: apps/nazar/features/nazirs/components/permission-section.tsx:50, say: "they untick 'Celse ekle, ...': the count falls to 1" }
         - { target: editing, effect: [sessionTicked], source: apps/nazar/features/nazirs/components/permission-section.tsx:50, say: "they tick 'Celse ekle, ...' again" }
-      CLEAR_END: { guard: "end != 'cleared'", target: editing, effect: [endCleared], source: apps/nazar/features/course-nazirs/components/course-nazir-dialog.tsx:411, say: "they empty the end field: the post will have no end" }
+      CLEAR_END: { guard: "end != 'cleared'", target: editing, effect: [endCleared], source: apps/nazar/features/course-nazirs/components/course-nazir-dialog.tsx:411, say: "they choose 'Süresiz' (the end field is not drawn): the post will have no end" }
       TYPE_FUTURE_END: { guard: "end != 'later'", target: editing, effect: [endTypedLater], source: apps/nazar/features/course-nazirs/components/course-nazir-dialog.tsx:411, say: "they type another moment ahead in the end field" }
       TYPE_PAST_END: { guard: "end != 'past'", target: editing, effect: [endTypedPast], source: apps/nazar/features/course-nazirs/components/course-nazir-dialog.tsx:411, say: "they type a moment that is not after now" }
       SAVE:

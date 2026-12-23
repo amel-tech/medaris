@@ -246,7 +246,7 @@ needs:
       - state: picked
       - node: endField
       - node: endError
-      - node: endHelp
+      - node: endChoice
       - source: apps/nazar/features/course-nazirs/components/course-nazir-dialog.tsx:145
       - test: apps/nazar/test/course-nazir-dialog.spec.tsx
     note: "apps/nazar/test/course-nazir-dialog.spec.tsx: :342-389, with the clock held"

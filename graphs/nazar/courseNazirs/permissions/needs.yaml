@@ -45,7 +45,7 @@ needs:
       together at that moment, and a field she leaves alone sends the stored instant back unchanged.
     evidence:
       - node: endBox
-      - node: endHelp
+      - node: endChoice
       - node: rowEnd
       - node: rowForever
       - source: apps/tedrisat/src/course/nazir/course-nazir.controller.ts:126

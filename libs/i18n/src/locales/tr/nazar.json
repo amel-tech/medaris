@@ -491,6 +491,23 @@
     "savedBody": "{name} için izinler güncellendi.",
     "failedTitle": "İzinler kaydedilemedi"
   },
+  "PermissionAreas": {
+    "names": {
+      "course": "Ders bilgileri ve yayın",
+      "sessions": "Program ve celseler",
+      "recordings": "Ders kayıtları",
+      "students": "Talebeler",
+      "work": "Soru, ödev ve sınav",
+      "decks": "Desteler",
+      "team": "Görev ve yetki",
+      "other": "Diğer"
+    },
+    "count": "{ticked}/{total} seçili",
+    "all": "Tümünü seç",
+    "clear": "Tümünü kaldır",
+    "allLabel": "Tümünü seç: {area}",
+    "clearLabel": "Tümünü kaldır: {area}"
+  },
   "CourseNazirs": {
     "title": "Ders nazırları",
     "intro": "{course} dersinin ders nazırları. Ders nazırı yalnız kendisine verilen izinlerle çalışır; görev ve izinler aynı anda biter.",
@@ -536,10 +553,17 @@
       "self": "Kendinizi ders nazırı yapamazsınız.",
       "already": "{name} bu dersin ders nazırı zaten.",
       "permissions": "İzinler",
-      "permissionsHelp": "Yalnız sizde olan izinleri verebilirsiniz.",
+      "permissionsHelp": "Verebileceğiniz izinler açık; veremediğiniz izinler soluk görünür ve üzerine gelince nedenini yazar.",
       "appointOnly": "Atadığınız kişi izinsiz başlar; izinleri dersin hocası verir.",
-      "endLabel": "Bitiş tarihi ve saati (isteğe bağlı)",
-      "endHelp": "Görev ve izinler aynı anda biter. Boş bırakırsanız süresiz olur.",
+      "cannotGive": "Bu yetkiye sahip olamadığınız için başkasına veremezsiniz",
+      "end": {
+        "legend": "Görev süresi",
+        "endless": "Süresiz",
+        "endlessHelp": "Siz görevden alana kadar sürer.",
+        "until": "Belirli bir tarihte biter",
+        "untilHelp": "Görev ve izinler o anda birlikte biter."
+      },
+      "endLabel": "Bitiş tarihi ve saati",
       "endProblems": {
         "past": "Bitiş zamanı şu andan sonra olmalı.",
         "unfinished": "Bitiş tarihini ve saatini tamamlayın."
