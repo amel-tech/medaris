@@ -1,4 +1,5 @@
 import { ApiProperty } from "@nestjs/swagger";
+import { IsEnum } from "class-validator";
 import { FinishedBy } from "../domain/exam-attempt";
 import { AnswerVerdict, TalebeExamState } from "../domain/exam-results";
 import { AnswerMode, Scoring } from "../domain/online-exam";
@@ -28,6 +29,11 @@ export class ResultsExamResponse {
       "The team may close it early: it has opened, and someone may still start it or is still in it.",
   })
   mayClose!: boolean;
+  @ApiProperty({
+    description:
+      "The team may score its questions with two correct options or more again (`rescoreOnlineExam`): it has closed for everyone.",
+  })
+  mayRescore!: boolean;
 }
 
 export class ResultsSwitchResponse {
@@ -123,6 +129,13 @@ export class ResultsQuestionResponse {
   @ApiProperty() text!: string;
   @ApiProperty({ enum: AnswerMode, enumName: "AnswerMode" })
   answerMode!: AnswerMode;
+  @ApiProperty({
+    enum: Scoring,
+    enumName: "Scoring",
+    nullable: true,
+    description: "How a MULTIPLE question is scored; null with SINGLE.",
+  })
+  scoring!: Scoring | null;
   @ApiProperty({ description: 'Its points, "2.00".' }) points!: string;
   @ApiProperty({
     type: Number,
@@ -175,6 +188,28 @@ export class OnlineExamResultsResponse {
       "The celse has its Değerlendirme exam row, so its scores stand there and can be released.",
   })
   releasable!: boolean;
+}
+
+export class RescoreOnlineExamDto {
+  @ApiProperty({
+    enum: Scoring,
+    enumName: "Scoring",
+    description:
+      "The scoring every question with two correct options or more takes.",
+  })
+  @IsEnum(Scoring)
+  scoring!: Scoring;
+}
+
+export class OnlineExamRescoredResponse {
+  @ApiProperty({ format: "uuid" }) examId!: string;
+  @ApiProperty({ enum: Scoring, enumName: "Scoring" }) scoring!: Scoring;
+  @ApiProperty({
+    description: "The questions whose answer mode or scoring changed.",
+  })
+  questions!: number;
+  @ApiProperty({ description: "The finished attempts scored again." })
+  rescored!: number;
 }
 
 export class OnlineExamClosedResponse {

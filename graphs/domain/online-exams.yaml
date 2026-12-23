@@ -1094,6 +1094,22 @@ actions:
     sideEffects:
       - "closedEarlyAt; every attempt in progress ends as CLOSED_EARLY and is scored; audit:online_exam.close"
 
+  rescoreOnlineExam:
+    summary: Çok doğrulu soruları yeniden puanla
+    route: POST /online-exams/{examId}/rescore
+    source: apps/tedrisat/src/online-exam/exam-results.controller.ts:129
+    needs: exam.prepare on the exam's course; the exam has closed for everyone
+    input: { scoring: "ALL_OR_NOTHING | IN_SHARES | ANY_CORRECT" }
+    result: { status: 200, description: "examId, scoring, questions (how many changed), rescored (how many finished attempts got a new score)" }
+    refusals:
+      HTTP_401: { status: 401, note: "no token, or one that does not verify" }
+      EXAM_STILL_OPEN: { status: 409, source: apps/tedrisat/src/online-exam/errors/exam-results.errors.ts:33, note: "someone may still start it or is still in it" }
+      EXAM_KIND_MISMATCH: { status: 409, source: apps/tedrisat/src/online-exam/errors/online-exam.errors.ts:188, note: "a çalışma seti" }
+      EXAM_NOT_FOUND: { status: 404, source: apps/tedrisat/src/online-exam/errors/online-exam.errors.ts:145 }
+      AUTHZ_FORBIDDEN: { status: 403, source: libs/common/src/authz/authz.guard.ts:92 }
+    sideEffects:
+      - "every question with two correct options or more, radio ones included, becomes MULTIPLE with the scoring given (the medrese, 7 Dec 2026); every finished attempt is scored again from its saved answers; the celse's result follows unless the team changed it by hand; audit:online_exam.rescore"
+
   getOnlineExamResults:
     summary: Sonuçlar, the team's results of an exam
     route: GET /online-exams/{examId}/results
@@ -1266,7 +1282,7 @@ invariants:
       and no one starts it any more. An exam that has closed for everyone already keeps its close as it was. So each talebe reads
       their answers with the correct ones as soon as the results are released.
     holds: true
-    source: apps/tedrisat/src/online-exam/exam-results.service.ts:451
+    source: apps/tedrisat/src/online-exam/exam-results.service.ts:457
     note: "The owner, 24 Nov 2026: \"Önerini uygula\" (an attempt whose talebe left without finishing had kept a released exam open for good)."
 
   - id: online-exam-released-only-once-open
@@ -1274,7 +1290,7 @@ invariants:
       An online exam's results are released only once it has opened; before, the release is refused (EXAM_NOT_OPEN) and changes
       nothing, so it can never close an exam nobody could take.
     holds: true
-    source: apps/tedrisat/src/online-exam/exam-results.service.ts:458
+    source: apps/tedrisat/src/online-exam/exam-results.service.ts:464
 
   - id: online-exam-taken-once
     rule: A talebe has at most one attempt of an exam; a finished attempt is not started again (EXAM_ALREADY_TAKEN).

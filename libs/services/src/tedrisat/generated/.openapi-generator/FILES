@@ -403,6 +403,7 @@ src/models/OffsiteCourseRequestResponse.ts
 src/models/OnlineExamClosedResponse.ts
 src/models/OnlineExamCreatedResponse.ts
 src/models/OnlineExamDraftResponse.ts
+src/models/OnlineExamRescoredResponse.ts
 src/models/OnlineExamResultsResponse.ts
 src/models/OnlineExamSummaryResponse.ts
 src/models/OpenCourseMuderrisUnvanDto.ts
@@ -494,6 +495,7 @@ src/models/RemovedByResponse.ts
 src/models/RemovedEnrollmentResponse.ts
 src/models/ReplaceCourseDto.ts
 src/models/ReplyQuestionNoteDto.ts
+src/models/RescoreOnlineExamDto.ts
 src/models/ResourceFileResponse.ts
 src/models/ResourceResponse.ts
 src/models/ResultsCountsResponse.ts
