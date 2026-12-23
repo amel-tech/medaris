@@ -26,6 +26,8 @@ const state = {
   /** what each read asked for, in order */
   reads: [] as string[],
   permissions: { status: "failed" } as Answer<unknown>,
+  /** the app's `TEDRIS_URL`; "" when it is not set */
+  tedris: "https://tedris.medaris.test",
 };
 const refresh = vi.fn();
 const addRecording = vi.fn();
@@ -58,6 +60,13 @@ vi.mock("~/lib/tedrisat-read", () => ({
     if (what.includes("holds in the course")) return state.permissions;
     if (what.includes("live stream")) return state.streams;
     return what.includes("recordings") ? state.recordings : state.course;
+  },
+}));
+vi.mock("~/env", () => ({
+  env: {
+    get TEDRIS_URL() {
+      return state.tedris;
+    },
   },
 }));
 vi.mock("~/features/account/reads", () => ({
@@ -163,13 +172,13 @@ const wrap = (node: React.ReactNode) => (
   </NextIntlClientProvider>
 );
 
-const element = async () => {
+const element = async (courseId = "c-1") => {
   const { RecordingsPage } = await import(
     "~/features/recordings/components/recordings-page"
   );
-  return wrap(<RecordingsPage courseId="c-1" />);
+  return wrap(<RecordingsPage courseId={courseId} />);
 };
-const markup = async () => html(await element());
+const markup = async (courseId?: string) => html(await element(courseId));
 const mount = async () => {
   await render((await expand(await element())) as ReactElement);
   await settle(40);
@@ -217,6 +226,7 @@ beforeEach(() => {
     ],
   };
   state.reads = [];
+  state.tedris = "https://tedris.medaris.test";
   state.viewer = { id: "u-1", timeZone: "Europe/Istanbul" };
   state.permissions = holding("recording.manage");
   for (const fn of [
@@ -290,11 +300,85 @@ describe("Ders kayıtları", () => {
     const ready = rowOf(out, "Kayıt l-1");
     expect(textOf(ready)).toContain("player.mediadelivery.net");
     expect(textOf(ready)).toContain("Hazır");
-    expect(ready).toContain(`href="${SIGNED.replaceAll("&", "&amp;")}"`);
     const processing = textOf(rowOf(out, "Kayıt l-6"));
     expect(processing).toContain("Hazırlanıyor");
     expect(processing).toContain("Bağlantı yok");
     expect(rowOf(out, "Kayıt l-6")).not.toContain("href=");
+  });
+
+  describe("'Aç' on a Bunny video: Bunny refuses its player opened on its own", () => {
+    const COURSE = "8d0c2a1e-4b6f-4c3d-9e2a-1f0b3c4d5e6f";
+    const LESSON = "2b7e4f10-6a3c-4d8e-b1f2-3c4d5e6f7a8b";
+    const OTHER = "5a6b7c8d-1e2f-4a3b-8c4d-9e0f1a2b3c4d";
+    const WATCH = `https://tedris.medaris.test/courses/${COURSE}/lessons/${LESSON}/izle`;
+    beforeEach(() => {
+      state.course = {
+        status: "ok",
+        data: course({
+          id: COURSE,
+          weeks: [
+            {
+              id: "w1",
+              weekNumber: 1,
+              title: "Birinci hafta",
+              lessons: [
+                lesson(LESSON, "Bunny celsesi", "2026-09-28T21:00:00+03:00"),
+                lesson(OTHER, "Zoom celsesi", "2026-09-29T21:00:00+03:00"),
+              ],
+            },
+          ],
+        }),
+      };
+      state.recordings = {
+        status: "ok",
+        data: [
+          recording(LESSON, {
+            title: "Bunny kaydı",
+            provider: "BUNNY",
+            url: SIGNED,
+          }),
+          recording(OTHER, { title: "Zoom kaydı" }),
+        ],
+      };
+    });
+
+    it("opens the celse's watch page in Tedris in a new tab, and never hands out the player link", async () => {
+      const out = await markup(COURSE);
+      const bunny = rowOf(out, "Bunny kaydı");
+      expect(bunny).toContain(`href="${WATCH}"`);
+      expect(bunny).toContain('target="_blank"');
+      expect(bunny).toContain('aria-label="Kaydı aç: Bunny kaydı"');
+      expect(out).not.toContain("token=");
+      expect(out).not.toContain(SIGNED.split("?")[0]);
+      // Any other link still opens at its host.
+      expect(rowOf(out, "Zoom kaydı")).toContain(`href="${ZOOM}"`);
+    });
+
+    it("gives it no link, and says so, when Tedris's address is not set", async () => {
+      state.tedris = "";
+      const out = await markup(COURSE);
+      const bunny = rowOf(out, "Bunny kaydı");
+      expect(bunny).not.toContain("href=");
+      expect(textOf(bunny)).toContain("Bağlantı yok");
+      expect(rowOf(out, "Zoom kaydı")).toContain(`href="${ZOOM}"`);
+    });
+
+    it("gives no link to one held back from this caller, which tedrisat sends without one", async () => {
+      state.recordings = {
+        status: "ok",
+        data: [
+          recording(LESSON, {
+            title: "Bunny kaydı",
+            provider: "BUNNY",
+            url: undefined,
+            availableAt: new Date("2026-10-14T17:00:00.000Z"),
+          }),
+        ],
+      };
+      const bunny = rowOf(await markup(COURSE), "Bunny kaydı");
+      expect(bunny).not.toContain("href=");
+      expect(textOf(bunny)).toContain("Bağlantı yok");
+    });
   });
 
   it("opens a link in a new tab, and says there is none while a recording is processing", async () => {

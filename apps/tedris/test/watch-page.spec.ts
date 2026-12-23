@@ -407,6 +407,54 @@ describe("the route", () => {
     expect(el.props.target).toEqual({ kind: "recording", recording: early });
   });
 
+  describe("the course team, enrolled in nothing, from Nazar's 'Aç' on a Bunny video", () => {
+    // A müderris, a köşk nazımı or a ders nazırı with `recording.manage` or
+    // `recording.upload` holds the course's content (both are content work),
+    // so tedrisat sends them the course and the celse unlocked, and, to
+    // `recording.manage`, the Bunny link before the release time too.
+    const team = () => course({ enrollment: null });
+    const bunny = (over: Record<string, unknown> = {}) =>
+      recording({ provider: "BUNNY", url: BUNNY, ...over });
+    beforeEach(() => {
+      mocks.getCourse.mockResolvedValue(team());
+      mocks.auth.mockResolvedValue({ user: { name: "Müderris" } });
+    });
+
+    it.each([
+      ["released", {}],
+      [
+        "held back from talebe",
+        { availableAt: new Date("2026-10-14T17:00:00.000Z") },
+      ],
+    ])("plays the recording %s, with the stream over", async (_, over) => {
+      const rec = bunny(over);
+      mocks.getSession.mockResolvedValue(
+        session({ status: "ENDED", liveStreamUrl: null, recording: rec })
+      );
+      const el = (await open()) as ReactElement<{ target: WatchTarget }>;
+      expect(el.props.target).toEqual({ kind: "recording", recording: rec });
+      // While tedrisat still sends the stream, the recording wins.
+      mocks.getSession.mockResolvedValue(session({ recording: rec }));
+      const again = (await open()) as ReactElement<{ target: WatchTarget }>;
+      expect(again.props.target).toEqual({ kind: "recording", recording: rec });
+    });
+
+    it("frames the link signed for them, and gives them no notes or questions", async () => {
+      const s = session({ liveStreamUrl: null, recording: bunny() });
+      const props = await watch(team(), s, {
+        kind: "recording",
+        recording: s.recording as NonNullable<SessionResponse["recording"]>,
+      });
+      expect(props.video).toMatchObject({
+        kind: "recording",
+        embedUrl: BUNNY,
+        bunny: true,
+      });
+      expect(props.notes).toBe(false);
+      expect(props.questions).toBe(false);
+    });
+  });
+
   it("sends a viewer who may not read the content to the detail page's locked card", async () => {
     mocks.getCourse.mockResolvedValue(
       course({ contentLocked: true, enrollment: undefined })
