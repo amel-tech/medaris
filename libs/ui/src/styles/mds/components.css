@@ -271,10 +271,11 @@
 /* The radio's dot is the fill showing through a 4px ring of the field colour. */
 .mds-radio:checked { background: var(--background-action-bold); border-color: var(--background-action-bold); box-shadow: inset 0 0 0 4px var(--background-neutral-field); }
 .mds-radio:checked:focus-visible { box-shadow: inset 0 0 0 4px var(--background-neutral-field), var(--ring-focus); }
-:is(.mds-check, .mds-radio):hover:not(:checked, :disabled, [aria-invalid="true"]),
-.mds-choice:hover > :is(.mds-check, .mds-radio):not(:checked, :disabled, [aria-invalid="true"]) { border-color: var(--border-neutral-strong); }
-:is(.mds-check, .mds-radio):checked:hover:not(:disabled),
-.mds-choice:hover > :is(.mds-check, .mds-radio):checked:not(:disabled) { background-color: var(--background-action-bold-hover); border-color: var(--background-action-bold-hover); }
+:is(.mds-check, .mds-radio):hover:not(:checked, :disabled, [aria-invalid="true"], [data-disabled]),
+.mds-choice:hover > :is(.mds-check, .mds-radio):not(:checked, :disabled, [aria-invalid="true"], [data-disabled]) { border-color: var(--border-neutral-strong); }
+/* A disabled box never changes on hover: Base UI draws it as a span with data-disabled, not :disabled. */
+:is(.mds-check, .mds-radio):checked:hover:not(:disabled, [data-disabled]),
+.mds-choice:hover > :is(.mds-check, .mds-radio):checked:not(:disabled, [data-disabled]) { background-color: var(--background-action-bold-hover); border-color: var(--background-action-bold-hover); }
 :is(.mds-check, .mds-radio)[aria-invalid="true"]:not(:checked) { border-color: var(--border-error-default); box-shadow: inset 0 0 0 1px var(--border-error-default); }
 :is(.mds-check, .mds-radio)[aria-invalid="true"]:not(:checked):focus-visible { box-shadow: inset 0 0 0 1px var(--border-error-default), var(--ring-focus); }
 

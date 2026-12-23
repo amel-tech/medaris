@@ -113,6 +113,8 @@
 .mds-dialog-viewport > .mds-dialog { position: relative; }
 /* A tooltip opened from inside a dialog sits above its scrim (61): Base UI sets no z-index on the positioner. */
 .mds-tooltip-positioner { z-index: 70; }
+/* A tooltip that is not hoverable (MDS Tooltip `hoverable={false}`) takes no pointer: the box under it stays usable. */
+.mds-tooltip-positioner--inert { pointer-events: none; }
 .mds-sheet { z-index: 61; overflow-y: auto; overscroll-behavior: contain; }
 /* A list opened from inside a sheet or a dialog (the scope picker) must sit above them (z-index 61). */
 .mds-popup-positioner { z-index: 62; }

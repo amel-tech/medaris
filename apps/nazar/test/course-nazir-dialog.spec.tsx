@@ -172,6 +172,19 @@ const deniedBox = (sentence: string): HTMLElement => {
   return wrap;
 };
 const tooltip = () => document.querySelector(".mds-tooltip");
+/** the pointer leaves the element */
+const leave = async (element: Element) => {
+  await act(async () => {
+    for (const type of [
+      "pointerout",
+      "pointerleave",
+      "mouseout",
+      "mouseleave",
+    ]) {
+      element.dispatchEvent(new Event(type, { bubbles: type.endsWith("out") }));
+    }
+  });
+};
 /** the pointer enters the element, as the browser sends it to React */
 const hover = async (element: Element) => {
   await act(async () => {
@@ -374,6 +387,12 @@ describe("'Ders nazırı ata'", () => {
     await hover(denied);
     await settle(700);
     expect(tooltip()?.textContent).toBe(REASON);
+    // the pointer leaves the box: the reason closes and takes no pointer, so the box under it is ticked
+    await leave(denied);
+    await settle(300);
+    expect(tooltip()).toBeNull();
+    await toggle(EDIT);
+    expect(checked(EDIT)).toBe(true);
     expect(findDenied(SESSION)).toBeNull();
   });
 

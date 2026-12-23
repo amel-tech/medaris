@@ -171,5 +171,9 @@ function DeniedBox({ note, children }: { note: string; children: ReactNode }) {
       </span>
     </span>
   );
-  return <Tooltip label={note}>{stop}</Tooltip>;
+  return (
+    <Tooltip label={note} hoverable={false}>
+      {stop}
+    </Tooltip>
+  );
 }

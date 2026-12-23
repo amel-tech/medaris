@@ -20,6 +20,12 @@ export interface TooltipProps {
   children: ReactElement;
   placement?: "top" | "bottom";
   className?: string;
+  /**
+   * false: the bubble closes as the pointer leaves the trigger and takes no
+   * pointer itself, so what lies under it can be clicked. Escape still closes it.
+   * Default true (the pointer can move onto the bubble).
+   */
+  hoverable?: boolean;
 }
 
 /**
@@ -32,15 +38,20 @@ export function Tooltip({
   children,
   placement = "top",
   className,
+  hoverable = true,
 }: TooltipProps) {
   return (
-    <BaseTooltip.Root>
+    <BaseTooltip.Root disableHoverablePopup={!hoverable}>
       <BaseTooltip.Trigger render={children} />
       <BaseTooltip.Portal>
         <BaseTooltip.Positioner
           side={placement}
           sideOffset={6}
-          className="mds-tooltip-positioner"
+          className={
+            hoverable
+              ? "mds-tooltip-positioner"
+              : "mds-tooltip-positioner mds-tooltip-positioner--inert"
+          }
         >
           <BaseTooltip.Popup className={cx("mds-tooltip", className)}>
             {label}
