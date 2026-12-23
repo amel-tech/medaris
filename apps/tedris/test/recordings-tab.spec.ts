@@ -33,6 +33,14 @@ vi.mock("next-intl", async () => {
 
 vi.mock("next/navigation", () => ({ useRouter: () => ({ refresh }) }));
 
+// happy-dom would fetch every frame's address; the spec never leaves the machine.
+const happyDOM = (
+  globalThis as {
+    happyDOM?: { settings: { disableIframePageLoading: boolean } };
+  }
+).happyDOM;
+if (happyDOM) happyDOM.settings.disableIframePageLoading = true;
+
 afterEach(cleanup);
 
 const rec = (id: string, over: Partial<RecordingResponse>): RecordingResponse =>
@@ -321,6 +329,80 @@ describe("recordings tab, Bunny recordings (MDRS-114)", () => {
       `/courses/${COURSE}/lessons/l-Hafta sonu müzakeresi: Bunny kaydı/izle`
     );
     expect(host.innerHTML).not.toContain("mediadelivery");
+  });
+
+  // The library refuses the signed link opened on its own, in a new tab with
+  // no referrer: a row with no watch page plays it under itself instead.
+  const playerOf = (row: HTMLElement) =>
+    document.getElementById(
+      row.querySelector("button")?.getAttribute("aria-controls") ?? ""
+    ) as HTMLElement;
+
+  it("plays a public one in the tab for a viewer who may not read the content, never at Bunny", async () => {
+    const host = await mount([{ ...bunny, visibility: "PUBLIC" }], false);
+    const row = rowOf(host, "Bunny kaydı");
+    expect(row.querySelector("a")).toBeNull();
+    expect(host.querySelector('a[target="_blank"]')).toBeNull();
+    const button = row.querySelector("button") as HTMLButtonElement;
+    expect(button.getAttribute("aria-label")).toBe(
+      "Kaydı izle: Hafta sonu müzakeresi: Bunny kaydı"
+    );
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(text(row)).toContain("Herkese açık");
+    expect(text(row)).toContain("Bunny Stream");
+    expect(text(row)).not.toContain("Ders kaydını aç");
+    // Nothing is framed, and the signed link is nowhere, until it is asked for.
+    expect(playerOf(row).hidden).toBe(true);
+    expect(host.querySelector("iframe")).toBeNull();
+    expect(host.innerHTML).not.toContain("mediadelivery");
+
+    await click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("true");
+    expect(playerOf(row).hidden).toBe(false);
+    const frame = playerOf(row).querySelector("iframe") as HTMLIFrameElement;
+    expect(frame.getAttribute("src")).toBe(SIGNED);
+    expect(frame.getAttribute("title")).toBe(
+      "Ders kaydı oynatıcısı: Hafta sonu müzakeresi: Bunny kaydı"
+    );
+    // As the locked lesson page frames it: this site's origin as the referrer, no sandbox.
+    expect(frame.getAttribute("referrerpolicy")).toBe(
+      "strict-origin-when-cross-origin"
+    );
+    expect(frame.hasAttribute("sandbox")).toBe(false);
+    expect(frame.getAttribute("allow")).toContain("fullscreen");
+
+    await click(button);
+    expect(button.getAttribute("aria-expanded")).toBe("false");
+    expect(playerOf(row).hidden).toBe(true);
+    expect(host.querySelector("iframe")).toBeNull();
+  });
+
+  it("plays the recording of a lesson that is not a celse in the tab as well", async () => {
+    const host = await mount([bunny], true, new Set());
+    const row = rowOf(host, "Bunny kaydı");
+    expect(row.querySelector("a")).toBeNull();
+    await click(row.querySelector("button") as HTMLButtonElement);
+    expect(row.querySelector("iframe")?.getAttribute("src")).toBe(SIGNED);
+  });
+
+  it("still sends a YouTube or Drive row at its host beside it", async () => {
+    const host = await mount(
+      [
+        { ...bunny, visibility: "PUBLIC" },
+        FIVE[4],
+        { ...FIVE[2], visibility: "PUBLIC" },
+      ],
+      false
+    );
+    expect(
+      rowOf(host, "sülâsî fiilin on kalıbı")
+        .querySelector("a")
+        ?.getAttribute("target")
+    ).toBe("_blank");
+    expect(
+      rowOf(host, "Sülâsî mücerred").querySelector("a")?.getAttribute("href")
+    ).toBe("https://drive.google.com/file/d/sulasi123456/view");
+    expect(host.querySelectorAll("li button")).toHaveLength(1);
   });
 });
 
