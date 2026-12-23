@@ -32,13 +32,13 @@ export interface PublishOnlineExamDto {
      */
     startsAt?: Date;
     /**
-     * Until when a talebe may start; every attempt gets the whole time. Left out, the earliest start plus 10 minutes. Before the earliest start is 400 EXAM_TIME_PASSED.
+     * Until when a talebe may start; every attempt gets the whole time. Left out, the earliest start plus `latestStartMinutes`, else the exam's `durationMinutes`, else 10 minutes. Before the earliest start is 400 EXAM_TIME_PASSED.
      * @type {Date}
      * @memberof PublishOnlineExamDto
      */
     latestStartAt?: Date;
     /**
-     * How many minutes after the earliest start a talebe may still start, counted from the start the server sets (now, when `startsAt` is left out). Used when `latestStartAt` is left out; both left out, 10.
+     * How many minutes after the earliest start a talebe may still start, counted from the start the server sets (now, when `startsAt` is left out). Used when `latestStartAt` is left out; both left out, the exam's `durationMinutes`, or 10 when it has none.
      * @type {number}
      * @memberof PublishOnlineExamDto
      */
