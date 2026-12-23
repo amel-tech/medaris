@@ -649,7 +649,7 @@ test("given course_nazir.assign, a ders nazırı appoints with no permission and
   }
 });
 
-test("on a passive course the müderris hands on only what he still holds: the boxes are off and the API refuses the rest (ceiling, 403)", async ({
+test("on a passive course the müderris hands on only what he still holds: the codes he may not give are not drawn and the API refuses the rest (ceiling, 403)", async ({
   as,
 }) => {
   test.skip(!seeded() || !canSignIn(TALEBE), "no talebe to appoint");
@@ -678,12 +678,13 @@ test("on a passive course the müderris hands on only what he still holds: the b
     await expect(
       appoint.getByRole("heading", { name: "Seçilen ders nazırı" })
     ).toBeVisible();
+    // not given here and not held: no box is drawn for them at all
     await expect(
       appoint.getByRole("checkbox", { name: RECORDING })
-    ).toBeDisabled();
-    await expect(
-      appoint.getByRole("checkbox", { name: SESSION })
-    ).toBeDisabled();
+    ).toHaveCount(0);
+    await expect(appoint.getByRole("checkbox", { name: SESSION })).toHaveCount(
+      0
+    );
     await expect(
       appoint.getByRole("checkbox", { name: SETTINGS })
     ).toBeEnabled();

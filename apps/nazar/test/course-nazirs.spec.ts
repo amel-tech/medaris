@@ -6,6 +6,7 @@ import {
   courseNazirErrorKey,
   courseNazirRows,
   courseNazirsContext,
+  listedCodes,
   listMoved,
   pickProblem,
   unchangedPost,
@@ -239,6 +240,43 @@ describe("the boxes of the dialog", () => {
         ["recording.manage", "course.edit", "user.lookup"]
       )
     ).toEqual(["course.edit", "recording.manage"]);
+  });
+});
+
+describe("the boxes the dialog draws", () => {
+  const catalog = [
+    "course.edit",
+    "session.manage",
+    "recording.manage",
+    "course.publish",
+  ];
+
+  it("are the codes the caller may give, in the catalog's order", () => {
+    expect(
+      listedCodes(catalog, {
+        grantable: ["recording.manage", "course.edit"],
+        held: [],
+      })
+    ).toEqual(["course.edit", "recording.manage"]);
+  });
+
+  it("add a code the post holds already, though the caller could not give it", () => {
+    expect(
+      listedCodes(catalog, {
+        grantable: ["course.edit"],
+        held: ["course.publish"],
+      })
+    ).toEqual(["course.edit", "course.publish"]);
+  });
+
+  it("draw nothing for a code neither given nor held", () => {
+    expect(listedCodes(catalog, { grantable: [], held: [] })).toEqual([]);
+  });
+
+  it("are all of the catalog for one who may give all of it", () => {
+    expect(listedCodes(catalog, { grantable: catalog, held: [] })).toEqual(
+      catalog
+    );
   });
 });
 

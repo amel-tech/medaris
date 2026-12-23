@@ -553,7 +553,7 @@
       "self": "You cannot make yourself a course nazır.",
       "already": "{name} is a course nazır of this course already.",
       "permissions": "Permissions",
-      "permissionsHelp": "You can give only the permissions you hold.",
+      "permissionsHelp": "Only the permissions you can give are listed.",
       "appointOnly": "The person you appoint starts with no permission; the course's teacher gives the permissions.",
       "end": {
         "legend": "Length of the post",

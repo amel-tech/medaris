@@ -320,13 +320,38 @@ describe("'Ders nazırı ata'", () => {
     expect(dialog()).toBeNull();
   });
 
-  it("leaves a box the caller may not give off", async () => {
+  it("draws no box for a code the caller may not give", async () => {
     await pick();
-    expect(dialog().querySelectorAll("[role=checkbox]")).toHaveLength(20);
-    expect(locked(PUBLISH)).toBe(true);
+    expect(dialog().querySelectorAll("[role=checkbox]")).toHaveLength(19);
+    expect(row(PUBLISH)).toBeUndefined();
     expect(locked(SESSION)).toBe(false);
-    await toggle(PUBLISH);
-    expect(checked(PUBLISH)).toBe(false);
+    expect(dialog().textContent).not.toContain(PUBLISH);
+    expect(dialog().textContent).toContain(
+      "Yalnız verebileceğiniz izinler listelenir."
+    );
+  });
+
+  it("draws every box for one who may give the whole course", async () => {
+    await pick({ grantable: CATALOG });
+    expect(dialog().querySelectorAll("[role=checkbox]")).toHaveLength(20);
+    expect(row(PUBLISH)).toBeTruthy();
+    expect(area("course").textContent).toContain("0/4 seçili");
+  });
+
+  it("draws no card for an area with no code the caller may give, and counts only what is drawn", async () => {
+    await pick({
+      grantable: ["course.edit", "course.settings", "session.manage"],
+    });
+    expect(
+      [...dialog().querySelectorAll("[data-testid^=permission-area-]")].map(
+        (card) => card.getAttribute("data-testid")
+      )
+    ).toEqual(["permission-area-course", "permission-area-sessions"]);
+    expect(dialog().querySelectorAll("[role=checkbox]")).toHaveLength(3);
+    expect(area("course").textContent).toContain("0/2 seçili");
+    expect(area("sessions").textContent).toContain("0/1 seçili");
+    await click(button("Tümünü seç", area("course")));
+    expect(area("course").textContent).toContain("2/2 seçili");
   });
 
   it("says that course_nazir.assign appoints only, as it does when given (MDRS-133: no re-delegation)", async () => {
@@ -429,8 +454,8 @@ describe("'Ders nazırı ata'", () => {
   it("ticks and clears an area at once, and never a box the caller may not give", async () => {
     await pick();
     await click(button("Tümünü seç", area("course")));
-    expect(area("course").textContent).toContain("3/4 seçili");
-    expect(checked(PUBLISH)).toBe(false);
+    expect(area("course").textContent).toContain("3/3 seçili");
+    expect(row(PUBLISH)).toBeUndefined();
     expect(checked(SESSION)).toBe(false);
     await click(button("Tümünü seç", area("recordings")));
     await click(button("Tümünü kaldır", area("course")));
@@ -544,6 +569,8 @@ describe("'İzinleri düzenle'", () => {
 
   it("lets a held code the caller could not give be unticked, and sends the whole set left", async () => {
     await open();
+    // held, so drawn, though the caller may not give it: it can be unticked
+    expect(row(PUBLISH)).toBeTruthy();
     expect(locked(PUBLISH)).toBe(false);
     await toggle(PUBLISH);
     await toggle(EDIT);
