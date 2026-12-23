@@ -284,7 +284,7 @@ states:
       The field is replaced by a section "Seçilen ders nazırı": the person's avatar, name and address, a button "Başka birini seç" and the
       note "Kaydedince bu derste ders nazırı olur ve seçtiğiniz izinleri alır." Nothing moves the focus when the input unmounts (F-D2c-5)
       and nothing announces the person. "Kaydet" is on. The boxes and the end field stay as they were. A box the caller may not give is
-      off; a code the caller does not hold at the save is refused by the server (`overreach`). With an end in the past, "Kaydet" writes
+      off and says why on hover; a code the caller does not hold at the save is refused by the server (`overreach`). With an end in the past, "Kaydet" writes
       nothing and the end field says why. An error toast of a refusal stays up beside the dialog until it is closed.
     by: human
     on:

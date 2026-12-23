@@ -97,7 +97,7 @@ needs:
       - test: apps/nazar/e2e/questions.e2e.ts
         name: "given question.answer, the ders nazırı reads the questions and answers one; a passive course takes it away again"
       - test: apps/nazar/e2e/course-nazirs.e2e.ts
-        name: "on a passive course the müderris hands on only what he still holds: the codes he may not give are not drawn and the API refuses the rest (ceiling, 403)"
+        name: "on a passive course the müderris hands on only what he still holds: the boxes are off and the API refuses the rest (ceiling, 403)"
     note: |-
       Also drawn as the event HOCA_LEAVES, the assertion a-passive-course-closes-content, the assertion
       a-passive-course-keeps-the-other-codes, the assertion ders-ayarlari-survives-a-passive-course.

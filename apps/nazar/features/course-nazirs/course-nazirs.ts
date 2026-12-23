@@ -177,18 +177,6 @@ export function boxState(
   };
 }
 
-/**
- * The boxes the dialog draws, in the catalog's order: the codes the caller may
- * give and the ones the post holds already. A code neither way is not drawn at
- * all, so a person with every code of the course sees every box and one who
- * may give a few sees only those.
- */
-export const listedCodes = (
-  catalog: readonly string[],
-  of: { grantable: readonly string[]; held: readonly string[] }
-): string[] =>
-  catalog.filter((code) => boxState(code, { ...of, chosen: [] }).enabled);
-
 /** The codes the dialog sends: the ones ticked, in the catalog's order. */
 export const chosenCodes = (
   catalog: readonly string[],

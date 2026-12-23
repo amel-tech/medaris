@@ -219,7 +219,7 @@ states:
     title: The dialog, the form is open
     description: >-
       The dialog "İzinleri düzenle" over the page, the eyebrow naming the course: the person's card (name, address, "Ders nazırı · Atayan: {name} · {date}"),
-      the boxes of the course catalog in a fieldset "İzinler" (21; three are drawn: "Ders kaydı", "Celse", "Ders ayarları"), the term choice "Görev süresi" ("Belirli bir tarihte biter" with the end on her clock, or "Süresiz"; the field "Bitiş tarihi ve saati" is drawn after the first), a note, and the footer with the count ("{n} izin seçili") and "Vazgeç" / "Kaydet". The focus starts on
+      the boxes of the course catalog in a fieldset "İzinler" (21, all drawn: a box she may not give is off and says why on hover; "Ders kaydı", "Celse" and "Ders ayarları" are the ones she may give), the term choice "Görev süresi" ("Belirli bir tarihte biter" with the end on her clock, or "Süresiz"; the field "Bitiş tarihi ve saati" is drawn after the first), a note, and the footer with the count ("{n} izin seçili") and "Vazgeç" / "Kaydet". The focus starts on
       the close icon, since edit mode gives none (F-D2c-15, not verified); the dialog is described by its whole body (F-D2c-16). "Kaydet" is on whatever the form
       says. After "Kaydet" was pressed once (`tried`) an end that is not ahead shows "Bitiş zamanı şu andan sonra olmalı." in place of the help line, and follows the
       field; the message is not announced and the focus stays on "Kaydet" (F-D2c-4). "Kaydet" against it writes nothing. "Kaydet" with the same codes and the same end

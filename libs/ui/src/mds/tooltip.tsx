@@ -37,7 +37,11 @@ export function Tooltip({
     <BaseTooltip.Root>
       <BaseTooltip.Trigger render={children} />
       <BaseTooltip.Portal>
-        <BaseTooltip.Positioner side={placement} sideOffset={6}>
+        <BaseTooltip.Positioner
+          side={placement}
+          sideOffset={6}
+          className="mds-tooltip-positioner"
+        >
           <BaseTooltip.Popup className={cx("mds-tooltip", className)}>
             {label}
           </BaseTooltip.Popup>

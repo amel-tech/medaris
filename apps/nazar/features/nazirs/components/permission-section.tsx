@@ -3,8 +3,9 @@
 import { Button } from "@medaris/ui/mds/button";
 import { Checkbox } from "@medaris/ui/mds/checkbox";
 import { Icon } from "@medaris/ui/mds/icon";
+import { Tooltip } from "@medaris/ui/mds/tooltip";
 import { useTranslations } from "next-intl";
-import { type ReactNode, useId } from "react";
+import { Fragment, type ReactNode, useId } from "react";
 import type { PermissionArea } from "../permission-areas";
 
 interface BoxRules {
@@ -14,6 +15,12 @@ interface BoxRules {
   /** ticked and not changeable here */
   locked?: (code: string) => boolean;
   disabled: (code: string) => boolean;
+  /**
+   * why a box the caller cannot give is off: it shows as a tooltip on the
+   * box and its label, and is read out with it. Only the course nazir dialog
+   * gives one; a box that is locked or off for another reason has none.
+   */
+  deniedNote?: (code: string) => string | undefined;
   lockedNote?: string;
   /** one box, or every open box of an area at once */
   onToggle: (codes: readonly string[], on: boolean) => void;
@@ -111,6 +118,7 @@ function Boxes({
   ticked,
   locked,
   disabled,
+  deniedNote,
   lockedNote,
   onToggle,
 }: BoxRules & { codes: readonly string[] }) {
@@ -118,9 +126,8 @@ function Boxes({
     <div className="grid gap-x-grid gap-y-3 md:grid-cols-2">
       {codes.map((code) => {
         const fixed = locked?.(code) ?? false;
-        return (
+        const box = (
           <Checkbox
-            key={code}
             label={labelOf(code)}
             description={fixed ? lockedNote : undefined}
             checked={ticked(code)}
@@ -128,7 +135,41 @@ function Boxes({
             onCheckedChange={(on) => onToggle([code], on)}
           />
         );
+        const note = fixed ? undefined : deniedNote?.(code);
+        return note ? (
+          <DeniedBox key={code} note={note}>
+            {box}
+          </DeniedBox>
+        ) : (
+          <Fragment key={code}>{box}</Fragment>
+        );
       })}
     </div>
   );
+}
+
+/**
+ * A box the caller may not give, drawn off with its reason on hover or
+ * focus. The disabled input takes no focus and no pointer, so the trigger is
+ * a focusable wrapper around the whole label, and the reason is read through
+ * `aria-describedby` from text that is always in the page. The wrapper has no
+ * role of its own: the box inside it is the control, and it keeps its name.
+ */
+function DeniedBox({ note, children }: { note: string; children: ReactNode }) {
+  const noteId = useId();
+  const stop = (
+    <span
+      // biome-ignore lint/a11y/noNoninteractiveTabindex: the disabled checkbox inside cannot take focus, so this wrapper is the one stop from which a keyboard reaches the reason
+      tabIndex={0}
+      aria-describedby={noteId}
+      data-denied=""
+      className="flex min-inline-0 rounded-tag focus-visible:[box-shadow:var(--ring-focus)] focus-visible:[outline:var(--ring-focus-outline)] focus-visible:[outline-offset:var(--ring-focus-offset)]"
+    >
+      {children}
+      <span id={noteId} className="mds-visually-hidden">
+        {note}
+      </span>
+    </span>
+  );
+  return <Tooltip label={note}>{stop}</Tooltip>;
 }

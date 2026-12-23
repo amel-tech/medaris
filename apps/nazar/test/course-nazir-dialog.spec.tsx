@@ -2,7 +2,7 @@
 import { resources } from "@medaris/i18n";
 import { Toaster, ToastProvider } from "@medaris/ui/mds/toast";
 import { NextIntlClientProvider } from "next-intl";
-import { useState } from "react";
+import { act, useState } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import {
   AppointCourseNazir,
@@ -158,6 +158,34 @@ const choice = (name: string) =>
   ) as HTMLElement;
 const pickEnd = () => click(choice("Belirli bir tarihte biter"));
 const pickEndless = () => click(choice("Süresiz"));
+const REASON = "Bu yetkiye sahip olamadığınız için başkasına veremezsiniz";
+/** the focusable wrapper of a box the caller may not give; none for any other */
+/** the wrapper of a box the caller may not give, or null for any other box */
+const findDenied = (sentence: string): HTMLElement | null =>
+  [...dialog().querySelectorAll<HTMLElement>("[data-denied]")].find(
+    (wrap) => wrap.querySelector(".mds-choice__label")?.textContent === sentence
+  ) ?? null;
+/** the wrapper of a box the caller may not give; the test fails when there is none */
+const deniedBox = (sentence: string): HTMLElement => {
+  const wrap = findDenied(sentence);
+  if (!wrap) throw new Error(`no denied box: ${sentence}`);
+  return wrap;
+};
+const tooltip = () => document.querySelector(".mds-tooltip");
+/** the pointer enters the element, as the browser sends it to React */
+const hover = async (element: Element) => {
+  await act(async () => {
+    for (const type of [
+      "pointerover",
+      "pointerenter",
+      "mouseover",
+      "mouseenter",
+      "mousemove",
+    ]) {
+      element.dispatchEvent(new Event(type, { bubbles: true }));
+    }
+  });
+};
 const area = (key: string) =>
   dialog().querySelector(`[data-testid=permission-area-${key}]`) as HTMLElement;
 const save = async () => {
@@ -320,15 +348,41 @@ describe("'Ders nazırı ata'", () => {
     expect(dialog()).toBeNull();
   });
 
-  it("draws no box for a code the caller may not give", async () => {
+  it("draws a code the caller may not give off, and the rest as before", async () => {
     await pick();
-    expect(dialog().querySelectorAll("[role=checkbox]")).toHaveLength(19);
-    expect(row(PUBLISH)).toBeUndefined();
+    expect(dialog().querySelectorAll("[role=checkbox]")).toHaveLength(20);
+    expect(row(PUBLISH)).toBeTruthy();
+    expect(locked(PUBLISH)).toBe(true);
+    expect(checked(PUBLISH)).toBe(false);
     expect(locked(SESSION)).toBe(false);
-    expect(dialog().textContent).not.toContain(PUBLISH);
+    await toggle(PUBLISH);
+    expect(checked(PUBLISH)).toBe(false);
     expect(dialog().textContent).toContain(
-      "Yalnız verebileceğiniz izinler listelenir."
+      "Verebileceğiniz izinler açık; veremediğiniz izinler soluk görünür ve üzerine gelince nedenini yazar."
     );
+  });
+
+  it("says why on hover and to a keyboard only for a code the caller may not give", async () => {
+    await pick();
+    const denied = deniedBox(PUBLISH);
+    expect(denied.getAttribute("tabindex")).toBe("0");
+    const note = document.getElementById(
+      denied.getAttribute("aria-describedby") ?? ""
+    );
+    expect(note?.textContent).toBe(REASON);
+    // the bubble opens after the provider's delay, and the pointer can stay on it
+    await hover(denied);
+    await settle(700);
+    expect(tooltip()?.textContent).toBe(REASON);
+    expect(findDenied(SESSION)).toBeNull();
+  });
+
+  it("shows the reason on keyboard focus, and not on a box the caller may give", async () => {
+    await pick();
+    await act(async () => deniedBox(PUBLISH).focus());
+    await settle(700);
+    expect(tooltip()?.textContent).toBe(REASON);
+    expect(findDenied(RECORDING)).toBeNull();
   });
 
   it("draws every box for one who may give the whole course", async () => {
@@ -338,20 +392,18 @@ describe("'Ders nazırı ata'", () => {
     expect(area("course").textContent).toContain("0/4 seçili");
   });
 
-  it("draws no card for an area with no code the caller may give, and counts only what is drawn", async () => {
+  it("draws every area and box, and ticks only what the caller may give", async () => {
     await pick({
       grantable: ["course.edit", "course.settings", "session.manage"],
     });
     expect(
-      [...dialog().querySelectorAll("[data-testid^=permission-area-]")].map(
-        (card) => card.getAttribute("data-testid")
-      )
-    ).toEqual(["permission-area-course", "permission-area-sessions"]);
-    expect(dialog().querySelectorAll("[role=checkbox]")).toHaveLength(3);
-    expect(area("course").textContent).toContain("0/2 seçili");
-    expect(area("sessions").textContent).toContain("0/1 seçili");
+      dialog().querySelectorAll("[data-testid^=permission-area-]")
+    ).toHaveLength(7);
+    expect(dialog().querySelectorAll("[role=checkbox]")).toHaveLength(20);
+    expect(area("course").textContent).toContain("0/4 seçili");
     await click(button("Tümünü seç", area("course")));
-    expect(area("course").textContent).toContain("2/2 seçili");
+    expect(area("course").textContent).toContain("2/4 seçili");
+    expect(checked(PUBLISH)).toBe(false);
   });
 
   it("says that course_nazir.assign appoints only, as it does when given (MDRS-133: no re-delegation)", async () => {
@@ -456,8 +508,8 @@ describe("'Ders nazırı ata'", () => {
   it("ticks and clears an area at once, and never a box the caller may not give", async () => {
     await pick();
     await click(button("Tümünü seç", area("course")));
-    expect(area("course").textContent).toContain("3/3 seçili");
-    expect(row(PUBLISH)).toBeUndefined();
+    expect(area("course").textContent).toContain("3/4 seçili");
+    expect(locked(PUBLISH)).toBe(true);
     expect(checked(SESSION)).toBe(false);
     await click(button("Tümünü seç", area("recordings")));
     await click(button("Tümünü kaldır", area("course")));
@@ -571,9 +623,10 @@ describe("'İzinleri düzenle'", () => {
 
   it("lets a held code the caller could not give be unticked, and sends the whole set left", async () => {
     await open();
-    // held, so drawn, though the caller may not give it: it can be unticked
+    // held, so drawn, though the caller may not give it: it can be unticked, with no reason shown
     expect(row(PUBLISH)).toBeTruthy();
     expect(locked(PUBLISH)).toBe(false);
+    expect(findDenied(PUBLISH)).toBeNull();
     await toggle(PUBLISH);
     await toggle(EDIT);
     await save();
@@ -604,6 +657,8 @@ describe("'İzinleri düzenle'", () => {
 
     expect(locked(EDIT)).toBe(true);
     expect(locked(RECORDING)).toBe(true);
+    // off because of the save, not because the caller may not give it: no reason
+    expect(findDenied(EDIT)).toBeNull();
     expect(dateField().disabled).toBe(true);
     await toggle(RECORDING);
     expect(checked(RECORDING)).toBe(false);

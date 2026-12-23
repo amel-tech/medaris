@@ -553,8 +553,9 @@
       "self": "Kendinizi ders nazırı yapamazsınız.",
       "already": "{name} bu dersin ders nazırı zaten.",
       "permissions": "İzinler",
-      "permissionsHelp": "Yalnız verebileceğiniz izinler listelenir.",
+      "permissionsHelp": "Verebileceğiniz izinler açık; veremediğiniz izinler soluk görünür ve üzerine gelince nedenini yazar.",
       "appointOnly": "Atadığınız kişi izinsiz başlar; izinleri dersin hocası verir.",
+      "cannotGive": "Bu yetkiye sahip olamadığınız için başkasına veremezsiniz",
       "end": {
         "legend": "Görev süresi",
         "endless": "Süresiz",

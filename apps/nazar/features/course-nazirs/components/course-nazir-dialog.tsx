@@ -34,7 +34,6 @@ import {
   chosenCodes,
   courseNazirErrorKey,
   courseNazirPermissionLabel,
-  listedCodes,
   listMoved,
   pickProblem,
   unchangedPost,
@@ -147,11 +146,6 @@ export function CourseNazirDialog({
   // One who appoints only gives nothing: no boxes, and `[]` is sent.
   const boxes = row !== null || context.grantable.length > 0;
   const held = row?.codes ?? [];
-  // Only the boxes the caller may give, or the post holds already: the rest are not drawn.
-  const listed = listedCodes(context.catalog, {
-    grantable: context.grantable,
-    held,
-  });
   const pickedProblem = pickProblem(picked, context);
   const ready = row !== null || (picked !== null && pickedProblem === null);
   const sent = boxes ? chosenCodes(context.catalog, chosen) : [];
@@ -379,8 +373,8 @@ export function CourseNazirDialog({
       {boxes ? (
         <PermissionSection
           title={t("CourseNazirs.dialog.permissions")}
-          codes={listed}
-          areas={courseAreas(listed)}
+          codes={context.catalog}
+          areas={courseAreas(context.catalog)}
           labelOf={(code) => courseNazirPermissionLabel(code, words)}
           ticked={(code) =>
             boxState(code, { grantable: context.grantable, held, chosen })
@@ -390,6 +384,11 @@ export function CourseNazirDialog({
             pending ||
             !boxState(code, { grantable: context.grantable, held, chosen })
               .enabled
+          }
+          deniedNote={(code) =>
+            context.grantable.includes(code) || held.includes(code)
+              ? undefined
+              : t("CourseNazirs.dialog.cannotGive")
           }
           onToggle={(codes, on) =>
             setChosen((held) => {
