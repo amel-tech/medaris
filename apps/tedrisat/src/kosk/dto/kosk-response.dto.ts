@@ -15,7 +15,7 @@ export class KoskResponse {
   @ApiProperty({
     type: [String],
     description:
-      "Who manages the köşk, oldest first; never empty for a signed-in caller (MDRS-126). Empty for a caller with no token (MDRS-160), who gets `managerName` instead.",
+      "Who manages the köşk, oldest first; never empty for those who run the köşk (MDRS-126). Empty for everyone else (MDRS-160), who gets `managerName` instead.",
   })
   managerIds!: string[];
 

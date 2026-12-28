@@ -526,13 +526,13 @@ describe("Deck publication (e2e)", () => {
       expect(await rowsOf("deck.unpublish")).toHaveLength(0);
     });
 
-    it("takes a hidden deck back too, as hiding does not make a deck private, and answers 404 for one that is not there", async () => {
+    it("takes a hidden deck back too, which nobody but its author reads meanwhile, and answers 404 for one that is not there", async () => {
       const hidden = await seedDeck({
         isPublic: true,
         publishStatus: DeckPublishStatus.PUBLISHED,
         archivedAt: new Date(),
       });
-      expect((await http().get(`/flashcard/decks/${hidden}`)).status).toBe(200);
+      expect((await http().get(`/flashcard/decks/${hidden}`)).status).toBe(404);
       await unpublish(hidden, ADMIN_ID).expect(204);
       expect(await rowOf(hidden)).toMatchObject({
         isPublic: false,
