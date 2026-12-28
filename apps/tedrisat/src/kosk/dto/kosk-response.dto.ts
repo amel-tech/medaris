@@ -8,7 +8,7 @@ export class KoskResponse {
     type: String,
     nullable: true,
     description:
-      "Who created the köşk. Grants nothing since MDRS-126 — see managerIds. Null for a caller with no token (MDRS-160): a person's id is not for the public.",
+      "Who created the köşk. Grants nothing since MDRS-126 — see managerIds. Null for anyone but the köşk's own nazımları, its creator and the başnazım: a person's id is not for the public (MDRS-160).",
   })
   ownerId!: string | null;
 

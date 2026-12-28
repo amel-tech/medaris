@@ -859,9 +859,11 @@ export class CourseService {
   /**
    * Whether a PUBLIC recording may be shown to someone who cannot read the
    * course's content: not for a closed course (MDRS-176), and not when the
-   * köşk's policy says its recordings are never public (nizam/34).
+   * policy of the platform, the köşk (nizam/34) or the course's medrese
+   * (nazir/04) says its recordings are never public.
    */
   private async publicRecordingsAllowed(detail: {
+    id: string;
     koskId: string;
     isClosed: boolean;
   }): Promise<boolean> {
@@ -870,7 +872,8 @@ export class CourseService {
       return false;
     }
     const rule = await this.koskService.findVisibility(detail.koskId);
-    return !(rule?.recordingsNeverPublic ?? false);
+    if (rule?.recordingsNeverPublic) return false;
+    return !(await this.courseRepo.medresePolicyKeepsRecordings(detail.id));
   }
 
   // ---- course writes (MDRS-105) ----

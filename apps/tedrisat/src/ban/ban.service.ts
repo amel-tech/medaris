@@ -152,15 +152,7 @@ export class BanService {
     if (dto.userId === user.sub) {
       throw new BanTargetInvalidError("You cannot bar yourself");
     }
-    const targetRoles = await this.repo.rolesHeld(dto.userId, scopes);
-    const protectedRoles = course.madrasahId
-      ? RUNS_MADRASAH_ROLES
-      : RUNS_COURSE_ROLES;
-    if (targetRoles.some((r) => protectedRoles.includes(r))) {
-      throw new BanTargetInvalidError(
-        "Someone who runs this course cannot be barred from it"
-      );
-    }
+    await this.assertDoesNotRun(dto.userId, scopes);
 
     const { ban, created } = await this.repo.create({
       userId: dto.userId,
@@ -180,6 +172,20 @@ export class BanService {
       await this.tellBarred(ban.id);
     }
     return this.view(ban.id, held, new Set());
+  }
+
+  /** Whoever runs the course, its medrese or its köşk is not barred there. */
+  private async assertDoesNotRun(
+    userId: string,
+    scopes: IBanScopes
+  ): Promise<void> {
+    const held = await this.repo.rolesHeld(userId, scopes);
+    const runs = scopes.madrasahId ? RUNS_MADRASAH_ROLES : RUNS_COURSE_ROLES;
+    if (held.some((r) => runs.includes(r))) {
+      throw new BanTargetInvalidError(
+        "Someone who runs this course cannot be barred from it"
+      );
+    }
   }
 
   /**
@@ -291,6 +297,13 @@ export class BanService {
         permission: [...IMPOSE_CODES[BAN_SCOPES.KOSK]],
       });
     }
+    // Asked again, not trusted from the course ban: the person may have been
+    // given a post since.
+    await this.assertDoesNotRun(ban.userId, {
+      koskId: ban.koskId,
+      courseId: ban.courseId,
+      madrasahId: await this.madrasahOf(ban),
+    });
     const { ban: widened, created } = await this.repo.create({
       userId: ban.userId,
       koskId: ban.koskId,
@@ -537,6 +550,13 @@ export class BanService {
         permission: [...IMPOSE_CODES[BAN_SCOPES.MADRASAH]],
       });
     }
+    // As in `extend`: a post given since the course ban counts. The köşk is
+    // left out, as in `createInMadrasah`: a medrese's ban does not reach it.
+    await this.assertDoesNotRun(ban.userId, {
+      koskId: null,
+      courseId: ban.courseId,
+      madrasahId,
+    });
     const { ban: wide, created } = await this.repo.create({
       userId: ban.userId,
       koskId: null,

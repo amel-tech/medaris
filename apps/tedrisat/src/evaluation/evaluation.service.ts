@@ -12,7 +12,11 @@ import {
   type OwnEvaluationResponse,
 } from "./dto/evaluation.dto";
 import { EvaluationForbiddenError } from "./errors/evaluation-forbidden.error";
-import { EvaluationRepository } from "./evaluation.repository";
+import { MemorizationNotFoundError } from "./errors/memorization-not-found.error";
+import {
+  EvaluationRepository,
+  type IEvaluationMark,
+} from "./evaluation.repository";
 
 /** The words of "Excel indir", in the three languages Medaris speaks. */
 const EXPORT_WORDS = {
@@ -238,7 +242,19 @@ export class EvaluationService {
     if (!(await this.courses.mayReachOwnWriting(user, courseId))) {
       throw new EvaluationForbiddenError();
     }
-    const mark = await this.repo.findOwn(lessonId, user.sub);
+    let mark: IEvaluationMark | null = null;
+    try {
+      mark = await this.repo.findOwn(lessonId, user.sub);
+    } catch (error) {
+      // What homework a session has is course content: someone it is closed to
+      // is answered as if unmarked, whatever the homework is.
+      if (
+        !(error instanceof MemorizationNotFoundError) ||
+        (await this.courses.contentIsOpen(user, courseId))
+      ) {
+        throw error;
+      }
+    }
     return {
       status: mark?.status ?? null,
       note: mark?.note ?? null,
