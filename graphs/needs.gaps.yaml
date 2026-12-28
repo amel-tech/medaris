@@ -1,6 +1,6 @@
 # Every need of the flows under graphs/ that is missing (SPEC.md §13): by flow id, the ids of its needs that say `missing`.
 # Each need's `missing` in its needs.yaml says why, or where it is tracked: the Linear issue first where there is one, then the
-# finding ids of the flow's ui.yaml `rules` (graphs/FINDINGS.md). `delurio check` holds this file to the needs: a missing need that
+# finding ids of the flow's ui.yaml `rules`. `delurio check` holds this file to the needs: a missing need that
 # is not listed here fails (need-unlisted), and so does an entry whose need is met (gap-met), so the list only shrinks.
 #
 # 1299 missing needs in 181 flows, of 2764 needs in 182 flows (counted by script from the needs.yaml files, 23 Nov 2026, after

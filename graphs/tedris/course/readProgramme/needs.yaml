@@ -4,7 +4,7 @@
 #   completion-is-the-teams           here, as it was: missing, PROGRESS-2 (the bar now reaches 100 by watching every celse)
 #   a-failed-save-says-what-happened  tedris.celse.watchRecording, for the watch page's reports, which are the saves now: missing, COUNTER-1
 #   a-refused-number-is-announced     retired with the field it was about: there is no number to type, so none to refuse. Its findings
-#                                     CRS-01 and CRS-02 went with the window (FINDINGS.md, "Kodla gidenler")
+#                                     CRS-01 and CRS-02 went with the window
 schema: delurio-graph/0
 kind: needs
 id: tedris.course.readProgramme
