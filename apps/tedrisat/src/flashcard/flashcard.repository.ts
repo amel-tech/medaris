@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { and, asc, eq, inArray, sql } from "drizzle-orm";
 import { DatabaseService } from "../database/database.service";
 import { decks, flashcardProgress, flashcards } from "../database/schema";
-import { deckSharedWith } from "./deck-sharing";
+import { deckOpenToAll, deckSharedWith } from "./deck-sharing";
 import { CardIncludeEnum } from "./domain/card-include.enum";
 import {
   ICreateFlashcard,
@@ -101,7 +101,7 @@ export class FlashcardRepository implements IFlashcardRepository {
         cardId: flashcards.id,
         deckId: flashcards.deckId,
         authorId: decks.authorId,
-        isPublic: decks.isPublic,
+        isPublic: deckOpenToAll(),
         sharedWithViewer: viewerId
           ? deckSharedWith(viewerId)
           : sql<boolean>`false`,

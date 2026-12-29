@@ -464,5 +464,12 @@ describe("memorisation homework and its marks (e2e)", () => {
       const got = await own(CAST.TALEBE).expect(404);
       expect(got.body.code).toBe("MEMORIZATION_NOT_FOUND");
     });
+
+    it("does not tell someone outside the course which kind of homework a session has", async () => {
+      const recited = await own(CAST.STRANGER).expect(200);
+      await setHomework(CAST.MUDERRIS, { kind: "FILE" }).expect(200);
+      const filed = await own(CAST.STRANGER).expect(200);
+      expect(filed.body).toEqual(recited.body);
+    });
   });
 });

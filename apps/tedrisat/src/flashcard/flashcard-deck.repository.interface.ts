@@ -13,6 +13,8 @@ export interface IFlashcardDeck {
   courseId: string | null;
   koskId: string | null;
   madrasahId: string | null;
+  /** When the deck was hidden (MDRS-173); null while shown. */
+  archivedAt?: Date | null;
   createdAt: Date;
   updatedAt: Date;
   description: string | null;
@@ -58,6 +60,7 @@ export interface IFlashcardDeckOwnership {
  */
 export interface IFlashcardDeckVisibility {
   authorId: string;
+  /** Public and not hidden (`deckOpenToAll`): anyone may read it. */
   isPublic: boolean;
   /** The course the deck belongs to (ders destesi), or null. */
   courseId: string | null;

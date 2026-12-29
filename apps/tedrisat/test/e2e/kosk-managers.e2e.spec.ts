@@ -124,7 +124,7 @@ describe("Köşk managers (e2e)", () => {
   it("opens the köşk for the manager named, not for the one who opened it", async () => {
     const res = await http()
       .get(`/kosks/${koskId}`)
-      .set("Authorization", auth(STRANGER_ID))
+      .set("Authorization", auth(FIRST_ID))
       .expect(200);
     expect(res.body).toMatchObject({
       ownerId: ADMIN_ID,

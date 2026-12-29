@@ -1,4 +1,7 @@
-import type { IMadrasahWithNazirs } from "./madrasah.repository.interface";
+import type {
+  IMadrasahOverview,
+  IMadrasahWithNazirs,
+} from "./madrasah.repository.interface";
 
 /**
  * What a caller with no token may not see on a medrese (MDRS-160): who created
@@ -12,3 +15,12 @@ export const maskMadrasahForAnonymous = <T extends IMadrasahWithNazirs>(
   createdBy: null;
   nazirIds: string[];
 } => ({ ...madrasah, createdBy: null, nazirIds: [] });
+
+/** The medrese page's başmüderris for a caller with no token: the name, not the id. */
+export const maskOverviewForAnonymous = (overview: IMadrasahOverview) => ({
+  ...overview,
+  headMuderris: overview.headMuderris && {
+    ...overview.headMuderris,
+    id: null,
+  },
+});

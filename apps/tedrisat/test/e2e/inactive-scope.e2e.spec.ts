@@ -61,6 +61,7 @@ describe("Inactive scopes (e2e)", () => {
   let koskRemoved: string;
   let koskActive: string;
   let koskHidden: string;
+  let koskNever: string;
   let madrasahExpired: string;
   let madrasahActive: string;
   let courseRemoved: string;
@@ -165,7 +166,7 @@ describe("Inactive scopes (e2e)", () => {
         },
       ])
       .returning();
-    [koskRemoved, koskActive, , koskHidden] = kRows.map((r) => r.id);
+    [koskRemoved, koskActive, koskNever, koskHidden] = kRows.map((r) => r.id);
     const mRows = await db
       .insert(madrasahs)
       .values([
@@ -387,6 +388,15 @@ describe("Inactive scopes (e2e)", () => {
         { userId: NEW_PERSON },
         TALEBE
       ).expect(403);
+    });
+
+    it("gives no manager to a scope that never had one: it is new, not passive", async () => {
+      await post(
+        `/nizam/inactive-scopes/KOSK/${koskNever}/assign`,
+        { userId: NEW_PERSON },
+        MEDARIS_ALLOWED
+      ).expect(404);
+      expect(await rolesIn(koskNever)).toEqual([]);
     });
 
     it("a Medaris nazımı with the permission gives a passive scope someone else, never themselves (review B1/M4)", async () => {

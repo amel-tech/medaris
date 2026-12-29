@@ -164,8 +164,8 @@ export class DeckReviewService {
       );
     }
     const deck = await this.repo.findDeck(deckId);
-    // A hidden deck is not private: `hide` sets `archived_at` and nothing else,
-    // and the public reads keep serving it, so it can be taken back like any.
+    // A hidden deck is still published: `hide` sets `archived_at` and nothing
+    // else, and restoring brings it back public, so it can be taken back too.
     if (!deck) throw new DeckRequestNotFoundError(deckId);
     const trimmed = reason.trim();
     if (

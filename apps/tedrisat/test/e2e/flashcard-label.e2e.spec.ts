@@ -651,8 +651,9 @@ describe("Labeling — target readability (e2e)", () => {
       .post("/flashcard-label/labeling")
       .send({ labelId, flashcardId: cardId });
 
-    expect(response.status).toBe(403);
-    expect(response.body.code).toBe("DECK_FORBIDDEN");
+    // Not told apart from a card that is not there (MDRS-43 AC-4).
+    expect(response.status).toBe(404);
+    expect(response.body.code).toBe("CARD_NOT_FOUND");
   });
 
   it("refuses to label another user's private deck", async () => {
