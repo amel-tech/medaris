@@ -232,6 +232,10 @@ jobs:
   # timed out may still have been queued, and a second one would restart a
   # Keycloak that is already starting.
   #
+  # MDRS-307: both calls are POST. Coolify's API takes a service's restart
+  # and start only as POST; a GET answers 405 "This endpoint has changed to
+  # a POST request."
+  #
   # Accepting the request is not a running Keycloak. On 2026-10-13 Coolify
   # answered "Service restarting request queued.", stopped both containers and
   # never started them; sign-in was down for 8.5 minutes until the service was
@@ -256,7 +260,7 @@ jobs:
             exit 1
           fi
           curl --fail-with-body --silent --show-error --max-time 60 \
-               --request GET "${COOLIFY_WEBHOOK}" \
+               --request POST "${COOLIFY_WEBHOOK}" \
                --header "Authorization: Bearer ${COOLIFY_TOKEN}"
           echo
           echo "Coolify accepted the restart request ($(date -u +%T))."
@@ -288,7 +292,7 @@ jobs:
                 ;;
             esac
             curl --fail-with-body --silent --show-error --max-time 60 \
-                 --request GET "${base%/restart}/start" \
+                 --request POST "${base%/restart}/start" \
                  --header "Authorization: Bearer ${COOLIFY_TOKEN}"
             echo
           }

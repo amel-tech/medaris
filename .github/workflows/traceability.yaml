@@ -33,7 +33,7 @@ on:
       - ready_for_review
       - labeled
       - unlabeled
-    branches: [main, dev]
+    branches: [main, dev, 'release/**']
 
 # One in-flight run per PR. Retitling a PR three times should leave one answer,
 # not three racing ones.
