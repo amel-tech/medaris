@@ -26,13 +26,13 @@ export interface KoskResponse {
      */
     id: string;
     /**
-     * Who created the köşk. Grants nothing since MDRS-126 — see managerIds. Null for a caller with no token (MDRS-160): a person's id is not for the public.
+     * Who created the köşk. Grants nothing since MDRS-126 — see managerIds. Null for anyone but the köşk's own nazımları, its creator and the başnazım: a person's id is not for the public (MDRS-160).
      * @type {string}
      * @memberof KoskResponse
      */
     ownerId: string | null;
     /**
-     * Who manages the köşk, oldest first; never empty for a signed-in caller (MDRS-126). Empty for a caller with no token (MDRS-160), who gets `managerName` instead.
+     * Who manages the köşk, oldest first; never empty for those who run the köşk (MDRS-126). Empty for everyone else (MDRS-160), who gets `managerName` instead.
      * @type {Array<string>}
      * @memberof KoskResponse
      */

@@ -2,7 +2,7 @@ import { Injectable } from "@nestjs/common";
 import { and, eq, exists, or, SQL, sql } from "drizzle-orm";
 import { DatabaseService } from "../database/database.service";
 import { decks, decksUsers } from "../database/schema/flashcard-deck.schema";
-import { deckSharedWith } from "./deck-sharing";
+import { deckOpenToAll, deckSharedWith } from "./deck-sharing";
 import { DeckPublishStatus } from "./domain/deck-publish-status.enum";
 import {
   ICreateFlashcardDeck,
@@ -86,7 +86,7 @@ export class FlashcardDeckRepository implements IFlashcardDeckRepository {
     const rows = await this.databaseService.db
       .select({
         authorId: decks.authorId,
-        isPublic: decks.isPublic,
+        isPublic: deckOpenToAll(),
         courseId: decks.courseId,
         sharedWithViewer: viewerId
           ? deckSharedWith(viewerId)
@@ -100,7 +100,7 @@ export class FlashcardDeckRepository implements IFlashcardDeckRepository {
 
   async findAll(include?: Set<string>): Promise<IFlashcardDeck[]> {
     // TODO: handle pagination
-    return this.findByFilter(eq(decks.isPublic, true), include);
+    return this.findByFilter(deckOpenToAll(), include);
   }
 
   async findAllVisibleToUser(
@@ -113,11 +113,11 @@ export class FlashcardDeckRepository implements IFlashcardDeckRepository {
 
     let where: SQL;
     if (isPublic === true) {
-      where = eq(decks.isPublic, true);
+      where = deckOpenToAll();
     } else if (isPublic === false) {
       where = and(eq(decks.authorId, userId), eq(decks.isPublic, false))!;
     } else {
-      where = or(eq(decks.isPublic, true), eq(decks.authorId, userId))!;
+      where = or(deckOpenToAll(), eq(decks.authorId, userId))!;
     }
 
     return this.findByFilter(where, include);
@@ -145,11 +145,7 @@ export class FlashcardDeckRepository implements IFlashcardDeckRepository {
       // to. The predicate is `findAllVisibleToUser`'s, so the two list routes
       // answer the same question about the same rows.
       where: and(
-        or(
-          eq(decks.isPublic, true),
-          eq(decks.authorId, userId),
-          deckSharedWith(userId)
-        ),
+        or(deckOpenToAll(), eq(decks.authorId, userId), deckSharedWith(userId)),
         exists(
           // using simple `eq(decksUsers.userId, userId)` instead of `exists(...)` causes bug in drizzle
           this.databaseService.db

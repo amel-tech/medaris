@@ -43,7 +43,7 @@ import {
   ApiTags,
 } from "@nestjs/swagger";
 import { AuthenticatedUserRequest } from "../user/interfaces/authenticated-user-request.interface";
-import { maskKoskForAnonymous } from "./anonymous-mask";
+import { maskKoskForReader } from "./anonymous-mask";
 import { CreateKoskDto } from "./dto/create-kosk.dto";
 import { FollowedKoskCourseResponse } from "./dto/followed-course-response.dto";
 import { KoskDecksResponse } from "./dto/kosk-deck-response.dto";
@@ -179,9 +179,11 @@ export class KoskController {
       field: typeof field === "string" ? field.trim() || undefined : undefined,
       q: typeof q === "string" ? q.slice(0, 100) : undefined,
     });
-    return userId === null
-      ? { ...page_, items: page_.items.map(maskKoskForAnonymous) }
-      : page_;
+    if (request.user && this.authz.isSystemAdmin(request.user)) return page_;
+    return {
+      ...page_,
+      items: page_.items.map((kosk) => maskKoskForReader(kosk, userId)),
+    };
   }
 
   @ApiOperation({
@@ -266,7 +268,8 @@ export class KoskController {
     const userId = request.user?.sub ?? null;
     const kosk = await this.koskService.findById(id, userId);
     if (kosk.archivedAt !== null) await this.assertMayOpenHidden(request, id);
-    return userId === null ? maskKoskForAnonymous(kosk) : kosk;
+    if (request.user && this.authz.isSystemAdmin(request.user)) return kosk;
+    return maskKoskForReader(kosk, userId);
   }
 
   @ApiOperation({
@@ -472,6 +475,9 @@ export class KoskController {
     @Req() request: AuthorizedRequest,
     @Param("id", ParseUUIDPipe) id: string
   ): Promise<boolean> {
+    if ((await this.koskService.findVisibility(id))?.hidden) {
+      await this.assertMayOpenHidden(request, id);
+    }
     return this.koskService.follow(request.user.sub, id);
   }
 

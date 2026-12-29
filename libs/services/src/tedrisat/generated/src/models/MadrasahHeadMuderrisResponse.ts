@@ -20,11 +20,11 @@ import { mapValues } from '../runtime';
  */
 export interface MadrasahHeadMuderrisResponse {
     /**
-     * 
+     * The account's id; null for a caller with no token.
      * @type {string}
      * @memberof MadrasahHeadMuderrisResponse
      */
-    id: string;
+    id: string | null;
     /**
      * Display name from the users table; null while that person has never signed in.
      * @type {string}

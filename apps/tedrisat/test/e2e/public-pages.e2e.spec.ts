@@ -296,14 +296,20 @@ describe("Public köşk, medrese and course pages (MDRS-122, e2e)", () => {
       expect(JSON.stringify([page.body, list.body])).not.toContain(MANAGER_ID);
     });
 
-    it("leaves the ids to a signed-in caller", async () => {
-      const page = await http()
-        .get(`/kosks/${listedKoskId}`)
-        .set("Authorization", as(STRANGER_ID))
-        .expect(200);
-      expect(page.body).toMatchObject({
+    it("leaves the ids to those who run the köşk, not to any signed-in caller", async () => {
+      const read = (sub: string) =>
+        http()
+          .get(`/kosks/${listedKoskId}`)
+          .set("Authorization", as(sub))
+          .expect(200);
+      expect((await read(MANAGER_ID)).body).toMatchObject({
         ownerId: MANAGER_ID,
         managerIds: [MANAGER_ID],
+        managerName: "Abdülhamit Karaosmanoğlu",
+      });
+      expect((await read(STRANGER_ID)).body).toMatchObject({
+        ownerId: null,
+        managerIds: [],
         managerName: "Abdülhamit Karaosmanoğlu",
       });
     });

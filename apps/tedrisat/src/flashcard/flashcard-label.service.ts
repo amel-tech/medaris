@@ -1,5 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { CardNotFoundError } from "./errors/card-not-found.error";
+import { DeckForbiddenError } from "./errors/deck-forbidden.error";
+import { DeckNotFoundError } from "./errors/deck-not-found.error";
 import { FlashcardLabelForbiddenError } from "./errors/flashcard-label-forbidden.error";
 import { FlashcardLabelNotFoundError } from "./errors/flashcard-label-not-found.error";
 import { FlashcardService } from "./flashcard.service";
@@ -172,6 +174,18 @@ export class FlashcardLabelService {
     if (deckId === null) {
       throw new CardNotFoundError(cardId);
     }
-    await this.deckService.assertReadable(deckId, userId);
+    try {
+      await this.deckService.assertReadable(deckId, userId);
+    } catch (error) {
+      // A card in somebody else's private deck answers as one that is not
+      // there, as on the card routes (MDRS-43 AC-4).
+      if (
+        error instanceof DeckForbiddenError ||
+        error instanceof DeckNotFoundError
+      ) {
+        throw new CardNotFoundError(cardId);
+      }
+      throw error;
+    }
   }
 }

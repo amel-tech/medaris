@@ -2079,6 +2079,20 @@ export class CourseRepository implements ICourseRepository {
     return (await this.findCourseRow(id)) ? "already-hidden" : "not-found";
   }
 
+  /** Whether the course's medrese says its recordings are never public (nazir/04). */
+  async medresePolicyKeepsRecordings(courseId: string): Promise<boolean> {
+    const [row] = await this.databaseService.db
+      .select({ on: madrasahSettings.policyNoPublicRecordings })
+      .from(courses)
+      .innerJoin(
+        madrasahSettings,
+        eq(madrasahSettings.madrasahId, courses.madrasahId)
+      )
+      .where(eq(courses.id, courseId))
+      .limit(1);
+    return row?.on ?? false;
+  }
+
   /**
    * Brings a hidden course back for a restorer acting at `restorer`, deciding
    * the kademe and the hidden parent under the row lock (`restoreCourseIn`),

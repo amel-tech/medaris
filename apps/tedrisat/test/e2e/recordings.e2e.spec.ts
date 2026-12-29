@@ -18,6 +18,10 @@ import {
   lessons,
 } from "../../src/database/schema/course.schema";
 import { kosks } from "../../src/database/schema/kosk.schema";
+import {
+  madrasahSettings,
+  madrasahs,
+} from "../../src/database/schema/madrasah.schema";
 import { ASSIGNED_ROLES } from "../../src/database/schema/role-assignment.schema";
 import { createTestApp } from "../helpers/test-app.helper";
 import {
@@ -247,6 +251,38 @@ describe("lesson recordings (MDRS-162, e2e)", () => {
       expect(res.body.map((r: { visibility: string }) => r.visibility)).toEqual(
         ["PUBLIC"]
       );
+    });
+
+    it("lists no PUBLIC recording to a visitor while the course's medrese keeps its recordings private", async () => {
+      const [medrese] = await db()
+        .insert(madrasahs)
+        .values({
+          handle: "suleymaniye",
+          name: "Süleymaniye Medresesi",
+          createdBy: MANAGER_ID,
+        })
+        .returning();
+      try {
+        await db()
+          .update(courses)
+          .set({ madrasahId: medrese.id })
+          .where(eq(courses.id, courseId));
+        const listed = () =>
+          http().get(`/courses/${courseId}/recordings`).expect(200);
+        expect((await listed()).body).toHaveLength(1);
+        await db().insert(madrasahSettings).values({
+          madrasahId: medrese.id,
+          policyNoPublicRecordings: true,
+          updatedBy: MANAGER_ID,
+        });
+        expect((await listed()).body).toEqual([]);
+      } finally {
+        await db()
+          .update(courses)
+          .set({ madrasahId: null })
+          .where(eq(courses.id, courseId));
+        await db().delete(madrasahs).where(eq(madrasahs.id, medrese.id));
+      }
     });
 
     it("leaves out a recording whose lesson is archived", async () => {

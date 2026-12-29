@@ -139,6 +139,8 @@ export class FlashcardDeckService {
     } = {}
   ): Promise<IFlashcardDeck> {
     const deck = await this.findById(deckId, include);
+    // A hidden deck keeps `isPublic`, for its restoring (`deckOpenToAll`).
+    const openToAll = deck !== null && deck.isPublic && !deck.archivedAt;
     // A private deck of somebody else's may still be this caller's to read
     // when it belongs to a course they are in (`deckSharedWith`); that is
     // asked only when the cheaper answers did not settle it.
@@ -146,7 +148,7 @@ export class FlashcardDeckService {
       deck !== null &&
       userId !== null &&
       deck.authorId !== userId &&
-      !deck.isPublic &&
+      !openToAll &&
       (await this.deckRepo.findVisibility(deckId, userId))?.sharedWithViewer ===
         true;
     // The staff of a course read its private and draft decks (ders destesi).
@@ -154,13 +156,17 @@ export class FlashcardDeckService {
       deck !== null &&
       userId !== null &&
       deck.authorId !== userId &&
-      !deck.isPublic &&
+      !openToAll &&
       !shared &&
       options.courseStaff !== undefined &&
       (await options.courseStaff());
     this.assertVisibleTo(
       deckId,
-      deck && { ...deck, sharedWithViewer: shared || staff },
+      deck && {
+        ...deck,
+        isPublic: openToAll,
+        sharedWithViewer: shared || staff,
+      },
       userId,
       options.adminRead === true
     );

@@ -532,7 +532,7 @@ describe("Madrasahs (e2e)", () => {
       expect(JSON.stringify(res.body)).not.toContain("meet.example");
       expect(res.body.kosks).toEqual([{ id: koskId, name: "Hadis Köşkü" }]);
       expect(res.body.headMuderris).toEqual({
-        id: NAZIR_ID,
+        id: null,
         name: "Mehmet Emin Işıkoğlu",
         courseCount: 1,
       });
