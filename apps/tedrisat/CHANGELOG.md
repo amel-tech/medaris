@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.2.25](https://github.com/amel-tech/medaris/compare/tedrisat-v0.2.24...tedrisat-v0.2.25) (2026-12-29)
+
+
+### Bug Fixes
+
+* **tedrisat:** ask the same access rules on every path ([#509](https://github.com/amel-tech/medaris/issues/509)) ([2700062](https://github.com/amel-tech/medaris/commit/27000627d88db70c12742469c3fe15f47f5f7d6a))
+
 ## [0.2.24](https://github.com/amel-tech/medaris/compare/tedrisat-v0.2.23...tedrisat-v0.2.24) (2026-11-27)
 
 
