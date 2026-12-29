@@ -17,6 +17,14 @@ const ACTIVE_ENROLLMENT = sql`('ENROLLED', 'COMPLETED')`;
 const deckColumn = (name: string) => sql.raw(`"decks"."${name}"`);
 
 /**
+ * SQL for "anyone may read this deck": public, and not hidden (MDRS-173).
+ * Hiding leaves `is_public` as it was, so that restoring brings it back.
+ */
+export const deckOpenToAll = () => sql<boolean>`(
+  ${deckColumn("is_public")} AND ${deckColumn("archived_at")} IS NULL
+)`;
+
+/**
  * SQL for "this deck is shared with `userId` through a course" (MDRS-164): the
  * deck belongs to a course, a köşk or a medrese, and the caller is enrolled in
  * that course, in a course of that köşk or in a course of that medrese. Such a

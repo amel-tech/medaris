@@ -46,7 +46,12 @@ export class MadrasahKoskRefResponse {
 }
 
 export class MadrasahHeadMuderrisResponse {
-  @ApiProperty() id!: string;
+  @ApiProperty({
+    type: String,
+    nullable: true,
+    description: "The account's id; null for a caller with no token.",
+  })
+  id!: string | null;
   @ApiPropertyOptional({
     type: String,
     nullable: true,

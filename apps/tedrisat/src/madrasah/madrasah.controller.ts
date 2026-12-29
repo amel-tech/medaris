@@ -55,7 +55,10 @@ import {
   PassivateScopeDto,
   PassivationImpactResponse,
 } from "../passivation/dto/passivation.dto";
-import { maskMadrasahForAnonymous } from "./anonymous-mask";
+import {
+  maskMadrasahForAnonymous,
+  maskOverviewForAnonymous,
+} from "./anonymous-mask";
 import { CreateMadrasahDto } from "./dto/create-madrasah.dto";
 import { MadrasahBadgeCountsResponse } from "./dto/madrasah-badge-counts-response.dto";
 import {
@@ -359,11 +362,12 @@ export class MadrasahController {
     @Req() request: PublicRequest,
     @Param("id", ParseUUIDPipe) id: string
   ): Promise<MadrasahOverviewResponse> {
-    return this.madrasahService.findOverview(
+    const overview = await this.madrasahService.findOverview(
       id,
       request.user?.sub ?? null,
       this.mayOpenHidden(request.user, id)
     );
+    return request.user ? overview : maskOverviewForAnonymous(overview);
   }
 
   @ApiOperation({

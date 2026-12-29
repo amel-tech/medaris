@@ -1,6 +1,8 @@
 import { INestApplication } from "@nestjs/common";
+import { eq } from "drizzle-orm";
 import request from "supertest";
 import { DatabaseService } from "../../src/database/database.service";
+import { decks } from "../../src/database/schema/flashcard-deck.schema";
 import {
   createTestApp,
   OTHER_USER_ID,
@@ -95,6 +97,44 @@ describe("Flashcard decks — anonymous access (e2e)", () => {
     expect(JSON.stringify(privateDeck.body)).not.toContain(
       "Owner's Private Deck"
     );
+  });
+
+  it("a hidden public deck is read and listed by nobody but its author", async () => {
+    const { db } = app.get<DatabaseService>(DatabaseService);
+    await db
+      .update(decks)
+      .set({ archivedAt: new Date() })
+      .where(eq(decks.id, publicDeckId));
+    const path = `/flashcard/decks/${publicDeckId}`;
+    const http = () => request(app.getHttpServer());
+
+    for (const url of [path, `${path}/cards`]) {
+      const anonymous = await http().get(url);
+      expect(anonymous.status).toBe(404);
+      const signedIn = await http().get(url).set("Authorization", stranger());
+      expect(signedIn.status).toBe(404);
+    }
+    expect((await http().get("/flashcard/decks")).body).toEqual([]);
+    const own = await http().get(path).set("Authorization", owner());
+    expect(own.status).toBe(200);
+  });
+
+  it("a new card takes its id from the database, never from the body", async () => {
+    const chosen = "11111111-1111-4111-8111-111111111111";
+    const response = await request(app.getHttpServer())
+      .post(`/flashcard/decks/${publicDeckId}/cards`)
+      .set("Authorization", owner())
+      .send([
+        {
+          id: chosen,
+          type: "VOCABULARY",
+          contentFront: "kitap",
+          contentBack: "book",
+        },
+      ]);
+    expect(response.status).toBe(201);
+    expect(response.body).toHaveLength(1);
+    expect(response.body[0].id).not.toBe(chosen);
   });
 
   it("AC-3: lists public decks only", async () => {

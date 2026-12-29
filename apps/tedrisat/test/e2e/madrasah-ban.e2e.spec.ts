@@ -508,6 +508,19 @@ describe("Medrese bans (e2e)", () => {
       expect(await audits("ban.create")).toHaveLength(1);
     });
 
+    it("does not widen the ban of someone who has since become the course's müderris", async () => {
+      const course = await seedBan();
+      await assignRole(db(), {
+        userId: course.userId,
+        role: ASSIGNED_ROLES.MUDERRIS,
+        scopeId: binaId,
+        grantedBy: HEAD_ID,
+      });
+      const res = await escalate(HEAD_ID, course.id).expect(400);
+      expect(res.body.code).toBe("BAN_TARGET_INVALID");
+      expect(await db().select().from(bans)).toHaveLength(1);
+    });
+
     it("answers a second widening with the ban the first made", async () => {
       const course = await seedBan();
       const first = await escalate(HEAD_ID, course.id).expect(201);
