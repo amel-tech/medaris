@@ -105,8 +105,13 @@ export class FlashcardService {
     authorId: string,
     cards: CreateFlashcardDto[]
   ): Promise<IFlashcard[]> {
+    // Named one by one: the route's `ParseArrayPipe` does not strip what the
+    // DTO does not declare, so a spread would let a body choose the row's `id`.
     const newCards: ICreateFlashcard[] = cards.map((card) => ({
-      ...card,
+      type: card.type,
+      contentFront: card.contentFront,
+      contentBack: card.contentBack,
+      contentMeta: card.contentMeta,
       deckId,
       authorId,
     }));

@@ -259,23 +259,32 @@ export class InactiveScopeRepository {
     return items.length > 0;
   }
 
-  /** Whether the scope has no manager now (and exists, is not hidden). */
+  /**
+   * Whether the scope had a manager and has none now (and exists, is not
+   * hidden): the rule of `lastPosts`. One that never had a manager is new, not
+   * passive, and gets its first through the scope's own route.
+   */
   async isInactive(type: InactiveScopeType, id: string): Promise<boolean> {
     const scopes = await this.scopeInfo(type, [id]);
     if (!scopes.has(id)) return false;
     const { role } = MANAGER_OF[type];
-    const held = await this.db
-      .select({ id: roleAssignments.id })
-      .from(roleAssignments)
-      .where(
-        and(
-          eq(roleAssignments.role, role),
-          eq(roleAssignments.scopeId, id),
-          isHeld()
-        )
-      )
-      .limit(1);
-    return held.length === 0;
+    const posts = and(
+      eq(roleAssignments.role, role),
+      eq(roleAssignments.scopeId, id)
+    );
+    const [ever, held] = await Promise.all([
+      this.db
+        .select({ id: roleAssignments.id })
+        .from(roleAssignments)
+        .where(posts)
+        .limit(1),
+      this.db
+        .select({ id: roleAssignments.id })
+        .from(roleAssignments)
+        .where(and(posts, isHeld()))
+        .limit(1),
+    ]);
+    return ever.length > 0 && held.length === 0;
   }
 
   /**

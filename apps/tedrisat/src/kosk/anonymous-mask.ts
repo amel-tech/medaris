@@ -16,3 +16,16 @@ export const maskKoskForAnonymous = <T extends IKoskWithStats>(
   ownerId: null;
   managerIds: string[];
 } => ({ ...kosk, ownerId: null, managerIds: [] });
+
+/**
+ * The same ids for a signed-in caller: kept for the people who run the köşk
+ * and the one who opened it, masked for everyone else.
+ */
+export const maskKoskForReader = <T extends IKoskWithStats>(
+  kosk: T,
+  userId: string | null
+) =>
+  userId !== null &&
+  (kosk.ownerId === userId || kosk.managerIds.includes(userId))
+    ? kosk
+    : maskKoskForAnonymous(kosk);

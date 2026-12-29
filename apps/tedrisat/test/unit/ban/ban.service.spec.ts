@@ -501,6 +501,16 @@ describe("BanService (MDRS-177)", () => {
       );
     });
 
+    it("does not widen the ban of someone who has come to run the course", async () => {
+      const { service, repo } = build([ASSIGNED_ROLES.KOSK_NAZIM], {
+        rolesHeld: vi.fn().mockResolvedValue([ASSIGNED_ROLES.MUDERRIS]),
+      });
+      await expect(service.extend({ sub: "n1" }, BAN_ID, dto)).rejects.toThrow(
+        BanTargetInvalidError
+      );
+      expect(repo.create).not.toHaveBeenCalled();
+    });
+
     it("answers an unknown ban 404", async () => {
       const { service } = build([], {
         findById: vi.fn().mockResolvedValue(null),

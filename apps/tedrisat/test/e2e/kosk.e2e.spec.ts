@@ -1,7 +1,8 @@
 import { INestApplication } from "@nestjs/common";
+import { eq } from "drizzle-orm";
 import request from "supertest";
 import { DatabaseService } from "../../src/database/database.service";
-import { kosks } from "../../src/database/schema/kosk.schema";
+import { koskFollowers, kosks } from "../../src/database/schema/kosk.schema";
 import {
   ASSIGNED_ROLES,
   roleAssignments,
@@ -481,6 +482,38 @@ describe("KoskController (e2e)", () => {
           expect(res.body).toHaveProperty("isFollowing", false);
           expect(res.body).toHaveProperty("followerCount", 0);
         });
+    });
+
+    it("answers a hidden köşk with 404 to a stranger, and stores nothing", async () => {
+      const db = app.get<DatabaseService>(DatabaseService).db;
+      const [hidden] = await db
+        .insert(kosks)
+        .values({
+          ownerId: OTHER_USER_ID,
+          name: "Gizli Köşk",
+          archivedAt: new Date(),
+        })
+        .returning();
+      await request(app.getHttpServer())
+        .post(`/kosks/${hidden.id}/follow`)
+        .expect(404);
+      const rows = await db
+        .select()
+        .from(koskFollowers)
+        .where(eq(koskFollowers.koskId, hidden.id));
+      expect(rows).toEqual([]);
+    });
+
+    it("names the people who run a köşk to them alone", async () => {
+      const db = app.get<DatabaseService>(DatabaseService).db;
+      const [other] = await db
+        .insert(kosks)
+        .values({ ownerId: OTHER_USER_ID, name: "Başka Köşk" })
+        .returning();
+      const read = await request(app.getHttpServer())
+        .get(`/kosks/${other.id}`)
+        .expect(200);
+      expect(read.body).toMatchObject({ ownerId: null, managerIds: [] });
     });
 
     it("returns 404 when following a missing köşk", () => {
