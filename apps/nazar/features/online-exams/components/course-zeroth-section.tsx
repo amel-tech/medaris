@@ -114,6 +114,7 @@ export function CourseZerothSection({
 
   return (
     <section
+      id="course-zeroth"
       aria-labelledby="course-zeroth-heading"
       className="flex max-inline-measure flex-col gap-3"
       data-testid="course-zeroth"

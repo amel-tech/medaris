@@ -352,13 +352,13 @@ export class OnlineExamService {
   }
 
   /**
-   * "Seti sil" (MDRS-248): a çalışma seti goes with its questions, draft or
-   * published, as long as no talebe has started it and no pool attempt drew
-   * from it (else EXAM_LOCKED). An exam is EXAM_KIND_MISMATCH.
+   * "Sil": a draft exam or a çalışma seti goes with its questions. A set is
+   * refused (EXAM_LOCKED) once a talebe has started it or a pool attempt drew
+   * from it; an exam once it is published, or if a talebe has a sitting of it.
    */
   async deleteExam(examId: string, user: AuthenticatedUser): Promise<void> {
     const courseId = await this.courseOf(examId, user);
-    await this.repo.deletePractice(courseId, examId, user.sub);
+    await this.repo.deleteOnlineExam(courseId, examId, user.sub);
   }
 
   /** What keeps the draft from being published; empty when it can be. */

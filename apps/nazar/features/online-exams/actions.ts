@@ -175,10 +175,11 @@ export async function unpublishOnlineExam(
 }
 
 /**
- * "Seti sil" (MDRS-248): a çalışma seti with its questions. EXAM_LOCKED once
- * a talebe started it or a pool attempt drew from it.
+ * "Seti sil" of a çalışma seti (MDRS-248) and "Sınavı sil" of a draft exam
+ * (MDRS-248): one exam with its questions. EXAM_LOCKED once it is published or
+ * a talebe has a sitting of it, or a pool attempt drew from a set.
  */
-export async function deletePracticeSet(
+export async function deleteOnlineExam(
   examId: string
 ): Promise<ActionOutcome<{ id: string }>> {
   return outcomeOf(

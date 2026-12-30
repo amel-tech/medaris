@@ -423,8 +423,8 @@ export class OnlineExamsApi extends runtime.BaseAPI {
     }
 
     /**
-     * A çalışma seti (PRACTICE, MDRS-248), draft or published, goes with its questions, their options and topics, and its picked topics, in one transaction. Once a talebe has started it or a pool attempt drew one of its questions (the summary\'s and the draft\'s `locked`), it is 409 EXAM_LOCKED: those attempts are the talebe\'s record. An exam (EXAM) is 409 EXAM_KIND_MISMATCH: it has a celse and talebe sittings, and deleting one is a decision of its own. Written to `audit_log` as `online_exam.delete`.
-     * Seti sil: delete a çalışma seti with its questions
+     * A draft exam (EXAM) or a çalışma seti (PRACTICE, MDRS-248), draft or published, goes with its questions, their options and topics, its zeroth answers and its picked topics, in one transaction. A çalışma seti is 409 EXAM_LOCKED once a talebe has started it or a pool attempt drew one of its questions (the summary\'s and the draft\'s `locked`): those attempts are the talebe\'s record. An exam is 409 EXAM_LOCKED once it is published (planned or closed), or when a talebe has a sitting of it. Written to `audit_log` as `online_exam.delete`.
+     * Sil: delete an online exam or a çalışma seti with its questions
      */
     async deleteOnlineExamRaw(requestParameters: DeleteOnlineExamRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<runtime.ApiResponse<void>> {
         if (requestParameters['examId'] == null) {
@@ -458,8 +458,8 @@ export class OnlineExamsApi extends runtime.BaseAPI {
     }
 
     /**
-     * A çalışma seti (PRACTICE, MDRS-248), draft or published, goes with its questions, their options and topics, and its picked topics, in one transaction. Once a talebe has started it or a pool attempt drew one of its questions (the summary\'s and the draft\'s `locked`), it is 409 EXAM_LOCKED: those attempts are the talebe\'s record. An exam (EXAM) is 409 EXAM_KIND_MISMATCH: it has a celse and talebe sittings, and deleting one is a decision of its own. Written to `audit_log` as `online_exam.delete`.
-     * Seti sil: delete a çalışma seti with its questions
+     * A draft exam (EXAM) or a çalışma seti (PRACTICE, MDRS-248), draft or published, goes with its questions, their options and topics, its zeroth answers and its picked topics, in one transaction. A çalışma seti is 409 EXAM_LOCKED once a talebe has started it or a pool attempt drew one of its questions (the summary\'s and the draft\'s `locked`): those attempts are the talebe\'s record. An exam is 409 EXAM_LOCKED once it is published (planned or closed), or when a talebe has a sitting of it. Written to `audit_log` as `online_exam.delete`.
+     * Sil: delete an online exam or a çalışma seti with its questions
      */
     async deleteOnlineExam(requestParameters: DeleteOnlineExamRequest, initOverrides?: RequestInit | runtime.InitOverrideFunction): Promise<void> {
         await this.deleteOnlineExamRaw(requestParameters, initOverrides);

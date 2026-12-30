@@ -27,6 +27,7 @@ import {
   type ClipboardEvent,
   type FormEvent,
   type KeyboardEvent,
+  type MouseEvent,
   type ReactNode,
   useEffect,
   useId,
@@ -110,6 +111,21 @@ type QuestionBody = {
   points: number | null;
   /** Whether its talebe may write a note on it (MDRS-248). */
   talebeNotes: boolean;
+};
+
+/**
+ * What the open form holds, as a save would send it: the list, the lacks and
+ * "Yayınla" read it before it is saved (MDRS-248). Nothing is sent with it.
+ */
+type LiveEdit = {
+  key: string;
+  text: string;
+  options: Array<{ text: string; correct: boolean }>;
+  topicIds: string[];
+  answerMode: AnswerModeValue;
+  scoring: ScoringValue | null;
+  /** Own points in hundredths; left out while the typed value is not a number. */
+  points?: number | null;
 };
 
 /** The settings the page holds; a çalışma seti's leave the length out (MDRS-248). */
@@ -213,6 +229,10 @@ export function ExamEditor({
     draft.questions.map((q) => ({ ...q, key: q.id }))
   );
   const [editing, setEditing] = useState<string | null>(null);
+  // What the open form holds now, before it is saved (MDRS-248).
+  const [live, setLive] = useState<LiveEdit | null>(null);
+  // Bumped to open the settings from a publishing problem's line.
+  const [reveal, setReveal] = useState(0);
   // The question last picked in the list on the end side (MDRS-248).
   const { picked, pick, placeId } = usePickedQuestion();
   const practice = kind === "PRACTICE";
@@ -633,10 +653,11 @@ export function ExamEditor({
 
   /**
    * Another form opens only once the open one's change is kept or let go: a
-   * saved question's form with a change asks first; otherwise it goes on.
+   * form with a change, saved or a new question typed into, asks first; an
+   * untouched one goes on (a new question's blank form is taken off by `next`).
    */
   const leaveOpen = (next: () => void) => {
-    if (editing !== null && editing !== blank?.key && changed) {
+    if (editing !== null && changed) {
       setDropThen(() => next);
       return;
     }
@@ -781,21 +802,42 @@ export function ExamEditor({
     });
   };
 
+  /** The question as the open form holds it, before it is saved (MDRS-248). */
+  const withLive = (q: Question): Question => {
+    if (live === null || live.key !== q.key || editing !== q.key) return q;
+    const lacks = lacksOf(live, kind);
+    return {
+      ...q,
+      text: live.text,
+      options: live.options.map((o, i) => ({
+        id: `${q.key}-live-${i}`,
+        ...o,
+      })),
+      topicIds: live.topicIds,
+      answerMode: live.answerMode,
+      scoring: live.scoring,
+      ...(live.points === undefined ? {} : { wantedPoints: live.points }),
+      lacks,
+      complete: lacks.length === 0,
+    };
+  };
+  const shown = questions.map(withLive);
   // Every question's points, drawn from the own points with the API's rule:
   // each answer (a save, a points write, a removal) moves the shares at once.
   // A question that is only a form on the page is not on the server yet.
   const shares = sharesOf(
-    questions
+    shown
       .filter((q) => q.id !== "" || q.pending)
       .map((q) => ({ key: q.key, own: ownOf(q) }))
   );
-  const numbered = questions.map((q, i) => ({
+  const numbered = shown.map((q, i) => ({
     ...q,
     number: i + 1,
     // A set's questions all weigh the same: it shows no points.
     share: practice ? undefined : shares.get(q.key),
   }));
   const view = { ...draft, courseTopics: topics };
+  const zerothHref = `/ders/${courseId}/sinavlar#course-zeroth`;
   // What the page counts and checks: the questions, without a new one's
   // form that nothing was typed into.
   const listed = numbered.filter((q) => q.key !== blank?.key || typing);
@@ -808,6 +850,8 @@ export function ExamEditor({
   /** "Düzenle", or a question's exclamation mark: its form opens in its place. */
   const editQuestion = (key: string) => {
     if (notesBusy.has(key)) return;
+    // Its form is open already: the caret goes to it.
+    if (key === editing) return pick(key);
     leaveOpen(() => {
       leaveBlank();
       setEditing(key);
@@ -845,6 +889,49 @@ export function ExamEditor({
             (p) => p.kind === "POINTS" || p.kind === "NO_ZEROTH"
           ),
         ];
+  /**
+   * A line of "Yayınla" puts its problem right where it is (MDRS-248): the
+   * settings open at the length, a question's form opens (or a new one is
+   * begun), the points go to the questions. The zeroth question's link leaves
+   * the page: a form with a change asks first, as the other ways out do.
+   */
+  const fixProblem = (
+    problem: PublishProblemResponse,
+    event: MouseEvent<HTMLElement>
+  ) => {
+    if (problem.kind === "NO_DURATION") {
+      setReveal((n) => n + 1);
+      return;
+    }
+    if (problem.kind === "NO_QUESTION") {
+      addQuestion();
+      return;
+    }
+    if (problem.kind === "QUESTION") {
+      const key = numbered.find((q) => q.number === problem.number)?.key;
+      if (key) editQuestion(key);
+      return;
+    }
+    if (problem.kind === "POINTS") {
+      const heading = document.getElementById("questions-title");
+      heading?.scrollIntoView?.({ block: "start", behavior: "smooth" });
+      heading?.focus({ preventScroll: true });
+      return;
+    }
+    if (problem.kind === "NO_ZEROTH") {
+      // A modifier or another button keeps the browser's own way (a new tab).
+      if (
+        event.metaKey ||
+        event.ctrlKey ||
+        event.shiftKey ||
+        event.altKey ||
+        event.button !== 0
+      )
+        return;
+      event.preventDefault();
+      leaveOpen(() => router.push(zerothHref));
+    }
+  };
   const [sending, setSending] = useState(false);
   /** Publishing runs after every write queued before it, naming the version they leave. */
   const publishNow = (times: {
@@ -879,7 +966,7 @@ export function ExamEditor({
         aria-labelledby="questions-title"
       >
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 id="questions-title" className="mds-h2">
+          <h2 id="questions-title" className="mds-h2" tabIndex={-1}>
             {t("OnlineExams.questionsTitle", { count: listed.length })}
           </h2>
           <span className="mds-body-sm text-neutral-muted" aria-live="polite">
@@ -931,11 +1018,20 @@ export function ExamEditor({
                     topicOf={topicOf}
                     onTyping={setTyping}
                     onChanged={setChanged}
-                    onCancel={() =>
-                      q.id === "" && !q.pending && q.text === ""
-                        ? removeQuestion(q.key)
-                        : setEditing(null)
-                    }
+                    onLive={setLive}
+                    onCancel={() => {
+                      // Judged on the saved question, not on what is typed: a
+                      // new question cancelled is taken off, whatever it holds.
+                      const saved = questions.find((s) => s.key === q.key);
+                      if (
+                        saved &&
+                        saved.id === "" &&
+                        !saved.pending &&
+                        saved.text === ""
+                      )
+                        removeQuestion(q.key);
+                      else setEditing(null);
+                    }}
                     onSave={(body) => {
                       // A new question saved opens the next one's form; an
                       // edit to a saved one closes (MDRS-248).
@@ -1009,6 +1105,7 @@ export function ExamEditor({
       </section>
       <SettingsSection
         practice={practice}
+        reveal={reveal}
         settings={settings}
         state={settingsState}
         onSave={saveSettings}
@@ -1025,6 +1122,8 @@ export function ExamEditor({
         <PublishSection
           kind={kind}
           problems={problems}
+          zerothHref={zerothHref}
+          onFix={fixProblem}
           questionCount={listed.length}
           incompleteCount={listed.filter((q) => q.lacks.length > 0).length}
           durationMinutes={settings.durationMinutes ?? null}
@@ -1044,6 +1143,7 @@ export function ExamEditor({
  */
 function SettingsSection({
   practice,
+  reveal,
   settings,
   state,
   onSave,
@@ -1051,6 +1151,8 @@ function SettingsSection({
 }: {
   /** A çalışma seti: no length (MDRS-248). */
   practice: boolean;
+  /** Bumped from a publishing problem: the fold opens and the length takes the caret. */
+  reveal: number;
   settings: ExamSettings;
   state: "saved" | "pending" | "failed";
   onSave: (settings: ExamSettings) => void;
@@ -1065,6 +1167,20 @@ function SettingsSection({
   );
   const [instructions, setInstructions] = useState(settings.instructions ?? "");
   const [problem, setProblem] = useState<"title" | "minutes" | null>(null);
+  useEffect(() => {
+    if (!reveal || practice) return;
+    // After the fold has opened: its panel is hidden until then.
+    const timer = window.setTimeout(
+      () =>
+        document
+          .querySelector<HTMLInputElement>(
+            "#settings-title-panel input[inputmode=numeric]"
+          )
+          ?.focus(),
+      0
+    );
+    return () => window.clearTimeout(timer);
+  }, [reveal, practice]);
   const blankMinutes = minutes.trim() === "";
   const typed: ExamSettings | null = (() => {
     const durationMinutes = blankMinutes ? null : minutesFromText(minutes);
@@ -1117,6 +1233,7 @@ function SettingsSection({
       title={t("OnlineExams.settingsTitle")}
       summary={summary}
       startOpen={startOpen}
+      reveal={reveal}
       aside={
         <>
           {state === "pending" ? (
@@ -1213,6 +1330,7 @@ function FoldingSection({
   title,
   summary,
   startOpen,
+  reveal,
   aside,
   children,
 }: {
@@ -1220,10 +1338,15 @@ function FoldingSection({
   title: string;
   summary: string;
   startOpen: boolean;
+  /** Bumped from outside to open the part (a publishing problem's line). */
+  reveal?: number;
   aside?: ReactNode;
   children: ReactNode;
 }) {
   const [open, setOpen] = useState(startOpen);
+  useEffect(() => {
+    if (reveal) setOpen(true);
+  }, [reveal]);
   const panel = `${id}-panel`;
   return (
     <section className="flex flex-col gap-3" aria-labelledby={id}>
@@ -1560,6 +1683,7 @@ function QuestionForm({
   topicOf,
   onTyping,
   onChanged,
+  onLive,
   onCancel,
   onSave,
 }: {
@@ -1574,6 +1698,8 @@ function QuestionForm({
   onTyping: (typing: boolean) => void;
   /** Whether the form differs from the question it opened with: leaving it would lose that. */
   onChanged: (changed: boolean) => void;
+  /** What the form holds now, as a save would send it; null once it is closed. */
+  onLive: (live: LiveEdit | null) => void;
   onCancel: () => void;
   onSave: (body: QuestionBody) => void;
 }) {
@@ -1696,6 +1822,32 @@ function QuestionForm({
   // sends no empty one (and opens no form after it).
   const empty = text.trim() === "" && kept.length === 0;
   const blocked = pointsInvalid || !fits || blankCorrect >= 0 || empty;
+  // The list and "Yayınla" read what is typed now, as a save would send it
+  // (MDRS-248). JSON, so the effect runs on a change only.
+  const liveNow = JSON.stringify({
+    text: text.trim(),
+    options: kept,
+    topicIds: picked,
+    answerMode,
+    scoring: answerScoring,
+    // Not a number yet: the list keeps the points it had.
+    ...(pointsInvalid ? {} : { points: own }),
+  });
+  useEffect(() => {
+    onLive({
+      key: question.key,
+      ...(JSON.parse(liveNow) as Omit<LiveEdit, "key">),
+    });
+  }, [liveNow, question.key, onLive]);
+  useEffect(() => () => onLive(null), [onLive]);
+  // What is still missing, as the form stands: it shrinks as it is filled in.
+  // A new question nothing was typed into says nothing yet.
+  const lacking = lackingWords(
+    t,
+    lacksOf({ text: text.trim(), options: kept, topicIds: picked }, kind),
+    practice
+  );
+  const untouched = question.id === "" && !changed;
 
   const save = () => {
     if (blocked) return;
@@ -1750,6 +1902,11 @@ function QuestionForm({
       aria-label={t("OnlineExams.questionNumber", { number: question.number })}
       aria-keyshortcuts="Meta+Enter Control+Enter"
     >
+      {lacking.length > 0 && !untouched ? (
+        <p className="mds-body-sm text-error-default" aria-live="polite">
+          {t("OnlineExams.lacksLabel", { lacks: lacking.join(", ") })}
+        </p>
+      ) : null}
       <Field label={t("OnlineExams.questionTextLabel")}>
         <Textarea
           value={text}
@@ -1888,6 +2045,12 @@ function QuestionForm({
             {practice
               ? t("OnlineExams.topicsOptional")
               : t("OnlineExams.topicsTitle")}
+            {/* The same mark as the zeroth question's "Soru *" (Field). */}
+            {practice ? null : (
+              <span className="mds-required" aria-hidden="true">
+                *
+              </span>
+            )}
           </label>
           <MultiCombobox
             id={`${uid}-topics`}
@@ -1904,6 +2067,9 @@ function QuestionForm({
               }),
             }))}
           />
+          {practice ? null : (
+            <p className="mds-help">{t("OnlineExams.requiredTopicsHelp")}</p>
+          )}
         </div>
       ) : (
         <p className="mds-body-sm text-neutral-muted">

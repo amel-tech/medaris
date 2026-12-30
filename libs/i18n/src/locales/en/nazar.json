@@ -2588,7 +2588,17 @@
     "unsavedKeep": "Back to the question",
     "multiHint": "More than one may be right.",
     "questionPane": "Question text",
-    "questionRows": "Question list"
+    "questionRows": "Question list",
+    "deleteSet": "Delete exam",
+    "deleteTitle": "Delete the exam “{title}”?",
+    "deleteBody": "Its questions are deleted too. This cannot be undone.",
+    "deleteHelp": "The exam is deleted for good, with all its questions. Once a talebe has started it, it cannot be deleted.",
+    "deleteLocked": "The exam is published or a talebe has taken it; it cannot be deleted.",
+    "deleteLockedReason": "A talebe has taken this exam; it can no longer be deleted.",
+    "deleteGone": "This exam no longer exists; the list was read again.",
+    "deleteFailed": "The exam could not be deleted",
+    "deleted": "“{title}” was deleted",
+    "requiredTopicsHelp": "Pick at least one topic for each question before publishing; you can still save it without one."
   },
   "Practice": {
     "title": "Practice Questions",

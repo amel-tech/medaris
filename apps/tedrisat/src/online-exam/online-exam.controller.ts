@@ -187,9 +187,9 @@ export class OnlineExamController {
   }
 
   @ApiOperation({
-    summary: "Seti sil: delete a çalışma seti with its questions",
+    summary: "Sil: delete an online exam or a çalışma seti with its questions",
     description:
-      "A çalışma seti (PRACTICE, MDRS-248), draft or published, goes with its questions, their options and topics, and its picked topics, in one transaction. Once a talebe has started it or a pool attempt drew one of its questions (the summary's and the draft's `locked`), it is 409 EXAM_LOCKED: those attempts are the talebe's record. An exam (EXAM) is 409 EXAM_KIND_MISMATCH: it has a celse and talebe sittings, and deleting one is a decision of its own. Written to `audit_log` as `online_exam.delete`.",
+      "A draft exam (EXAM) or a çalışma seti (PRACTICE, MDRS-248), draft or published, goes with its questions, their options and topics, its zeroth answers and its picked topics, in one transaction. A çalışma seti is 409 EXAM_LOCKED once a talebe has started it or a pool attempt drew one of its questions (the summary's and the draft's `locked`): those attempts are the talebe's record. An exam is 409 EXAM_LOCKED once it is published (planned or closed), or when a talebe has a sitting of it. Written to `audit_log` as `online_exam.delete`.",
     operationId: "deleteOnlineExam",
   })
   @ApiNoContentResponse({ description: "Deleted." })
@@ -197,7 +197,7 @@ export class OnlineExamController {
   @ApiNotFoundResponse({ description: "EXAM_NOT_FOUND" })
   @ApiConflictResponse({
     description:
-      "EXAM_LOCKED (a talebe started it, or a pool attempt drew from it), EXAM_KIND_MISMATCH (an exam)",
+      "EXAM_LOCKED (a çalışma seti a talebe started or a pool attempt drew from; an exam that is published, or has a talebe's sitting)",
   })
   @Authz(PERMISSIONS.EXAM_PREPARE, byOnlineExamCourse)
   @HttpCode(HttpStatus.NO_CONTENT)

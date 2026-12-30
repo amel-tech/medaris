@@ -1,10 +1,11 @@
 import { INestApplication } from "@nestjs/common";
-import { eq } from "drizzle-orm";
+import { and, eq } from "drizzle-orm";
 import request from "supertest";
 import { purgeCourses } from "../../src/course/course-purge";
 import { DatabaseService } from "../../src/database/database.service";
 import { auditLog } from "../../src/database/schema/audit.schema";
 import { lessons } from "../../src/database/schema/course.schema";
+import { examAttempts } from "../../src/database/schema/exam-attempt.schema";
 import { notifications } from "../../src/database/schema/notification.schema";
 import {
   examOptions,
@@ -735,23 +736,86 @@ describe("çalışma setleri (e2e)", () => {
       ).toHaveLength(1);
     });
 
-    it("refuses an exam, and anyone without exam.prepare on the course", async () => {
-      const exam = (
+    const draftExam = async (title = "Ara sınav"): Promise<string> => {
+      const id = (
         await http()
           .post(`/courses/${ids.courseId}/online-exams`)
           .set("Authorization", muderris)
-          .send({ title: "Ara sınav" })
+          .send({ title })
           .expect(201)
       ).body.id as string;
-      expect((await remove(exam).expect(409)).body.code).toBe(
-        "EXAM_KIND_MISMATCH"
-      );
-      const set = await draftSet();
-      await remove(set.id, bearerOf(CAST.OTHER_COURSE)).expect(403);
-      await remove(set.id, talebe).expect(403);
+      await http()
+        .post(`/online-exams/${id}/questions`)
+        .set("Authorization", muderris)
+        .send({ version: 1 })
+        .expect(201);
+      return id;
+    };
+    const examRows = async (examId: string) => ({
+      exam: await db()
+        .select()
+        .from(onlineExams)
+        .where(eq(onlineExams.id, examId)),
+      questions: await db()
+        .select()
+        .from(examQuestions)
+        .where(eq(examQuestions.examId, examId)),
+    });
+
+    it("deletes a draft exam with its questions, and writes it down", async () => {
+      const exam = await draftExam();
+      await remove(exam).expect(204);
+      expect(await examRows(exam)).toEqual({ exam: [], questions: [] });
       expect(
-        await db().select().from(onlineExams).where(eq(onlineExams.id, set.id))
+        await db()
+          .select({ id: auditLog.id })
+          .from(auditLog)
+          .where(
+            and(
+              eq(auditLog.action, "online_exam.delete"),
+              eq(auditLog.entityId, exam)
+            )
+          )
       ).toHaveLength(1);
+    });
+
+    it("refuses a published exam with EXAM_LOCKED, and deletes nothing", async () => {
+      const exam = await draftExam();
+      // What publishing leaves behind; its celse is not made here.
+      await db()
+        .update(onlineExams)
+        .set({ publishedAt: new Date() })
+        .where(eq(onlineExams.id, exam));
+      expect((await remove(exam).expect(409)).body.code).toBe("EXAM_LOCKED");
+      expect((await examRows(exam)).exam).toHaveLength(1);
+      expect((await examRows(exam)).questions).toHaveLength(1);
+    });
+
+    it("refuses a draft exam a talebe has a sitting of, with EXAM_LOCKED, and deletes nothing", async () => {
+      const exam = await draftExam();
+      await db().insert(examAttempts).values({
+        examId: exam,
+        userId: CAST.TALEBE,
+        questionOrder: [],
+        optionOrder: {},
+        countedAt: new Date(),
+        holderId: "tab-1",
+      });
+      expect((await remove(exam).expect(409)).body.code).toBe("EXAM_LOCKED");
+      expect((await examRows(exam)).exam).toHaveLength(1);
+      expect(
+        await db()
+          .select({ id: examAttempts.id })
+          .from(examAttempts)
+          .where(eq(examAttempts.examId, exam))
+      ).toHaveLength(1);
+    });
+
+    it("refuses anyone without exam.prepare on the course, and deletes nothing", async () => {
+      const exam = await draftExam();
+      await remove(exam, bearerOf(CAST.OTHER_COURSE)).expect(403);
+      await remove(exam, talebe).expect(403);
+      expect((await examRows(exam)).exam).toHaveLength(1);
     });
   });
 });

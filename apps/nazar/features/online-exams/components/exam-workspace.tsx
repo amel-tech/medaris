@@ -6,7 +6,7 @@ import type {
   PracticeSetStatsResponse,
 } from "@medaris/services/tedrisat";
 import { useEffect, useState } from "react";
-import { DeletePracticeSet } from "./delete-practice-set";
+import { DeleteOnlineExam } from "./delete-online-exam";
 import { ExamEditor } from "./exam-editor";
 import { PublishedExam } from "./exam-publish";
 import { TalebeNotesSection } from "./talebe-notes-section";
@@ -24,7 +24,9 @@ import { TalebeNotesSection } from "./talebe-notes-section";
  *
  * A çalışma seti ends with "Seti sil" (MDRS-248), draft or published, off
  * once a talebe started it (the API's `locked`, or figures that say so).
- * Before it, on a set and an exam alike, "Talebe notları" (MDRS-248).
+ * A draft exam ends with "Sınavı sil" (MDRS-248), off once a talebe has a
+ * sitting of it. Before them, on a set and an exam alike, "Talebe notları"
+ * (MDRS-248).
  */
 export function ExamWorkspace({
   courseId,
@@ -83,15 +85,27 @@ export function ExamWorkspace({
       <>
         {view}
         {notesPart}
+        {/* A draft exam only: once it is published, it stays. */}
+        {current.status === "DRAFT" ? (
+          <DeleteOnlineExam
+            kind="EXAM"
+            courseId={courseId}
+            examId={current.id}
+            title={current.title}
+            locked={current.locked}
+            placement="page"
+          />
+        ) : null}
       </>
     );
   return (
     <>
       {view}
       {notesPart}
-      <DeletePracticeSet
+      <DeleteOnlineExam
+        kind="PRACTICE"
         courseId={courseId}
-        setId={current.id}
+        examId={current.id}
         title={current.title}
         locked={current.locked || (practiceStats?.attemptCount ?? 0) > 0}
         placement="page"

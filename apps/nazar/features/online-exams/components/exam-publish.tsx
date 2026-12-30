@@ -11,12 +11,13 @@ import { AlertDialog } from "@medaris/ui/mds/alert-dialog";
 import { Badge } from "@medaris/ui/mds/badge";
 import { Button } from "@medaris/ui/mds/button";
 import { Field } from "@medaris/ui/mds/field";
+import { Icon } from "@medaris/ui/mds/icon";
 import { Input } from "@medaris/ui/mds/input";
 import { RadioGroup } from "@medaris/ui/mds/radio-group";
 import { useToaster } from "@medaris/ui/mds/toast";
 import { useRouter } from "next/navigation";
 import { useFormatter, useTranslations } from "next-intl";
-import { useEffect, useState } from "react";
+import { type MouseEvent, useEffect, useState } from "react";
 import { fieldsOf, instantOf } from "~/features/sessions/sessions";
 import type { Messages } from "~/lib/i18n/messages";
 import { handleUnauthenticated } from "~/lib/unauthenticated";
@@ -43,38 +44,93 @@ const later = (at: Date, minutes: number) =>
 const minuteOf = (at: Date) =>
   new Date(Math.floor(at.getTime() / MINUTE) * MINUTE);
 
-/** Each problem as the lines the page lists, in the API's order. */
-function ProblemLines({ problems }: { problems: PublishProblemResponse[] }) {
+/**
+ * Each problem as a line the hoca can act on, in the API's order: a button
+ * that opens the place where it is put right (`onFix`), or for the zeroth
+ * question a link to the course's Sınavlar page (`zerothHref`).
+ */
+function ProblemLines({
+  problems,
+  zerothHref,
+  onFix,
+}: {
+  problems: PublishProblemResponse[];
+  zerothHref: string;
+  onFix: (
+    problem: PublishProblemResponse,
+    event: MouseEvent<HTMLElement>
+  ) => void;
+}) {
   const t = useTranslations("nazar");
-  const lines: string[] = [];
+  const lines: Array<{ text: string; problem: PublishProblemResponse }> = [];
   for (const p of problems) {
     if (p.kind === "NO_DURATION")
-      lines.push(t("OnlineExams.problemNoDuration"));
+      lines.push({ text: t("OnlineExams.problemNoDuration"), problem: p });
     if (p.kind === "NO_QUESTION")
-      lines.push(t("OnlineExams.problemNoQuestion"));
+      lines.push({ text: t("OnlineExams.problemNoQuestion"), problem: p });
     if (p.kind === "POINTS") {
-      lines.push(t("OnlineExams.problemPoints", { total: p.total ?? "" }));
+      lines.push({
+        text: t("OnlineExams.problemPoints", { total: p.total ?? "" }),
+        problem: p,
+      });
     }
-    if (p.kind === "NO_ZEROTH") lines.push(t("OnlineExams.problemNoZeroth"));
+    if (p.kind === "NO_ZEROTH")
+      lines.push({ text: t("OnlineExams.problemNoZeroth"), problem: p });
     if (p.kind === "QUESTION") {
       const n = p.number ?? 0;
       for (const lack of p.lacks ?? []) {
-        if (lack === "text") lines.push(t("OnlineExams.problemNoText", { n }));
+        if (lack === "text")
+          lines.push({
+            text: t("OnlineExams.problemNoText", { n }),
+            problem: p,
+          });
         if (lack === "option") {
-          lines.push(t("OnlineExams.problemFewOptions", { n }));
+          lines.push({
+            text: t("OnlineExams.problemFewOptions", { n }),
+            problem: p,
+          });
         }
         if (lack === "correct") {
-          lines.push(t("OnlineExams.problemNoCorrect", { n }));
+          lines.push({
+            text: t("OnlineExams.problemNoCorrect", { n }),
+            problem: p,
+          });
         }
         if (lack === "topic")
-          lines.push(t("OnlineExams.problemNoTopic", { n }));
+          lines.push({
+            text: t("OnlineExams.problemNoTopic", { n }),
+            problem: p,
+          });
       }
     }
   }
+  // The same look for a button and a link; the whole line is the target.
+  const line =
+    "mds-body-sm flex min-h-11 w-full items-center justify-between gap-2 border-0 bg-transparent p-0 text-start text-inherit [font:inherit]";
   return (
-    <ul className="mds-body-sm flex list-disc flex-col gap-1 ps-5">
-      {lines.map((line) => (
-        <li key={line}>{line}</li>
+    <ul className="mds-body-sm flex list-none flex-col gap-1 ps-0">
+      {lines.map((item, i) => (
+        <li key={`${item.problem.kind}-${i}`}>
+          {item.problem.kind === "NO_ZEROTH" ? (
+            <a
+              href={zerothHref}
+              className={line}
+              onClick={(event) => onFix(item.problem, event)}
+            >
+              <span className="underline underline-offset-4">{item.text}</span>
+              <Icon name="chevronRight" size="sm" className="shrink-0" />
+            </a>
+          ) : (
+            <button
+              type="button"
+              className={`${line} cursor-pointer`}
+              onClick={(event) => onFix(item.problem, event)}
+            >
+              <span className="underline underline-offset-4">{item.text}</span>
+              <Icon name="chevronRight" size="sm" className="shrink-0" />
+            </button>
+          )}
+        </li>
       ))}
     </ul>
   );
@@ -96,6 +152,8 @@ function ProblemLines({ problems }: { problems: PublishProblemResponse[] }) {
 export function PublishSection({
   kind = "EXAM",
   problems,
+  zerothHref,
+  onFix,
   questionCount,
   incompleteCount = 0,
   durationMinutes,
@@ -106,6 +164,13 @@ export function PublishSection({
 }: {
   kind?: ExamKind;
   problems: PublishProblemResponse[];
+  /** The course's Sınavlar page, where the zeroth question is written. */
+  zerothHref: string;
+  /** A problem's line was picked: the editor opens the place that puts it right. */
+  onFix: (
+    problem: PublishProblemResponse,
+    event: MouseEvent<HTMLElement>
+  ) => void;
   questionCount: number;
   /** A çalışma seti's questions that are not complete: published, never asked. */
   incompleteCount?: number;
@@ -248,7 +313,11 @@ export function PublishSection({
       {problems.length > 0 ? (
         <Alert tone="warning" title={t("OnlineExams.notReadyTitle")}>
           <p>{t("OnlineExams.notReadyBody")}</p>
-          <ProblemLines problems={problems} />
+          <ProblemLines
+            problems={problems}
+            zerothHref={zerothHref}
+            onFix={onFix}
+          />
         </Alert>
       ) : (
         <>
