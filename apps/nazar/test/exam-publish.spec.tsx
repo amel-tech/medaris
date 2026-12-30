@@ -9,8 +9,9 @@ import { ExamWorkspace } from "~/features/online-exams/components/exam-workspace
 import { cleanup, click, pick, render, settle, type as typeInto } from "./dom";
 
 const refresh = vi.fn();
+const push = vi.fn();
 vi.mock("next/navigation", () => ({
-  useRouter: () => ({ refresh, replace: vi.fn(), push: vi.fn() }),
+  useRouter: () => ({ refresh, replace: vi.fn(), push }),
 }));
 
 const actions = {
@@ -362,5 +363,202 @@ describe("publishing an online exam (MDRS-299)", () => {
     expect(root.querySelector('form[aria-label$=". soru"]')).toBeNull();
     expect(root.textContent).not.toContain(holding);
     expect(button(root, "Zamanla").disabled).toBe(false);
+  });
+});
+
+/** A line of "Yayınla"'s problems, by how it begins. */
+const problemLine = (root: HTMLElement, start: string) =>
+  [...root.querySelectorAll<HTMLElement>("li > button, li > a")].find((el) =>
+    el.textContent?.startsWith(start)
+  ) as HTMLElement;
+const incompleteSecond = {
+  ...question,
+  id: "q2",
+  number: 2,
+  text: "",
+  complete: false,
+  lacks: ["text"],
+};
+
+describe("a publishing problem leads to its place (MDRS-248)", () => {
+  it("opens the settings at the length, which takes the caret", async () => {
+    const root = await page({
+      ...ready,
+      durationMinutes: null,
+    } as unknown as OnlineExamDraftResponse);
+    const line = problemLine(root, "Sınavın süresi girilmedi");
+    expect(line.tagName).toBe("BUTTON");
+    // Folded shut first: the line opens it again.
+    await click(button(root, "Ayarlar"));
+    expect(document.getElementById("settings-title-panel")?.hidden).toBe(true);
+    await click(line);
+    await settle(20);
+    expect(document.getElementById("settings-title-panel")?.hidden).toBe(false);
+    expect(document.activeElement).toBe(
+      document.querySelector("#settings-title-panel input[inputmode=numeric]")
+    );
+  });
+
+  it("opens the question's form where its line says it lacks a text", async () => {
+    const root = await page({
+      ...ready,
+      questions: [{ ...question, text: "", complete: false, lacks: ["text"] }],
+    } as unknown as OnlineExamDraftResponse);
+    await click(problemLine(root, "1. sorunun metni yok"));
+    await settle(40);
+    expect(root.querySelector('form[aria-label="1. soru"]')).not.toBeNull();
+    expect(document.activeElement).toBe(
+      root.querySelector('form[aria-label="1. soru"] textarea')
+    );
+  });
+
+  it("asks before a changed form is left for another question's line, and keeps it on Vazgeç-like Soruya dön", async () => {
+    const root = await page({
+      ...ready,
+      questions: [question, incompleteSecond],
+    } as unknown as OnlineExamDraftResponse);
+    await click(button(root, "1. soruyu düzenle"));
+    await typeInto(
+      root.querySelector(
+        'form[aria-label="1. soru"] textarea'
+      ) as HTMLTextAreaElement,
+      "Kıyasın kaç rüknü vardır?"
+    );
+    await click(problemLine(root, "2. sorunun metni yok"));
+    await settle(40);
+    expect(dialog()?.textContent).toContain(
+      "Açık sorudaki değişiklikler kaydedilmedi"
+    );
+    await click(button(dialog(), "Soruya dön"));
+    await settle(40);
+    expect(
+      (
+        root.querySelector(
+          'form[aria-label="1. soru"] textarea'
+        ) as HTMLTextAreaElement
+      ).value
+    ).toBe("Kıyasın kaç rüknü vardır?");
+
+    await click(problemLine(root, "2. sorunun metni yok"));
+    await settle(40);
+    await click(button(dialog(), "Değişiklikleri bırak"));
+    await settle(40);
+    expect(root.querySelector('form[aria-label="2. soru"]')).not.toBeNull();
+  });
+
+  it("begins a new question where the list says there is none", async () => {
+    const root = await page({
+      ...ready,
+      questions: [],
+    } as unknown as OnlineExamDraftResponse);
+    await click(problemLine(root, "Sınavda hiç soru yok"));
+    await settle(20);
+    expect(root.querySelector('form[aria-label="1. soru"]')).not.toBeNull();
+  });
+
+  it("takes a points total that is not 100 to the questions", async () => {
+    const root = await page({
+      ...ready,
+      problems: [{ kind: "POINTS", total: "90.00" }],
+    } as unknown as OnlineExamDraftResponse);
+    await click(problemLine(root, "Puanların toplamı 100 değil"));
+    await settle(40);
+    expect(document.activeElement?.id).toBe("questions-title");
+  });
+
+  it("sends the zeroth question's line to the Sınavlar page's anchor", async () => {
+    const root = await page({
+      ...ready,
+      problems: [{ kind: "NO_ZEROTH" }],
+    } as unknown as OnlineExamDraftResponse);
+    const link = problemLine(root, "Sıfırıncı soru yok");
+    expect(link.tagName).toBe("A");
+    expect(link.getAttribute("href")).toBe("/ders/c1/sinavlar#course-zeroth");
+    await click(link);
+    await settle(20);
+    expect(push).toHaveBeenCalledWith("/ders/c1/sinavlar#course-zeroth");
+  });
+
+  it("asks first when a form holds a change, before the zeroth question's page opens", async () => {
+    const root = await page({
+      ...ready,
+      problems: [{ kind: "NO_ZEROTH" }],
+    } as unknown as OnlineExamDraftResponse);
+    await click(button(root, "1. soruyu düzenle"));
+    await typeInto(
+      root.querySelector(
+        'form[aria-label="1. soru"] textarea'
+      ) as HTMLTextAreaElement,
+      "Değişti"
+    );
+    await click(problemLine(root, "Sıfırıncı soru yok"));
+    await settle(40);
+    expect(dialog()?.textContent).toContain(
+      "Açık sorudaki değişiklikler kaydedilmedi"
+    );
+    expect(push).not.toHaveBeenCalled();
+    await click(button(dialog(), "Değişiklikleri bırak"));
+    await settle(40);
+    expect(push).toHaveBeenCalledWith("/ders/c1/sinavlar#course-zeroth");
+  });
+
+  it("keeps Yayınla shut while a form is open, sends nothing of it, and reads the saved list back on Vazgeç", async () => {
+    const root = await page(ready);
+    await click(button(root, "1. soruyu düzenle"));
+    await typeInto(
+      root.querySelector(
+        'form[aria-label="1. soru"] textarea'
+      ) as HTMLTextAreaElement,
+      "Yeni metin"
+    );
+    expect(button(root, "Zamanla").disabled).toBe(true);
+    expect(root.querySelector("[data-question-row]")?.textContent).toContain(
+      "Yeni metin"
+    );
+    expect(actions.saveExamQuestion).not.toHaveBeenCalled();
+
+    await click(button(root, "Vazgeç"));
+    expect(
+      root.querySelector("[data-question-row]")?.textContent
+    ).not.toContain("Yeni metin");
+    expect(button(root, "Zamanla").disabled).toBe(false);
+  });
+
+  it("leaves a modified click on the zeroth question's link to the browser", async () => {
+    const root = await page({
+      ...ready,
+      problems: [{ kind: "NO_ZEROTH" }],
+    } as unknown as OnlineExamDraftResponse);
+    const link = problemLine(root, "Sıfırıncı soru yok");
+    const event = new MouseEvent("click", {
+      bubbles: true,
+      cancelable: true,
+      ctrlKey: true,
+    });
+    await act(async () => {
+      link.dispatchEvent(event);
+    });
+    expect(event.defaultPrevented).toBe(false);
+    expect(push).not.toHaveBeenCalled();
+  });
+
+  it("asks before the zeroth question's page opens over a new question typed into", async () => {
+    const root = await page({
+      ...ready,
+      problems: [{ kind: "NO_ZEROTH" }],
+    } as unknown as OnlineExamDraftResponse);
+    await click(button(root, "Soru ekle"));
+    await typeInto(
+      root.querySelector(
+        'form[aria-label="2. soru"] textarea'
+      ) as HTMLTextAreaElement,
+      "Yeni metin"
+    );
+    await click(problemLine(root, "Sıfırıncı soru yok"));
+    await settle(40);
+    expect(dialog()?.textContent).toContain(
+      "Açık sorudaki değişiklikler kaydedilmedi"
+    );
+    expect(push).not.toHaveBeenCalled();
   });
 });

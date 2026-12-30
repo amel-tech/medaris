@@ -2588,7 +2588,17 @@
     "unsavedKeep": "Soruya dön",
     "multiHint": "Birden fazla doğru olabilir.",
     "questionPane": "Soru metni",
-    "questionRows": "Soru listesi"
+    "questionRows": "Soru listesi",
+    "deleteSet": "Sınavı sil",
+    "deleteTitle": "“{title}” sınavı silinsin mi?",
+    "deleteBody": "Soruları da silinir. Bu işlem geri alınamaz.",
+    "deleteHelp": "Sınav, bütün sorularıyla birlikte kalıcı olarak silinir. Bir talebe sınava girdiyse silinemez.",
+    "deleteLocked": "Sınav yayınlanmış ya da bir talebe girmiş; silinemez.",
+    "deleteLockedReason": "Bu sınava bir talebe girdi; artık silinemez.",
+    "deleteGone": "Bu sınav artık yok; liste yeniden okundu.",
+    "deleteFailed": "Sınav silinemedi",
+    "deleted": "“{title}” silindi",
+    "requiredTopicsHelp": "Yayınlamadan önce her soruya en az bir konu seçin; konusuz da kaydedebilirsiniz."
   },
   "Practice": {
     "title": "Çalışma Soruları",

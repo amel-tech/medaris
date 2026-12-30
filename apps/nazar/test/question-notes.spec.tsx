@@ -39,7 +39,7 @@ vi.mock("~/features/online-exams/notes-actions", () => ({
 }));
 // The set's "Sil" in the table row: not what this spec is about.
 vi.mock("~/features/online-exams/actions", () => ({
-  deletePracticeSet: vi.fn(),
+  deleteOnlineExam: vi.fn(),
 }));
 vi.mock("next/navigation", () => ({
   useRouter: () => ({ refresh: vi.fn(), replace: vi.fn(), push: vi.fn() }),

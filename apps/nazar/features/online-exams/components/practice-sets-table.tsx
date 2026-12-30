@@ -6,7 +6,7 @@ import { Icon } from "@medaris/ui/mds/icon";
 import { Table } from "@medaris/ui/mds/table";
 import { useFormatter, useTranslations } from "next-intl";
 import { notesHref } from "../question-notes";
-import { DeletePracticeSet } from "./delete-practice-set";
+import { DeleteOnlineExam } from "./delete-online-exam";
 
 /** One çalışma seti as the list shows it; the figures are null where there are none. */
 export interface PracticeSetRow {
@@ -211,9 +211,10 @@ export function PracticeSetsTable({
           align: "right",
           // "Sil" in every row (MDRS-248): off, with its reason, once locked.
           render: (r) => (
-            <DeletePracticeSet
+            <DeleteOnlineExam
+              kind="PRACTICE"
               courseId={courseId}
-              setId={r.id}
+              examId={r.id}
               title={r.title}
               locked={r.locked}
               placement="row"

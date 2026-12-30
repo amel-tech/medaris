@@ -26,7 +26,7 @@ vi.mock("next/navigation", () => ({
   unstable_isUnrecognizedActionError: () => false,
 }));
 
-const deletePracticeSet = vi.fn();
+const deleteOnlineExam = vi.fn();
 const addExamQuestion = vi.fn();
 // The talebe-notes icon and answers (MDRS-248): question-notes.spec covers them.
 vi.mock("~/features/online-exams/notes-actions", () => ({
@@ -34,7 +34,7 @@ vi.mock("~/features/online-exams/notes-actions", () => ({
   replyQuestionNote: vi.fn(),
 }));
 vi.mock("~/features/online-exams/actions", () => ({
-  deletePracticeSet: (...a: unknown[]) => deletePracticeSet(...a),
+  deleteOnlineExam: (...a: unknown[]) => deleteOnlineExam(...a),
   addExamQuestion: (...a: unknown[]) => addExamQuestion(...a),
   saveExamQuestion: vi.fn(),
   removeExamQuestion: vi.fn(),
@@ -166,16 +166,16 @@ describe("Sil in Çalışma Soruları (MDRS-248)", () => {
   });
 
   it("asks, naming the set, then deletes it and reads the list again", async () => {
-    deletePracticeSet.mockResolvedValue({ success: true, data: { id: "s2" } });
+    deleteOnlineExam.mockResolvedValue({ success: true, data: { id: "s2" } });
     await table();
     await click(button(rowOf("Tarifler"), "Sil") as HTMLButtonElement);
     await settle(40);
     expect(dialog()?.textContent).toContain("“Tarifler” seti silinsin mi?");
     expect(dialog()?.textContent).toContain("Soruları da silinir.");
-    expect(deletePracticeSet).not.toHaveBeenCalled();
+    expect(deleteOnlineExam).not.toHaveBeenCalled();
     await click(button(dialog() as HTMLElement, "Seti sil") as HTMLElement);
     await settle(60);
-    expect(deletePracticeSet).toHaveBeenCalledWith("s2");
+    expect(deleteOnlineExam).toHaveBeenCalledWith("s2");
     expect(refresh).toHaveBeenCalled();
     expect(push).not.toHaveBeenCalled();
     expect(document.body.textContent).toContain("“Tarifler” silindi");
@@ -187,11 +187,11 @@ describe("Sil in Çalışma Soruları (MDRS-248)", () => {
     await settle(40);
     await click(button(dialog() as HTMLElement, "Vazgeç") as HTMLElement);
     await settle(40);
-    expect(deletePracticeSet).not.toHaveBeenCalled();
+    expect(deleteOnlineExam).not.toHaveBeenCalled();
   });
 
   it("says in words why a set was not deleted", async () => {
-    deletePracticeSet.mockResolvedValue({
+    deleteOnlineExam.mockResolvedValue({
       success: false,
       code: "EXAM_LOCKED",
     });
@@ -210,14 +210,14 @@ describe("Sil in Çalışma Soruları (MDRS-248)", () => {
 
 describe("Seti sil on a set's page (MDRS-248)", () => {
   it("deletes the set and goes back to Çalışma Soruları", async () => {
-    deletePracticeSet.mockResolvedValue({ success: true, data: { id: "s2" } });
+    deleteOnlineExam.mockResolvedValue({ success: true, data: { id: "s2" } });
     const root = await page(set);
     await click(button(root, "Seti sil") as HTMLButtonElement);
     await settle(40);
     expect(dialog()?.textContent).toContain("“Tarifler” seti silinsin mi?");
     await click(button(dialog() as HTMLElement, "Seti sil") as HTMLElement);
     await settle(60);
-    expect(deletePracticeSet).toHaveBeenCalledWith("s2");
+    expect(deleteOnlineExam).toHaveBeenCalledWith("s2");
     expect(push).toHaveBeenCalledWith("/ders/c1/calisma-sorulari");
   });
 

@@ -4,6 +4,10 @@ import { DatabaseService } from "../database/database.service";
 import { auditLog } from "../database/schema/audit.schema";
 import { lessons } from "../database/schema/course.schema";
 import {
+  examAttempts,
+  zerothAnswers,
+} from "../database/schema/exam-attempt.schema";
+import {
   courseExamTopics,
   examOptions,
   examQuestions,
@@ -23,7 +27,6 @@ import {
   topicNameOf,
 } from "./domain/online-exam";
 import {
-  ExamKindMismatchError,
   ExamLockedError,
   ExamNotPublishedError,
   ExamStaleError,
@@ -1011,39 +1014,52 @@ export class OnlineExamRepository {
   }
 
   /**
-   * Deletes a çalışma seti (MDRS-248) with its questions, their options and
-   * topics, its picked topics and any zeroth options, and writes
-   * `online_exam.delete`, in one transaction under the set's row lock. An
-   * exam is EXAM_KIND_MISMATCH: it has a celse and talebe sittings, and
-   * deleting one is a decision of its own. A set a talebe started, or a pool
-   * attempt drew a question of, is EXAM_LOCKED, draft or published: its
-   * attempts and answers hold keys to it and are the talebe's record.
-   * Starting a set holds its row, and a pool attempt the course's published
-   * sets, so neither begins while this holds it.
+   * Deletes an online exam with its questions, their options and topics, its
+   * zeroth options and answers, its picked topics and its talebe's notes, and
+   * writes `online_exam.delete`, in one transaction under the exam's row lock
+   * (publishing takes the same lock, so a draft published meanwhile is not
+   * deleted). A çalışma seti goes unless a talebe started it or a pool
+   * attempt drew one of its questions, draft or published, as before. An
+   * exam goes only as a draft: a published one (planned or closed) is
+   * EXAM_LOCKED, and so is one a talebe has a sitting of, since its attempts
+   * and answers hold keys to it and are the talebe's record. Starting a set
+   * holds its row, so none begins while this holds it.
    */
-  async deletePractice(
+  async deleteOnlineExam(
     courseId: string,
     examId: string,
     actorId: string
   ): Promise<void> {
     await this.db.transaction(async (tx) => {
       const [exam] = await tx
-        .select({ kind: onlineExams.kind, title: onlineExams.title })
+        .select({
+          kind: onlineExams.kind,
+          title: onlineExams.title,
+          publishedAt: onlineExams.publishedAt,
+        })
         .from(onlineExams)
         .where(
           and(eq(onlineExams.id, examId), eq(onlineExams.courseId, courseId))
         )
         .for("update");
       if (!exam) throw new OnlineExamNotFoundError(examId);
-      if (exam.kind !== ExamKind.PRACTICE) {
-        throw new ExamKindMismatchError(examId, exam.kind, ExamKind.PRACTICE);
+      if (exam.kind === ExamKind.PRACTICE) {
+        if ((await this.startedPracticeIds([examId], tx)).has(examId)) {
+          throw new ExamLockedError(examId);
+        }
+      } else {
+        if (exam.publishedAt !== null) throw new ExamLockedError(examId);
+        const [sitting] = await tx
+          .select({ id: examAttempts.id })
+          .from(examAttempts)
+          .where(eq(examAttempts.examId, examId))
+          .limit(1);
+        if (sitting) throw new ExamLockedError(examId);
       }
-      if ((await this.startedPracticeIds([examId], tx)).has(examId)) {
-        throw new ExamLockedError(examId);
-      }
-      // Kept to the set's own rows, in the course purge's order: the keys
-      // into a question first, then the questions, then the set. The
-      // talebe's notes (soru notları) do not lock a set: they go with it.
+      // Kept to the exam's own rows, in the course purge's order: the keys
+      // into a question first, then the questions, then the exam. The
+      // talebe's notes (soru notları) do not lock it: they go with it, as do
+      // a zeroth answer of a draft, which has no celse to answer for.
       await tx.delete(questionNotes).where(eq(questionNotes.examId, examId));
       const questionIds = tx
         .select({ id: examQuestions.id })
@@ -1056,6 +1072,7 @@ export class OnlineExamRepository {
         .delete(examQuestionTopics)
         .where(inArray(examQuestionTopics.questionId, questionIds));
       await tx.delete(examQuestions).where(eq(examQuestions.examId, examId));
+      await tx.delete(zerothAnswers).where(eq(zerothAnswers.examId, examId));
       await tx.delete(zerothOptions).where(eq(zerothOptions.examId, examId));
       await tx
         .delete(onlineExamTopics)

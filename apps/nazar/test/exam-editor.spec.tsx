@@ -1513,8 +1513,9 @@ describe("the exam editor (MDRS-299)", () => {
     // No "+ Konu" in the form: topics are made under Konular.
     expect(button(root, "+ Konu")).toBeUndefined();
     const field = topicsField(root);
+    // The exam's topics are required: the mark is decorative, the name is the same.
     expect(root.querySelector(`label[for="${field.id}"]`)?.textContent).toBe(
-      "Konular"
+      "Konular*"
     );
     expect(pickedTopics(root)).toEqual([]);
     // Typed, the list keeps what matches.
@@ -2004,5 +2005,289 @@ describe("the talebe-notes icon in the editor (MDRS-248)", () => {
       "q1",
       expect.objectContaining({ talebeNotes: true })
     );
+  });
+});
+
+/** The line of a question in the list on the end side (1-based). */
+const rowOf = (root: HTMLElement, n: number) =>
+  root.querySelectorAll<HTMLElement>("[data-question-row]")[n - 1];
+/** What a list line says it lacks: its exclamation mark's name. */
+const lacksOf = (row: HTMLElement) =>
+  row.querySelector("[data-lacks]")?.getAttribute("aria-label") ?? null;
+/** The first option's "Doğru" box, by the label that wraps it (as the other specs click it). */
+const firstCorrectBox = (root: HTMLElement) =>
+  root
+    .querySelector("form fieldset li [role=checkbox]")
+    ?.closest("label") as HTMLElement;
+/** The line above an open form that names what the question still lacks. */
+const lackAlert = (root: HTMLElement) =>
+  root.querySelector<HTMLElement>(
+    'form[aria-label$=". soru"] [aria-live="polite"]'
+  );
+
+const incomplete = {
+  id: "q1",
+  number: 1,
+  text: "",
+  options: [
+    { id: "o1", text: "Üç", correct: false },
+    { id: "o2", text: "Dört", correct: false },
+  ],
+  answerMode: "SINGLE",
+  scoring: null,
+  topicIds: ["t3"],
+  ownPoints: null,
+  points: "100.00",
+  complete: false,
+  lacks: ["text", "correct"],
+} as const;
+const withIncomplete = {
+  ...draft,
+  questions: [incomplete],
+} as unknown as OnlineExamDraftResponse;
+
+describe("the list reads the open form before it is saved (MDRS-248)", () => {
+  it("shows what is typed and checked on its line, and goes back on Vazgeç", async () => {
+    const root = await render(
+      wrap(<ExamEditor courseId="c1" draft={withIncomplete} />)
+    );
+    expect(lacksOf(rowOf(root, 1))).toBe(
+      "Eksik: Soru metni yazılmadı, Doğru şık işaretli değil"
+    );
+    await click(button(root, "1. soruyu düzenle"));
+    await typeInto(
+      root.querySelector(QUESTION_TEXT) as HTMLTextAreaElement,
+      "Kıyasın rüknü kaçtır?"
+    );
+    expect(rowOf(root, 1).textContent).toContain("Kıyasın rüknü kaçtır?");
+    expect(lacksOf(rowOf(root, 1))).toBe("Eksik: Doğru şık işaretli değil");
+    await click(firstCorrectBox(root));
+    expect(rowOf(root, 1).hasAttribute("data-lacks-row")).toBe(false);
+    // Nothing of it goes to the server before the form is saved.
+    expect(actions.saveExamQuestion).not.toHaveBeenCalled();
+
+    await click(button(root, "Vazgeç"));
+    expect(rowOf(root, 1).textContent).not.toContain("Kıyasın rüknü kaçtır?");
+    expect(lacksOf(rowOf(root, 1))).toBe(
+      "Eksik: Soru metni yazılmadı, Doğru şık işaretli değil"
+    );
+  });
+
+  it("shows a new question's text on its line as it is typed, unsaved", async () => {
+    const root = await render(wrap(<ExamEditor courseId="c1" draft={draft} />));
+    await click(button(root, "Soru ekle"));
+    await typeInto(
+      root.querySelector(QUESTION_TEXT) as HTMLTextAreaElement,
+      "İcmanın rüknü nedir?"
+    );
+    expect(rowOf(root, 1).textContent).toContain("İcmanın rüknü nedir?");
+    expect(actions.addExamQuestion).not.toHaveBeenCalled();
+  });
+});
+
+describe("what a question still lacks, above its form (MDRS-248)", () => {
+  it("names what is missing when an incomplete question opens, and shrinks as it is filled", async () => {
+    const root = await render(
+      wrap(<ExamEditor courseId="c1" draft={withIncomplete} />)
+    );
+    await click(button(root, "1. soruyu düzenle"));
+    const alert = lackAlert(root);
+    expect(alert?.textContent).toBe(
+      "Eksik: Soru metni yazılmadı, Doğru şık işaretli değil"
+    );
+    await typeInto(
+      root.querySelector(QUESTION_TEXT) as HTMLTextAreaElement,
+      "Kıyasın rüknü kaçtır?"
+    );
+    expect(lackAlert(root)?.textContent).toBe(
+      "Eksik: Doğru şık işaretli değil"
+    );
+    await click(firstCorrectBox(root));
+    expect(lackAlert(root)).toBeNull();
+  });
+
+  it("says nothing of a new question nothing was typed into; an exam's lacks name the topic", async () => {
+    const root = await render(wrap(<ExamEditor courseId="c1" draft={draft} />));
+    await click(button(root, "Soru ekle"));
+    expect(lackAlert(root)).toBeNull();
+    await typeInto(
+      root.querySelector(QUESTION_TEXT) as HTMLTextAreaElement,
+      "İcmanın rüknü nedir?"
+    );
+    expect(lackAlert(root)?.textContent).toBe(
+      "Eksik: En az iki şık gerekli, Doğru şık işaretli değil, Konu seçilmedi"
+    );
+  });
+
+  it("does not name the topic in a çalışma seti", async () => {
+    const root = await render(
+      wrap(<ExamEditor courseId="c1" draft={draft} kind="PRACTICE" />)
+    );
+    await click(button(root, "Soru ekle"));
+    await typeInto(
+      root.querySelector(QUESTION_TEXT) as HTMLTextAreaElement,
+      "İcmanın rüknü nedir?"
+    );
+    expect(lackAlert(root)?.textContent).toBe(
+      "Eksik: En az iki şık gerekli, Doğru şık işaretli değil"
+    );
+  });
+});
+
+describe("a question's topics in an exam (MDRS-248)", () => {
+  it("are marked required, with a line saying so, and a question saves without one", async () => {
+    actions.addExamQuestion.mockResolvedValue({
+      success: true,
+      data: { version: 2, question: { id: "q9" } },
+    });
+    actions.saveExamQuestion.mockResolvedValue({
+      success: true,
+      data: { version: 3, question: { id: "q9", ownPoints: null } },
+    });
+    const root = await render(wrap(<ExamEditor courseId="c1" draft={draft} />));
+    await click(button(root, "Soru ekle"));
+    const topics = topicsField(root);
+    expect(root.querySelector(`label[for="${topics.id}"]`)?.textContent).toBe(
+      "Konular*"
+    );
+    expect(root.textContent).toContain(
+      "Yayınlamadan önce her soruya en az bir konu seçin; konusuz da kaydedebilirsiniz."
+    );
+
+    await typeInto(
+      root.querySelector(QUESTION_TEXT) as HTMLTextAreaElement,
+      "İcmanın rüknü nedir?"
+    );
+    await typeInto(
+      [...root.querySelectorAll("input")].find(
+        (i) => i.getAttribute("aria-label") === "1. şık"
+      ) as HTMLInputElement,
+      "Ittifak"
+    );
+    await click(firstCorrectBox(root));
+    await click(button(root, "Kaydet"));
+    await settle(80);
+    expect(actions.saveExamQuestion).toHaveBeenCalledWith(
+      "e1",
+      "q9",
+      expect.objectContaining({ topicIds: [] })
+    );
+  });
+
+  it("keeps the çalışma seti's topics optional, with no line about them", async () => {
+    const root = await render(
+      wrap(<ExamEditor courseId="c1" draft={draft} kind="PRACTICE" />)
+    );
+    await click(button(root, "Soru ekle"));
+    const label = root.querySelector(`label[for="${topicsField(root).id}"]`);
+    expect(label?.textContent).toBe("Konular (isteğe bağlı)");
+    expect(root.textContent).not.toContain("Yayınlamadan önce her soruya");
+  });
+});
+
+const complete = {
+  id: "q1",
+  number: 1,
+  text: "Kıyasın rükünleri kaç tanedir?",
+  options: [
+    { id: "o1", text: "Üç", correct: false },
+    { id: "o2", text: "Dört", correct: true },
+  ],
+  answerMode: "SINGLE",
+  scoring: null,
+  topicIds: ["t3"],
+  ownPoints: null,
+  points: "100.00",
+  complete: true,
+  lacks: [],
+} as const;
+const withComplete = {
+  ...draft,
+  questions: [complete],
+} as unknown as OnlineExamDraftResponse;
+const alertDialog = () =>
+  document.querySelector<HTMLElement>("[role=alertdialog]");
+
+describe("Vazgeç judges the saved question, not what is typed (MDRS-248)", () => {
+  it("takes a new question off on Vazgeç, the list reads as it was", async () => {
+    const root = await render(wrap(<ExamEditor courseId="c1" draft={draft} />));
+    await click(button(root, "Soru ekle"));
+    await typeInto(
+      root.querySelector(QUESTION_TEXT) as HTMLTextAreaElement,
+      "Yazdım ama vazgeçtim"
+    );
+    expect(rowOf(root, 1).textContent).toContain("Yazdım ama vazgeçtim");
+    await click(button(root, "Vazgeç"));
+    expect(root.querySelectorAll("[data-question-row]")).toHaveLength(0);
+    expect(root.textContent).toContain("Henüz soru yok.");
+    expect(actions.addExamQuestion).not.toHaveBeenCalled();
+  });
+
+  it("brings the saved text back on Vazgeç over a saved question's change", async () => {
+    const root = await render(
+      wrap(<ExamEditor courseId="c1" draft={withComplete} />)
+    );
+    await click(button(root, "1. soruyu düzenle"));
+    await typeInto(
+      root.querySelector(QUESTION_TEXT) as HTMLTextAreaElement,
+      "Yeni metin"
+    );
+    expect(rowOf(root, 1).textContent).toContain("Yeni metin");
+    await click(button(root, "Vazgeç"));
+    expect(rowOf(root, 1).textContent).toContain(
+      "Kıyasın rükünleri kaç tanedir?"
+    );
+    expect(rowOf(root, 1).textContent).not.toContain("Yeni metin");
+  });
+});
+
+describe("a new question typed into is not lost silently (MDRS-248)", () => {
+  it("asks before another question's form opens; Soruya dön keeps it, Değişiklikleri bırak takes its line away", async () => {
+    const root = await render(
+      wrap(<ExamEditor courseId="c1" draft={withComplete} />)
+    );
+    await click(button(root, "Soru ekle"));
+    await typeInto(
+      root.querySelector(QUESTION_TEXT) as HTMLTextAreaElement,
+      "Yeni soru metni"
+    );
+    // Soru ekle with the typed form open takes the caret, as before.
+    await click(button(root, "Soru ekle"));
+    expect(alertDialog()).toBeNull();
+
+    await click(button(root, "1. soruyu düzenle"));
+    expect(alertDialog()?.textContent).toContain(
+      "Açık sorudaki değişiklikler kaydedilmedi"
+    );
+    expect(root.querySelector('form[aria-label="2. soru"]')).not.toBeNull();
+
+    await click(button(alertDialog() as HTMLElement, "Soruya dön"));
+    await settle(40);
+    expect(
+      (
+        root.querySelector(
+          'form[aria-label="2. soru"] textarea'
+        ) as HTMLTextAreaElement
+      ).value
+    ).toBe("Yeni soru metni");
+
+    await click(button(root, "1. soruyu düzenle"));
+    await click(button(alertDialog() as HTMLElement, "Değişiklikleri bırak"));
+    await settle(40);
+    expect(root.querySelector('form[aria-label="1. soru"]')).not.toBeNull();
+    expect(root.querySelector('form[aria-label="2. soru"]')).toBeNull();
+    expect(root.querySelectorAll("[data-question-row]")).toHaveLength(1);
+    expect(actions.addExamQuestion).not.toHaveBeenCalled();
+  });
+
+  it("does not ask when the new question's form was never typed into", async () => {
+    const root = await render(
+      wrap(<ExamEditor courseId="c1" draft={withComplete} />)
+    );
+    await click(button(root, "Soru ekle"));
+    await click(button(root, "1. soruyu düzenle"));
+    expect(alertDialog()).toBeNull();
+    expect(root.querySelector('form[aria-label="2. soru"]')).toBeNull();
+    expect(root.querySelector('form[aria-label="1. soru"]')).not.toBeNull();
   });
 });
