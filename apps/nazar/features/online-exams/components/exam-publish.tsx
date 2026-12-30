@@ -106,7 +106,7 @@ function ProblemLines({
   }
   // The same look for a button and a link; the whole line is the target.
   const line =
-    "mds-body-sm flex min-h-11 w-full items-center justify-between gap-2 border-0 bg-transparent p-0 text-start text-inherit [font:inherit]";
+    "mds-body-sm flex min-h-control-small w-full items-center justify-between gap-2 border-0 bg-transparent p-0 text-start text-inherit [font:inherit]";
   return (
     <ul className="mds-body-sm flex list-none flex-col gap-1 ps-0">
       {lines.map((item, i) => (
