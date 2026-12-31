@@ -136,23 +136,37 @@ export const RECORDING_PROVIDER_NAMES: Record<string, string | undefined> = {
   BUNNY: "Bunny Stream",
 };
 
-export type RecordingAction = "watch" | "open" | "none";
+export type RecordingAction = "watch" | "play" | "open" | "none";
 
 /**
  * What a row of the recordings tab offers (tedris/24, MDRS-285): a ready
  * recording opens its celse's watch page, which plays it with the notes and
  * the questions beside it (owner's decision, 2026-10-11). The watch page
  * keeps the detail page's gating, so a viewer who may not read the course's
- * content, to whom the API lists only PUBLIC recordings (MDRS-162), is sent
- * to the recording at its host in a new tab instead. One still being
- * prepared offers nothing.
+ * content, to whom the API lists only PUBLIC recordings (MDRS-162), has no
+ * watch page to go to, and neither has the recording of a lesson that is not
+ * a celse (`watch` false for both).
+ *
+ * Such a recording on Bunny plays in the tab itself ("play"), in the frame
+ * the locked lesson page plays a sample session's recording in. It is never
+ * sent to its host: the signed link opened on its own, in a new tab with no
+ * referrer, is refused by the Bunny library, which plays its player only
+ * framed. Leading to the lesson page instead would not do either: that page
+ * shows a locked viewer a sample session's recording only, while this list
+ * gives them every PUBLIC one, and a guest cannot open a lesson at all. Any
+ * other ready recording, and a Bunny link `bunnyPlayerUrlOf` will not frame
+ * (as on the locked lesson page), opens at its host in a new tab ("open").
+ * One still being prepared offers nothing.
  */
 export const recordingAction = (
-  recording: Pick<RecordingResponse, "status" | "url">,
+  recording: Pick<RecordingResponse, "status" | "url" | "provider">,
   watch: boolean
 ): RecordingAction => {
   if (recording.status !== "READY" || !recording.url) return "none";
-  return watch ? "watch" : "open";
+  if (watch) return "watch";
+  return recording.provider === "BUNNY" && bunnyPlayerUrlOf(recording.url)
+    ? "play"
+    : "open";
 };
 
 /**
