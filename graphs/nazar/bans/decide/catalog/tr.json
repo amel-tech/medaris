@@ -9,6 +9,7 @@
   "Bans.errors.BAN_NOT_FOUND": "Bu yasak artık yok; liste yenilendi.",
   "Bans.errors.BAN_PERMANENT_REQUEST_EXISTS": "Bu yasak için kalıcı yasak talebi zaten açılmış; liste yenilendi.",
   "Bans.errors.BAN_PERMANENT_REQUEST_INVALID": "Bu yasak için kalıcı yasak talebi açılamaz.",
+  "Bans.errors.BAN_TARGET_INVALID": "Bu kişi yasaklanamaz: kendinizi ya da medreseyi veya dersi yürüten birini yasaklayamazsınız.",
   "Bans.errors.VALIDATION_ERROR": "Gerekçeyi denetleyip yeniden deneyin.",
   "Bans.escalate": "Medreseden de yasakla",
   "Bans.escalateLabel": "Medreseden de yasakla: {name}",

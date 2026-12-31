@@ -10,7 +10,7 @@
 # one is shared with nobody, so the second line of `setup` expects the API's 404 for TALEBE. `teardown` deletes the deck as its author (DELETE
 # /flashcard/decks/{id}); `setup` removes an earlier one of that title first, so a walk that died half way leaves nothing. No SQL except the one
 # SELECT that finds the decks by title.
-# TALEBE opens /decks/<id> (the deck's own page) and the page is "Sayfa bulunamadı". Public decks that are hidden are still read (ACCREF-1): not walked.
+# TALEBE opens /decks/<id> (the deck's own page) and the page is "Sayfa bulunamadı". A hidden public deck is refused the same way (the API's own e2e, flashcard-deck-public.e2e.spec.ts): not walked.
 schema: delurio-graph/0
 kind: binding
 extends: ../../../bindings/local.tedris.binding.yaml

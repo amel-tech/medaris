@@ -11,7 +11,7 @@ summary: >-
 # built and walked by no e2e and no replay was called `unwalked`). Converted to SPEC.md §13 on 16 Nov 2026 by script.
 #
 # Missing or unwalked, for the orchestrator's gaps merge (every other need has a walk phase scenario of this folder's binding.yaml, not yet replayed):
-# missing:  recording-public-honours-medrese-policy (no code: the policy is stored and never asked; the domain's own finding), failed-recording-seen-by-team (no code: MDRS-259), notes-position-on-bunny (MDRS-264)
+# missing:  failed-recording-seen-by-team (no code: MDRS-259), notes-position-on-bunny (MDRS-264)
 # unwalked: bunny-recording-plays (code, needs Bunny), recording-failed-read-is-not-found (code, the stack cannot refuse the read), recording-with-stream-link (code, tedris.celse.watchStream walks it)
 # Walks: no replay was run in this phase ("walk phase"): `walked` lists the scenarios of binding.yaml that will walk each need, with the e2e checks that exist, never a scenario that has passed.
 #
@@ -119,13 +119,13 @@ needs:
 
   - id: recording-public-honours-medrese-policy
     need: >-
-      A medrese that switches "Ders kayıtları herkese açılamaz" on keeps its courses' PUBLIC recordings from everyone who has no
-      seat, as the platform's and the köşk's switches do (the domain's recording-public-honours-medrese-policy and
-      policy-no-public-recordings-inert).
-    missing: "no Linear issue; no code: the policy is stored and never asked; the domain's own finding"
-    note: >-
-      Drawn on the state lockedPlayer, which the code has: they are not evidence, so that a replay still walks them (SPEC.md §13
-      leaves out what only missing needs name).
+      A medrese that switches "Ders kayıtları herkese açılamaz" on keeps its courses' PUBLIC recordings from everyone who has no seat, as
+      the platform's and the köşk's switches do (the domain's recording-public-honours-medrese-policy).
+    evidence:
+      - state: lockedPlayer
+      - source: apps/tedrisat/src/course/course.service.ts:751
+      - test: apps/tedrisat/test/e2e/recordings.e2e.spec.ts
+        name: "lists no PUBLIC recording to a visitor while the course's medrese keeps its recordings private"
 
   - id: failed-recording-seen-by-team
     need: A failed Bunny upload is shown to the course team with its reason and a retry, instead of vanishing (MDRS-259).

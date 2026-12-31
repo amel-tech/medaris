@@ -6,15 +6,12 @@
 #     register).
 #   - The follow button is drawn as a node and a transition; what it does is tedris.discover.followKosk.
 #   - Findings it carries: DSC-09 (a: the failed-read box has no heading and no way back), DSC-12 (a course's cover label, when it has
-#     one), DSC-19 (the loading state says nothing), F-4 (the domain's: person ids on the public köşk reads), and one of its own,
+#     one), DSC-19 (the loading state says nothing), and one of its own,
 #     proposed as READKOSK-1 (the not-found state of this address has no <main>). DSC-01 and DSC-02 are the follow button's and belong
 #     to tedris.discover.followKosk. DSC-11 is on Derslerim (my-courses-page.tsx), not on this page.
-#   - F-4, checked on the page: tedrisat answers a signed-in caller the creator's id (ownerId) and every nazım's id (managerIds) on
-#     GET /kosks/{id} (the domain's invariant kosk-person-ids-stay-off-public-reads holds: false). The page reads that answer on the
-#     server and keeps only the manager's NAME (managerName) for its text; the served HTML (the document and its RSC payload) for a
-#     visitor, a stranger and a member holds neither id, and no client component is handed the köşk (FollowButton gets the id, the name
-#     and the flag). So the leak is in the API and does not reach this page. Replay: the effect `getKosk` of the binding reads the
-#     same answer the page read.
+#   - The ids of the people who run the köşk (ownerId, managerIds) are given to those people alone (the domain's invariant
+#     kosk-person-ids-stay-off-public-reads); this page uses the manager's NAME only. Replay: the effect `getKosk` of the binding reads the same
+#     answer the page read.
 schema: delurio-graph/0
 kind: flow
 id: tedris.discover.readKosk
@@ -136,10 +133,10 @@ states:
   readingKosk:
     title: Read the köşk
     description: >-
-      The page's server side asks tedrisat for the köşk with the viewer's token, or with none for a visitor. A 400, a 403 or a 404 is "no such
-      köşk" (an unlisted köşk is a 404 to a caller with no token, and so is a hidden one to anyone who may not open it); any other failure
-      is not an answer about the köşk and is thrown. The signed-in caller's answer carries ownerId and managerIds, the creator's and every
-      nazım's id (F-4), which the page does not use.
+      The page's server side asks tedrisat for the köşk with the viewer's token, or with none for a visitor. A 400, a 403 or a 404 is "no
+      such köşk" (an unlisted köşk is a 404 to a caller with no token, and so is a hidden one to anyone who may not open it); any other
+      failure is not an answer about the köşk and is thrown. The answer carries ownerId and managerIds only for those who run the köşk; the
+      page does not use them.
     includes: ["the köşk with its name, description, number of courses, manager's name and whether it is unlisted"]
     source: apps/tedris/features/courses/actions/index.ts:35
     invoke: { action: getKosk }
@@ -189,10 +186,10 @@ states:
       The page: the way back to Keşfet, the köşk's name, the number of its courses, "Liste dışı" when it is unlisted, the nazım's name, the
       follow button for a signed-in person, the description, "Dersler" with a card per course (or "Bu köşk henüz ders açmadı."), the line
       that invites a visitor, and for a person the köşk knows "Köşk desteleri" (cards, or "Bu köşkün henüz destesi yok."). The badge of a
-      seat sits beside a course's title: "Devam ediyor", "Onay bekliyor" or "Tamamlandı". A card names the medrese that opened the course
-      as a link, "Yüz yüze" when the course is in person, the hocas, and "Sonraki celse <day and clock>" or "Planlı celse yok". Findings:
-      DSC-12 (a cover with a label prints it before the title; the seed's courses have none), F-4 (see the header), and DSC-01, DSC-02
-      on the follow button (tedris.discover.followKosk). The page has no heading of its own for the decks' empty state beyond "Köşk desteleri".
+      seat sits beside a course's title: "Devam ediyor", "Onay bekliyor" or "Tamamlandı". A card names the medrese that opened the course as
+      a link, "Yüz yüze" when the course is in person, the hocas, and "Sonraki celse <day and clock>" or "Planlı celse yok". Findings:
+      DSC-12 (a cover with a label prints it before the title; the seed's courses have none), and DSC-01, DSC-02 on the follow button
+      (tedris.discover.followKosk). The page has no heading of its own for the decks' empty state beyond "Köşk desteleri".
     source: apps/tedris/features/courses/components/kosk-page.tsx:135
     on:
       OPEN_COURSE:

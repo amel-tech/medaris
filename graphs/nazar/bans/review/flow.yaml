@@ -8,7 +8,7 @@
 #     page draws a button only where the flag is true. A ban the caller may not lift shows a sentence instead: "yalnız Medaris
 #     yönetimi" for a Medaris placer, "yalnız onu koyan kademe ya da üstü" for any other.
 #   - `viewerMayEscalate` is true for every open COURSE ban whose person holds no open medrese ban. It does not ask who the person is
-#     now, and the escalate route does not either (finding ban-staff-check-gaps, below the states that touch it).
+#     now; the escalate route does, and refuses a person who runs the course (widen-offered-then-refused, below the states that touch it).
 #   - The two tabs, the scope filter and the name search are three different mechanisms: a tab is a plain link (a full page load, which
 #     clears the search box), the scope filter is a soft navigation that keeps the box, and the search narrows the rows already read in
 #     the browser. The counts on the tabs are the medrese's whole whatever the filters leave of the list (F-B-4).
@@ -47,13 +47,11 @@ scope:
 decisions:
   D1:
     question: >-
-      Should a person who now runs the course or the medrese (a müderris, a ders nazırı, a nazır, a başmüderris, a köşk nazımı, a
-      Medaris nazımı) be offered "Medreseden de yasakla", and should the API refuse to widen a ban onto them? The two create routes
-      refuse such a person (BAN_TARGET_INVALID); the widening routes do not look.
+      Should the row of a person who runs the course or the medrese now (a müderris, a ders nazırı, a nazır, a başmüderris, a köşk
+      nazımı, a Medaris nazımı) offer "Medreseden de yasakla"? The API refuses the widening (BAN_TARGET_INVALID) after the reason is
+      written.
     recommend: >-
-      No: `viewerMayEscalate` is false for a person who holds any of those roles in the medrese or the course, and escalateBan and
-      extendBan answer BAN_TARGET_INVALID as the create routes do, so one check serves all four routes. Until then the page offers a
-      button the API's own rule says should not exist.
+      No: let `viewerMayEscalate` be false for such a person, so that the list offers only what the API takes.
     affects: [listed]
   D2:
     question: >-
@@ -198,16 +196,16 @@ states:
       ("Ders" and the course's title, or "Medrese" with "<medrese> bütün dersleri" and, for a widened ban, "<course> dersinden
       genişletildi"), the reason, who placed it and in what role ("{role} (siz)" when it was the reader), when, and the actions of its
       kademe: a ban the reader's own kademe placed offers "Yasağı kaldır", "Medreseden de yasakla" (a course ban the person holds no
-      medrese ban over) and "Kalıcı yasak talebi aç" (no request yet); a Medaris nazımı's ban offers only "Medreseden de yasakla"
-      and says "Bu yasağı yalnız Medaris yönetimi kaldırabilir."; a köşk nazımı's offers widen and ask and says "Bu yasağı yalnız onu
-      koyan kademe ya da üstü kaldırabilir."; a medrese-wide ban cannot be widened again, so it offers "Yasağı kaldır" and, until a
-      request exists, "Kalıcı yasak talebi aç". In the Kaldırılan tab a row says who lifted
-      it, when and why, and has no action. No focus is set when the page opens (focus-not-set). The tabs and the scope filter ask the
-      server again (reading); the search narrows the rows on the screen. Findings read here: F-B-4 (the tab counts, the rows left by a
-      filter and the search are never announced), ban-staff-check-gaps (the widen button is drawn for a person who runs the course
-      or the medrese now, and the API takes it), BANS-1 (the notice is true of the başmüderris and false of the başnazım), BANS-2
-      (the API sends every ban of the medrese, with no page), BANS-3 (an address that names a course the filter does not list reads
-      as "Bütün kapsamlar" over a narrowed list), MDRS-140 (the badge of a request nothing answers).
+      medrese ban over) and "Kalıcı yasak talebi aç" (no request yet); a Medaris nazımı's ban offers only "Medreseden de yasakla" and
+      says "Bu yasağı yalnız Medaris yönetimi kaldırabilir."; a köşk nazımı's offers widen and ask and says "Bu yasağı yalnız onu koyan
+      kademe ya da üstü kaldırabilir."; a medrese-wide ban cannot be widened again, so it offers "Yasağı kaldır" and, until a request
+      exists, "Kalıcı yasak talebi aç". In the Kaldırılan tab a row says who lifted it, when and why, and has no action. No focus is
+      set when the page opens (focus-not-set). The tabs and the scope filter ask the server again (reading); the search narrows the
+      rows on the screen. Findings read here: F-B-4 (the tab counts, the rows left by a filter and the search are never announced),
+      widen-offered-then-refused (the widen button is drawn for a person who runs the course or the medrese now, and the API refuses
+      it), BANS-1 (the notice is true of the başmüderris and false of the başnazım), BANS-2 (the API sends every ban of the medrese,
+      with no page), BANS-3 (an address that names a course the filter does not list reads as "Bütün kapsamlar" over a narrowed list),
+      MDRS-140 (the badge of a request nothing answers).
     by: human
     goal: true
     on:

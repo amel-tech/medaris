@@ -9,8 +9,7 @@ summary: >-
 # The writer's notes of 15-16 Nov 2026, from the 0.8.0 shape of this file (`drawn`, `built`, `walked`; a need that was
 # built and walked by no e2e and no replay was called `unwalked`). Converted to SPEC.md §13 on 16 Nov 2026 by script.
 #
-# Missing (no code): address-by-handle (P-22, MDRS-294), outage-is-not-a-404 (DSC-10), approval-notice-is-true (MAD-1),
-# head-id-is-not-public (overview-exposes-head-id). Each `missing: none` has no Linear issue found; none was searched for.
+# Missing (no code): address-by-handle (P-22, MDRS-294), outage-is-not-a-404 (DSC-10), approval-notice-is-true (MAD-1). Each `missing: none` has no Linear issue found; none was searched for.
 # Unwalked (code, and no e2e or replay reaches it): in-person-label, no-course-state, unnamed-head-state, no-celse-state,
 # outage-is-not-a-404 is both missing and unwalked (the stack cannot make a read fail).
 # Walked by replay: scenarios member (the main story), visitor (to handed_over.sign_in) and unknown (to notFoundPage) passed in the second invocation
@@ -179,12 +178,12 @@ needs:
 
   - id: head-id-is-not-public
     need: >-
-      Nobody who calls the API without a token learns the başmüderris's account id from the medrese page's data; the page needs
-      the name and the count only.
-    missing: overview-exposes-head-id, decision D3; a finding of the domain, confirmed on the stack. No Linear issue found.
-    note: >-
-      Drawn on the state readingOverview, which the code has: they are not evidence, so that a replay still walks them (SPEC.md
-      §13 leaves out what only missing needs name).
+      Nobody who calls the API without a token learns the başmüderris's account id from the medrese page's data; the page needs the name
+      and the count only.
+    evidence:
+      - state: readingOverview
+      - source: apps/tedrisat/src/madrasah/madrasah.controller.ts:370
+      - source: apps/tedrisat/src/madrasah/anonymous-mask.ts:20
 
   - id: address-by-handle
     need: >-

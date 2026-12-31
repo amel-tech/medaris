@@ -10,8 +10,7 @@
 #   - the answer to an address that has an account and to one that has none is the same page: login.ftl again, "Giriş yap" over
 #     the success status "Daha fazla talimatla kısa sürede bir e-posta almalısınız.", the typed address kept in the user name
 #     field. Only Mailpit tells them apart: a mail comes to the first and none to the second. The page does not say that a
-#     mail was sent: the sentence is Keycloak's stock one (emailSentMessage). The time to answer was 1.15-1.27 s for the
-#     account and 1.09-1.12 s for none (three tries each, local Mailpit; too few to call it a leak).
+#     mail was sent: the sentence is Keycloak's stock one (emailSentMessage).
 #   - an empty submit is the one refusal the page names: Keycloak's "Lütfen kullanıcı adını belirtin." under the field.
 #   - the mailed link opens the new-password page in any browser, as often as the person likes, until a password is saved;
 #     after that the same link ends on error.ftl (a link used once; the 30 minutes of its lifetime, config/keycloak/realms/

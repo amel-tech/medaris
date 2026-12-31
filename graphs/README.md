@@ -7,7 +7,7 @@ the source of tutorials.
 
 A graph says what the code does, not what it should do. Where the code is wrong for its users (a missing name, a focus that is
 lost, an error nobody announces, a refusal that reaches no one), the graph says so as a finding, in the flow's `ui.yaml`
-`rules`. This repository is public: a finding that concerns security is not written here, it goes to the maintainers privately and is fixed first. The register of the findings is kept outside the repository for the same reason. Application code is not changed to fit a graph. The three pilot walks' fixes are not on this branch yet: their code and their graphs come with the walk phase's first commit, and until then those six findings are open here.
+`rules`. This repository is public: a finding that concerns security is not written here, it goes to the maintainers privately and is fixed first. That holds for every file under `graphs/`: a need, a decision, a description, a comment, a binding and a domain invariant say what the product does, and say nothing of a security gap that is still open. The register of the findings is kept outside the repository for the same reason. Application code is not changed to fit a graph. The three pilot walks' fixes are not on this branch yet: their code and their graphs come with the walk phase's first commit, and until then those six findings are open here.
 
 ## What is here
 

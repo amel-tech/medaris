@@ -824,7 +824,7 @@ invariants:
       GET /users admits SYSTEM_ADMIN or a held KOSK_NAZIM, reads users and writes no audit row. GET /users/lookup admits SYSTEM_ADMIN or
       the holder of any live role, reads Keycloak and always writes the audit row user.lookup, found or not. Both match the address exactly
       and return at most one person.
-    note: Neither route asks for the catalogue code user.lookup (invariant user-lookup-needs-user-lookup, MDRS-206), so a Medaris nazımı is refused by both.
+    note: A Medaris nazımı is refused by both.
     source: apps/tedrisat/src/user/user.service.ts:104
 
   - id: lookup-refusal-tells-the-truth

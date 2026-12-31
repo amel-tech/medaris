@@ -12,8 +12,6 @@ summary: >-
 #
 # Gaps of this file, for that merge:
 # missing:   a-permanent-request-is-answered (MDRS-140), bans-reach-the-people-above (MDRS-113),
-# widen-refuses-a-person-who-runs-the-course (finding ban-staff-check-gaps, no issue),
-# a-hoca-is-not-named-over-an-open-ban (same finding, no issue),
 # an-empty-reason-is-told (F-B-6, no issue), the-focus-follows-a-decision (F-B-9, no issue),
 # a-busy-dialog-can-be-left-or-says-it-cannot (BANDEC-1, no issue)
 # unwalked:  every-moved-code-is-told (four of the five codes: BAN_NOT_FOUND, BAN_NOT_ESCALATABLE, BAN_PERMANENT_REQUEST_EXISTS,
@@ -159,25 +157,16 @@ needs:
 
   - id: widen-refuses-a-person-who-runs-the-course
     need: >-
-      A ban cannot be widened, to the köşk or to the medrese, over a person who runs the course or the medrese (müderris, ders
-      nazırı, medrese nazırı, başmüderris, köşk nazımı, Medaris nazımı, the başnazım), as it cannot be placed over them; a refusal
-      is BAN_TARGET_INVALID and the page words it already.
-    missing: >-
-      no Linear issue; finding ban-staff-check-gaps: escalateBan and extendBan never read the person's roles (ban.service.ts:515,
-      :270)
-    note: >-
-      Drawn on the state escalating and on the nodes widenButton and toastWidened, which the code has: they are not evidence, so
-      that a replay still walks them (SPEC.md §13 leaves out what only missing needs name).
-
-  - id: a-hoca-is-not-named-over-an-open-ban
-    need: >-
-      A person an open ban bars from a course or a medrese is not named hoca, başmüderris, köşk nazım or Medaris nazım of it until
-      the ban is lifted, as a ders nazırı and a medrese nazır are refused while barred (COURSE_NAZIR_BARRED,
-      MADRASAH_NAZIR_BARRED); otherwise the ban can later be widened over a person who runs the course.
-    missing: "no Linear issue; finding ban-staff-check-gaps: the müderris, başmüderris and nazım routes look at no ban"
-    note: >-
-      Drawn on the states listed and escalating, which the code has: they are not evidence, so that a replay still walks them
-      (SPEC.md §13 leaves out what only missing needs name).
+      Widening a ban, like placing one, refuses a person who runs the course or the medrese now: a course ban placed before the post
+      cannot be widened over them. The refusal is BAN_TARGET_INVALID and the page words it.
+    evidence:
+      - state: escalating
+      - node: toastInvalid
+      - source: apps/tedrisat/src/ban/ban.service.ts:555
+      - test: apps/tedrisat/test/e2e/madrasah-ban.e2e.spec.ts
+        name: "does not widen the ban of someone who has since become the course's müderris"
+      - scenario: staff
+        binding: graphs/nazar/bans/decide/binding.staff.yaml
 
   - id: an-empty-reason-is-told
     need: >-

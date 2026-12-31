@@ -208,14 +208,15 @@ needs:
 
   - id: kosk-ids-of-people-stay-off-reads
     need: >-
-      Nothing but a name of a köşk's creator or nazım reaches a caller of the public köşk reads, whoever they are; the ids are
+      Nothing but a name of a köşk's creator or nazım reaches a caller of the public köşk reads who does not run the köşk; the ids are
       given where a page needs them.
-    missing: >-
-      F-4: tedrisat answers a signed-in caller ownerId and managerIds on GET /kosks and GET /kosks/{id}; this page does not use or
-      ship them (flow header); no Linear issue
-    note: >-
-      Drawn on the node managerLine, which the code has: they are not evidence, so that a replay still walks them (SPEC.md §13
-      leaves out what only missing needs name).
+    evidence:
+      - node: managerLine
+      - source: apps/tedrisat/src/kosk/anonymous-mask.ts:24
+      - test: apps/tedrisat/test/e2e/kosk.e2e.spec.ts
+        name: "names the people who run a köşk to them alone"
+      - test: apps/tedrisat/test/e2e/public-pages.e2e.spec.ts
+        name: "leaves the ids to those who run the köşk, not to any signed-in caller"
 
   - id: failed-read-box-has-a-heading-and-a-way-back
     need: When the köşk cannot be read, the page still has a heading and a way back to Keşfet.

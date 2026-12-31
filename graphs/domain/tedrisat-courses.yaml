@@ -103,11 +103,11 @@ actions:
         coverHue: { type: integer, minimum: 0, maximum: 360 }
         durationWeeks: { type: integer, minimum: 0 }
         timeZone: { type: string, maxLength: 64, default: Europe/Istanbul, note: "an IANA zone, canonicalised; an offset such as +03:00 is refused" }
-        status: { enum: [DRAFT, PUBLISHED], default: DRAFT, note: "creation takes PUBLISHED without course.publish: see invariant course-create-honours-publish-gates" }
+        status: { enum: [DRAFT, PUBLISHED], default: DRAFT }
         grantsCertificate: { type: boolean }
-        requiresApproval: { type: boolean, note: "taken on creation with only course.open_standalone" }
-        isClosed: { type: boolean, note: "taken on creation with only course.open_standalone" }
-        isUnlisted: { type: boolean, default: false, note: "MDRS-248: in no list or search but the köşk managers' shelf; opened by its link to signed-in callers only; every enrolment waits for approval. Creation asks no settings gate for it (assertMayChangeSettings runs on PATCH and PUT only, course.service.ts:934, :1054)" }
+        requiresApproval: { type: boolean }
+        isClosed: { type: boolean }
+        isUnlisted: { type: boolean, default: false, note: "MDRS-248: in no list or search but the köşk managers' shelf; opened by its link to signed-in callers only; every enrolment waits for approval" }
         coverLabel: { type: string, maxLength: 40 }
         inPerson: { type: boolean, note: "yüz yüze: a label only; never null" }
         imamUserId: { type: string, format: uuid, references: User }
@@ -213,8 +213,7 @@ actions:
       - "creates a CourseMuderris row per listed müderris in list order and one MUDERRIS RoleAssignment per müderris with an account, granted by the caller, the imam flag on imamUserId or on the first account"
       - "writes no audit row of its own (a medrese's opening writes course.open) and does not kick sweepLessonInvitations: a new course has no enrolled talebe"
     note: >-
-      Handler CourseController.create. Authorization is against the parent köşk because the course does not exist yet. The publish,
-      settings and policy gates of assertMayChangeSettings run on PATCH and PUT and not here (invariant course-create-honours-publish-gates).
+      Handler CourseController.create. Authorization is against the parent köşk because the course does not exist yet.
     source: apps/tedrisat/src/course/course.controller.ts:188
 
   listEnrolledCourses:
@@ -1333,19 +1332,6 @@ invariants:
       Changing status needs course.publish; carrying requiresApproval or isClosed needs course.settings; a whole-course save counts only
       the fields that differ from the stored ones, a PATCH every field it carries.
     source: apps/tedrisat/src/course/course.service.ts:958
-
-  - id: course-create-honours-publish-gates
-    rule: >-
-      Opening a course takes the same gates as saving it: status PUBLISHED needs course.publish, requiresApproval and isClosed need
-      course.settings, and switching them off honours the policies.
-    holds: false
-    finding: create-skips-publish-gates
-    note: >-
-      POST /kosks/{koskId}/courses accepts status PUBLISHED, requiresApproval and isClosed on creation with only course.open_standalone:
-      assertMayChangeSettings runs on PATCH and PUT, not on creation (course.service.ts:888-914). A grantee of course.open_standalone
-      can therefore open a course already published and set the approval and openness switches. The köşk nazım holds all three codes
-      anyway; the gap is for a grantee. No inventory finding id: the id is this graph's.
-    source: apps/tedrisat/src/course/course.service.ts:888
 
   - id: course-replace-session-work-needs-session-manage
     rule: >-

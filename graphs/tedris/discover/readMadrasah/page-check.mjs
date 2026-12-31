@@ -4,8 +4,8 @@
 //
 // Reads the page as a caller with no token, once as HTML and once as the flight payload a client navigation asks for (header RSC: 1), and
 // checks, for each, that it carries neither a meeting link (e2e madrasah#2: "never sends the meeting link"; the stack's seeded celses carry
-// https://meet.example.test/... links, so the check can fail) nor the başmüderris's account id (the finding overview-exposes-head-id: the
-// API gives the id to a caller with no token, this page must not pass it on). The id is read from graphs/.local/accounts.env inside this
+// https://meet.example.test/... links, so the check can fail) nor the başmüderris's account id (the
+// API leaves the id out for a caller with no token). The id is read from graphs/.local/accounts.env inside this
 // process and is never printed, never put in argv and never written anywhere. Prints one line and exits 0, or one line on stderr and exits 1.
 import { readFileSync } from "node:fs";
 import { fileURLToPath } from "node:url";

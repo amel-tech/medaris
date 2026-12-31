@@ -7,9 +7,7 @@
 #   - The three screens: "Sayfa bulunamadı" (a deck the API says is not there: no such id, an id that is no uuid, another person's private
 #     deck, a deck that was shared and has been hidden: all four look the same), "Bu sayfayı göremezsin" (a reader who may read the deck is
 #     sent away from its cards and edit pages) and "Bu desteye ulaşılamıyor" (an API 403, which the stack cannot make).
-#   - Findings it carries (the inventory's ids): DCK-14, DCK-15, DCK-16, DCK-28. One is this flow's own, proposed as ACCREF-1 (ui.yaml
-#     `rules`). The label routes' 403-against-404 split (the domain's `label-target-oracle`) is NOT on these pages: see the description of
-#     `notFound`.
+#   - Findings it carries (the inventory's ids): DCK-14, DCK-15, DCK-16, DCK-28.
 #   - Replayed on the stack: privateDeck (the main story), sharedDeck (`--to forbiddenShown`), hiddenDeck (binding.hidden.yaml, `--to notFound`);
 #     see binding.yaml for what was and was not walked.
 schema: delurio-graph/0
@@ -40,7 +38,6 @@ scope:
     - "/decks/study/<id>, which meets the same two answers for a deck it may not read (tedris.decks.study)"
     - "the system bar above the screen, the footer and the toast host (tedris.shell.frame); the skeleton [id]/loading.tsx draws while the read runs, a <main aria-busy> with grey bars and no words, which the refusal replaces"
     - "the second read a reader's page makes, GET /flashcard/decks/summary, for the collection and the copy target: it comes after a successful deck read and a refusal screen never uses it"
-    - "the label routes, which do tell a private deck of someone else from an absent one (403 against 404, the domain's `label-target-oracle`): no page here calls them"
 
 decisions:
   D1:
@@ -51,14 +48,6 @@ decisions:
       page promise one screen "on purpose" (MDRS-43 AC-4), the code draws two (DCK-15), and the second can only be reached by a race that
       the API's second lock exists for. If the screen is kept, its words must not tell a private deck from a missing one.
     affects: [unavailable]
-  D2:
-    question: >-
-      Should a hidden deck that is public still be read by anyone who has its address?
-    recommend: >-
-      No: treat a hidden deck as absent for everyone but its author and the people who may open hidden things. Today only a deck that was
-      shared (a course, köşk or medrese deck) stops being readable; a public one is still served (ACCREF-1).
-    affects: [deciding, forbiddenShown]
-
 context:
   deck:
     values: [missing, private, hidden, own, shared, public, refused]
@@ -69,7 +58,7 @@ context:
       hidden: "the deck was shared with the person through a course, a köşk or a medrese, and has since been hidden"
       own: "the person wrote the deck"
       shared: "the deck is another person's and is shared with them through a course, a köşk or a medrese they are in"
-      public: "the deck is another person's and public (a hidden public deck is still read, ACCREF-1)"
+      public: "the deck is another person's and public, and not hidden (a hidden deck is refused as an absent one is)"
       refused: "the API answers 403 for the deck (a deck that turned private between the guard's read and the handler's)"
   address:
     values: [cards, edit, deck]
@@ -154,14 +143,13 @@ states:
     by: human
     goal: true
     description: >-
-      app/not-found.tsx draws NotFoundState: a <section> named by its h1 "Sayfa bulunamadı", a sentence ("Aradığın sayfa yok ya da artık burada
-      değil…") and one link, "Ana sayfaya dön". The screen is the same for a missing id, a malformed id, another person's private deck and a
-      hidden deck: the same words, the same link, so the person cannot tell which of the four it was. That is what MDRS-43 AC-4 asks, and on
-      these pages it holds: the API's refusal for the three reads here is one answer. (The label routes break it for the labels, 403 for a
-      private deck against 404 for an absent one: the domain's `label-target-oracle`; no screen of this flow calls them.)
-      The segment's loading.tsx has already sent the shell, so the document answers 200 and not 404 (seen; SYS-2 of tedris.shell.systemPages
-      has the same cause). The tab title is whatever the address's own page set: "Tedris" under /cards, "Medaris Tedris" under /edit (DCK-28)
-      and "Desteler | Tedris" under /decks/<id>. No <main> surrounds the section on /decks (DCK-16), and nothing takes the focus.
+      app/not-found.tsx draws NotFoundState: a <section> named by its h1 "Sayfa bulunamadı", a sentence ("Aradığın sayfa yok ya da artık
+      burada değil…") and one link, "Ana sayfaya dön". The screen is the same for a missing id, a malformed id, another person's private
+      deck and a hidden deck: the same words, the same link, so the person cannot tell which of the four it was. That is what MDRS-43 AC-4
+      asks, and on these pages it holds: the API's refusal for the three reads here is one answer. The segment's loading.tsx has already
+      sent the shell, so the document answers 200 and not 404 (seen; SYS-2 of tedris.shell.systemPages has the same cause). The tab title is
+      whatever the address's own page set: "Tedris" under /cards, "Medaris Tedris" under /edit (DCK-28) and "Desteler | Tedris" under
+      /decks/<id>. No <main> surrounds the section on /decks (DCK-16), and nothing takes the focus.
     source: apps/tedris/features/errors/system-page.tsx:43
     on:
       GO_HOME:

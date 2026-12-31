@@ -115,9 +115,7 @@ actions:
       HTTP_400: { status: 400, note: "level is not one of the four values, or madrasahId is not a uuid (ParseEnumPipe, ParseUUIDPipe)" }
     note: >-
       The inventory reads level ALL as no filter; the code does not (the repository compares the köşk's level with the value as it is).
-      Finding explore-lists-hidden: the query has no archivedAt filter on madrasahs (madrasah.repository.ts:1030-1056) while GET /madrasahs and the
-      page leave a hidden medrese out. A hidden medrese's courses are hidden with it, so it appears here with courseCount 0 and its name and handle
-      (and level or field filters drop it, because it has no listed course). Not pinned by discover.e2e.spec.ts. Read from the code, not run.
+
     source: apps/tedrisat/src/madrasah/madrasah.controller.ts:241
 
   getMadrasah: # MadrasahController.findById
@@ -160,7 +158,7 @@ actions:
           type: [object, "null"]
           required: [id, name, courseCount]
           properties:
-            id: { type: string, format: uuid, note: "Keycloak sub of the başmüderris; returned to a caller with no token as well (finding overview-exposes-head-id)" }
+            id: { type: [string, "null"], format: uuid, note: "Keycloak sub of the başmüderris; null for a caller with no token" }
             name: { type: [string, "null"], note: "null while that person has never signed in" }
             courseCount: { type: integer, note: "how many of the medrese's listed courses they teach" }
         courses:
@@ -202,12 +200,8 @@ actions:
         status: 404
         note: "no such medrese or the id is not a uuid (byExistingMadrasah); or the medrese is hidden and the caller may not open it (madrasah.service.ts:114-117)"
         source: apps/tedrisat/src/madrasah/madrasah.controller.ts:110
-    note: >-
-      Finding overview-exposes-head-id (not in the inventory): the controller does not apply the anonymous mask to this response, so headMuderris.id,
-      the başmüderris's Keycloak sub, reaches a caller with no token, although GET /madrasahs/{id} hides nazirIds from that caller for the reason
-      that "a person's id is not for the public" (MDRS-160; the köşk page has a test for it, public-pages.e2e.spec.ts:274, the medrese overview has none).
-      Read from the code, not run.
-    source: apps/tedrisat/src/madrasah/madrasah.controller.ts:355
+    note: A caller with no token reads the başmüderris by name only (maskOverviewForAnonymous, invariant madrasah-head-id-is-not-public).
+    source: apps/tedrisat/src/madrasah/madrasah.controller.ts:370
 
   # ---------------------------------------------------------------------------------------------------------------------------------
   # MadrasahController: the portal's own reads and the platform's management of medreses
@@ -721,7 +715,7 @@ actions:
     route: PATCH /madrasahs/{id}
     summary: Update a medrese's name, description, handle or cover colour
     description: >-
-      Writes the fields sent and updated_at, whether or not the medrese is hidden or passive. No audit row. The medrese's settings screen
+      Writes the fields sent and updated_at, whether or not the medrese is hidden or passive. The medrese's settings screen
       saves name and description through updateMadrasahSettings instead; the two routes overlap on those two fields.
     needs: "AuthGuard + AuthzGuard, @Authz([madrasah.settings_edit, platform.madrasah_edit], byExistingMadrasah). Held by the başmüderris, a nazır granted madrasah.settings_edit, SYSTEM_ADMIN, and a Medaris nazımı granted platform.madrasah_edit"
     body:
@@ -744,9 +738,6 @@ actions:
       MADRASAH_NOT_FOUND: { status: 404, note: "no such medrese or the id is not a uuid (byExistingMadrasah)", source: apps/tedrisat/src/madrasah/madrasah.controller.ts:110 }
       VALIDATION_ERROR: { status: 400, note: "handle pattern, name length, description over 1000, coverHue outside 0..360, an unknown property" }
       AUTHZ_FORBIDDEN: { status: 403, note: "the caller holds neither madrasah.settings_edit nor platform.madrasah_edit on the medrese" }
-    note: >-
-      Finding patch-madrasah-unaudited: this route can change the name, the description and the public handle with no audit_log row, while
-      updateMadrasahSettings (the same name and description) writes madrasah.settings.update and stamps MadrasahSettings.updatedBy.
     source: apps/tedrisat/src/madrasah/madrasah.controller.ts:605
 
   getMadrasahSettings: # MadrasahController.getSettings
@@ -769,7 +760,7 @@ actions:
           properties:
             closedCourseRequired: { type: boolean }
             alwaysApproval: { type: boolean }
-            noPublicRecordings: { type: boolean, note: "stored and shown, and read by nothing that decides (invariant madrasah-no-public-recordings-closes-recordings)" }
+            noPublicRecordings: { type: boolean, note: "on: no PUBLIC recording of the medrese's courses is shown to visitors (invariant madrasah-no-public-recordings-closes-recordings)" }
           note: "all three read false until the first save: no MadrasahSettings row yet"
         updatedAt: { type: [string, "null"], format: date-time, note: "the last save of the settings; null until the first one" }
         updatedBy:
@@ -789,13 +780,14 @@ actions:
     route: PATCH /madrasahs/{id}/settings
     summary: Save the medrese's settings
     description: >-
-      One transaction, the medrese row locked, planned by planSettingsUpdate: text is trimmed, a blank or null description clears it, and a field
-      sent with the value it already has changes nothing. When nothing changes nothing is written (no audit row, updatedAt and updatedBy untouched).
-      Otherwise the Madrasah's name, description and updatedAt (when those changed), an upsert of all three MadrasahSettings policy columns with
-      updatedAt = now() and updatedBy = the caller, and the audit row with the changes. alwaysApproval takes effect at once: every new enrollment
-      in the medrese's courses waits for approval from then on (CourseService.enroll via CourseRepository.forcesApproval, and it closes
-      setting.approval_off). closedCourseRequired is applied when the medrese opens a course and refuses a save that opens it again.
-      noPublicRecordings is stored and nothing reads it.
+      One transaction, the medrese row locked, planned by planSettingsUpdate: text is trimmed, a blank or null description clears it, and a
+      field sent with the value it already has changes nothing. When nothing changes nothing is written (no audit row, updatedAt and
+      updatedBy untouched). Otherwise the Madrasah's name, description and updatedAt (when those changed), an upsert of all three
+      MadrasahSettings policy columns with updatedAt = now() and updatedBy = the caller, and the audit row with the changes. alwaysApproval
+      takes effect at once: every new enrollment in the medrese's courses waits for approval from then on (CourseService.enroll via
+      CourseRepository.forcesApproval, and it closes setting.approval_off). closedCourseRequired is applied when the medrese opens a course
+      and refuses a save that opens it again. noPublicRecordings keeps the PUBLIC recordings of the medrese's courses from visitors from
+      then on.
     needs: "AuthGuard + AuthzGuard, @Authz(madrasah.settings_edit, byExistingMadrasah). Held by the başmüderris, a nazır granted it, and SYSTEM_ADMIN. A Medaris nazımı with only platform.madrasah_edit is refused"
     body:
       type: object
@@ -824,7 +816,7 @@ actions:
           properties:
             closedCourseRequired: { type: boolean }
             alwaysApproval: { type: boolean }
-            noPublicRecordings: { type: boolean, note: "stored and shown, and read by nothing that decides (invariant madrasah-no-public-recordings-closes-recordings)" }
+            noPublicRecordings: { type: boolean, note: "on: no PUBLIC recording of the medrese's courses is shown to visitors (invariant madrasah-no-public-recordings-closes-recordings)" }
           note: "all three read false until the first save: no MadrasahSettings row yet"
         updatedAt: { type: [string, "null"], format: date-time, note: "the last save of the settings; null until the first one" }
         updatedBy:
@@ -1181,8 +1173,8 @@ actions:
     sideEffects:
       - audit:course_request.create
     note: >-
-      Finding two-course-request-routes: this route and createCourseRequest both insert CourseRequest, with different gates and effects (see
-      invariant course-request-routes-agree). Since migration 0067 this route writes course_requests, not the legacy offsite_course_requests.
+      This route and createCourseRequest both insert CourseRequest. Since migration 0067 this route writes course_requests, not the legacy
+      offsite_course_requests.
     source: apps/tedrisat/src/madrasah/course/madrasah-course.controller.ts:220
 
   listOffsiteCourseRequests: # MadrasahCourseController.offsiteRequests
@@ -1277,9 +1269,6 @@ actions:
       MADRASAH_NOT_FOUND: { status: 404, note: "no such medrese or the id is not a uuid (byExistingMadrasah)", source: apps/tedrisat/src/madrasah/madrasah.controller.ts:110 }
       HTTP_400: { status: 400, note: "page or limit is not an integer, courseId is not a uuid, or status is not ENROLLED or COMPLETED" }
       AUTHZ_FORBIDDEN: { status: 403, note: "the caller does not hold madrasah.students_view on the medrese" }
-    note: >-
-      Finding students-read-unaudited: the names and e-mail addresses of the whole medrese's talebe are returned with no audit row, while a
-      course roster read writes course.roster_read (invariant madrasah-students-read-is-audited). Read from the code, not run.
     source: apps/tedrisat/src/madrasah/portal/madrasah-portal.controller.ts:67
 
   getMadrasahDashboard: # MadrasahPortalController.dashboard
@@ -1390,9 +1379,6 @@ actions:
       COURSE_REQUEST_FORBIDDEN: { status: 403, note: "Only the başmüderris of the medrese may send its course requests", source: apps/tedrisat/src/course-request/course-request.service.ts:116 }
       HTTP_400: { status: 400, note: "the köşk id in the path is not a uuid (ParseUUIDPipe)" }
       VALIDATION_ERROR: { status: 400, note: "madrasahId is not a uuid, title or reason blank or too long, an unknown property" }
-    note: >-
-      Finding two-course-request-routes: no audit row here, a hidden köşk is accepted, and a grant of madrasah.offsite_course_request does not
-      pass; requestOffsiteCourse requires the permission, refuses hidden köşks and writes course_request.create.
     source: apps/tedrisat/src/course-request/course-request.controller.ts:63
 
   listCourseRequests: # CourseRequestController.list
@@ -1640,11 +1626,6 @@ invariants:
     rule: >-
       A hidden medrese answers 404 MADRASAH_NOT_FOUND on its page and its overview to everyone except holders of madrasah.hide or
       platform.madrasah_edit, and is left out of the public list, the course list and the hosting list; its directory row stays for the platform.
-    holds: false
-    finding: explore-lists-hidden
-    note: >-
-      GET /madrasahs/explore has no archivedAt filter on madrasahs (madrasah.repository.ts:1030), so a hidden medrese is listed there with courseCount 0,
-      its name and handle. Not pinned by discover.e2e.spec.ts. Read from the code, not run.
     source: apps/tedrisat/src/madrasah/madrasah.service.ts:92
 
   - id: madrasah-status-precedence
@@ -1666,16 +1647,6 @@ invariants:
       the MadrasahSettings upsert and the audit row madrasah.settings.update with the changes.
     source: apps/tedrisat/src/madrasah/madrasah-settings.ts:30
 
-  - id: madrasah-update-is-audited
-    rule: >-
-      Changing a medrese's name, description or public handle writes an audit row, whichever route does it.
-    holds: false
-    finding: patch-madrasah-unaudited
-    note: >-
-      PATCH /madrasahs/{id} writes no audit row, while PATCH /madrasahs/{id}/settings (the same name and description) writes madrasah.settings.update.
-      Read from the code, not run.
-    source: apps/tedrisat/src/madrasah/madrasah.repository.ts:189
-
   - id: madrasah-always-approval-reaches-enrollment
     rule: >-
       With alwaysApproval on, every new enrollment in a course of the medrese is PENDING whatever the course's own requiresApproval says; courses the
@@ -1693,13 +1664,10 @@ invariants:
   - id: madrasah-no-public-recordings-closes-recordings
     rule: >-
       With noPublicRecordings on, no recording of the medrese's courses is shown to someone who cannot read the course's content.
-    holds: false
-    finding: policy-no-public-recordings-inert
     note: >-
-      The policy is stored and loaded as one that would close setting.recordings_public, but no handler asks that code and
-      CourseService.publicRecordingsAllowed reads only the platform and the köşk flags (course.service.ts:861-871), so the switch has no effect.
-      policyNoPublicRecordings appears only in madrasah.repository.ts, madrasah-settings.ts, the schema, the DTOs and tedrisat-authz-context.service.ts.
-    source: apps/tedrisat/src/course/course.service.ts:861
+      The switch is asked when the recordings are read, so a recording already marked PUBLIC is kept back too.
+      recordings.e2e.spec.ts: "lists no PUBLIC recording to a visitor while the course's medrese keeps its recordings private".
+    source: apps/tedrisat/src/course/course.service.ts:876
 
   - id: madrasah-opens-courses-only-with-a-hosting-right
     rule: >-
@@ -1747,28 +1715,15 @@ invariants:
 
   - id: madrasah-head-id-is-not-public
     rule: >-
-      A person's id is not for the public: a caller with no token learns who heads a medrese by name only, never by id, on every route.
-    holds: false
-    finding: overview-exposes-head-id
-    note: >-
-      GET /madrasahs/{id}/overview returns headMuderris.id to a caller with no token; only the page and the list are masked. Not in the inventory;
-      found while writing. Read from the code, not run.
-    source: apps/tedrisat/src/madrasah/madrasah.repository.ts:1222
+      A person's id is not for the public: a caller with no token learns who heads a medrese by name only, never by id.
+    note: "Covered by madrasah.e2e.spec.ts."
+    source: apps/tedrisat/src/madrasah/anonymous-mask.ts:20
 
   - id: madrasah-delete-keeps-its-courses
     rule: >-
       A medrese deleted for real (SYSTEM_ADMIN only) takes its role assignments, settings, hosting rights, course requests and appeals with it, and its
       courses stay in their köşks with madrasah_id null; the audit row madrasah.delete names the caller and the number of courses kept.
     source: apps/tedrisat/src/madrasah/madrasah.repository.ts:205
-
-  - id: madrasah-students-read-is-audited
-    rule: >-
-      Reading the names and e-mail addresses of a medrese's talebe writes an audit row, as reading a course roster does (course.roster_read).
-    holds: false
-    finding: students-read-unaudited
-    note: >-
-      GET /madrasahs/{id}/students returns them for the whole medrese with no audit row. Read from the code, not run.
-    source: apps/tedrisat/src/madrasah/portal/madrasah-portal.controller.ts:67
 
   - id: madrasah-pano-decides-like-the-course-routes
     rule: >-
@@ -1794,14 +1749,3 @@ invariants:
       POST /madrasahs/{id}/offsite-course-requests takes the permission madrasah.offsite_course_request on it. Answering and listing take a held
       KOSK_NAZIM of the köşk or SYSTEM_ADMIN: not a Medaris nazımı, not a başmüderris, not a nazır with grants such as course.manage_all.
     source: apps/tedrisat/src/course-request/course-request.service.ts:205
-
-  - id: course-request-routes-agree
-    rule: >-
-      The two routes that send a course request take the same callers, refuse the same köşks and leave the same audit row.
-    holds: false
-    finding: two-course-request-routes
-    note: >-
-      POST /kosks/{id}/course-requests needs the role itself (a grant of madrasah.offsite_course_request does not pass), checks only that the köşk
-      exists (KoskRepository.exists has no archivedAt filter, kosk.repository.ts:474), so a hidden köşk is accepted, and writes no audit row;
-      POST /madrasahs/{id}/offsite-course-requests needs the permission, refuses hidden köşks and writes course_request.create. Read from the code, not run.
-    source: apps/tedrisat/src/course-request/course-request.service.ts:104

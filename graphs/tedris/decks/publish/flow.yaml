@@ -13,8 +13,6 @@
 #            at :82): a second press in that gap is a 409 and its error toast stands beside the success one. Read from the code, not seen
 #   PUB-3    (new, provisional id) a refused request is told to the author by the badge and, with its reason, by the notification only:
 #            the deck answer carries no reason (flashcard-deck-response.dto.ts:32-36), so the page cannot say why
-#   PUB-4    (new, provisional id) the owner view knows no course deck: the hoca who wrote a course deck is offered "Yayın iste", and the
-#            API takes the request (domain invariant course-deck-staff-use-course-routes, finding deck-manage-private-reaches-course-decks)
 # What was seen and what was read: on 15 Nov 2026 the private card was looked at in Chromium on the local stack, read only, for the seeded deck "Kelime Defterim"
 # of TALEBE (the accessibility snapshot, the badge's markup, the hidden status after the button, document.activeElement). Nothing was pressed, no deck was
 # made, so every other card (pending, published, refused), the toasts, the busy state and every refusal are read from the code and the e2e inventory and are

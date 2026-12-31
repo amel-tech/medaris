@@ -1022,7 +1022,7 @@ actions:
       - "audit:course_nazir.assign (postId, userId, permissions, endsAt)"
       - "audit:permission.self_grant_refused on a refused self-appointment"
       - "reads the realm directory (findById) when the account has no users row"
-    note: "Unlike createCourseNazir this route has no ban check, no check for another seat over the course and no revocation of an earlier post's leftover grants (see the invariant nazir-post-needs-a-clear-seat). Its ceiling is computed from the role default plus köşk-scope grants, not from the engine's effective codes as the course route does; whether any case differs was not run."
+    note: "Its ceiling is computed from the role default plus köşk-scope grants, not from the engine's effective codes as the course route does; whether any case differs was not run."
     source: apps/tedrisat/src/kosk/kosk-grants.controller.ts:89
 
   updateKoskGrant:
@@ -1038,7 +1038,7 @@ actions:
         endsAt:
           type: [string, "null"]
           format: date-time
-          note: 'null or omitted means no end: an omitted value silently removes the end (see the invariant an-edit-cannot-lift-an-end-by-accident)'
+          note: 'null means no end'
     result:
       status: 200
       type: object
@@ -1756,16 +1756,6 @@ invariants:
       audit row that calls toISOString(); a 500 INTERNAL_ERROR with nothing written (one transaction) is expected. The refusal is read from the code and was not run.
     source: apps/tedrisat/src/kosk/kosk-grants.service.ts:178
 
-  - id: an-edit-cannot-lift-an-end-by-accident
-    rule: >-
-      A route that replaces a post's permissions requires the new end explicitly (null means until taken away), so an edit that leaves it out cannot lift an end.
-    holds: false
-    finding: kosk-grant-patch-omitted-end
-    note: >-
-      PATCH /courses/{id}/nazirs/{postId} makes endsAt required and answers 400 VALIDATION_ERROR without it. PATCH /kosks/{id}/grants/{grantId} marks endsAt IsOptional
-      and reads a missing value as null, so a köşk save that leaves it out silently removes the end (kosk-grants.dto.ts:147).
-    source: apps/tedrisat/src/kosk/dto/kosk-grants.dto.ts:147
-
   # What a dismissal and a re-appointment do to what hangs on a seat
   - id: dropped-seat-takes-its-grants
     rule: >-
@@ -1817,19 +1807,6 @@ invariants:
     rule: >-
       A person holds at most one live DERS_NAZIR post in a course (the unique held index on role_assignments); a second is 409 COURSE_NAZIR_EXISTS on both routes that seat one.
     source: apps/tedrisat/src/course/nazir/course-nazir.repository.ts:200
-
-  - id: nazir-post-needs-a-clear-seat
-    rule: >-
-      Whichever route seats a ders nazırı, a person an open ban bars from the course, or who already holds another seat that speaks for them over it (a role at the course,
-      its köşk, its medrese or the platform), is refused, and what an earlier post left open is revoked first, so a post cannot undo a ban.
-    holds: false
-    finding: kosk-grants-skip-course-checks
-    note: >-
-      POST /courses/{id}/nazirs refuses with 409 COURSE_NAZIR_BARRED (course-nazir.service.ts:223) and 409 COURSE_NAZIR_HOLDS_SEAT (course-nazir.repository.ts:232) and revokes
-      the leftovers of an earlier post (course-nazir.repository.ts:247). POST /kosks/{id}/grants writes the same DERS_NAZIR row in the same table and does none of the three
-      (kosk-grants.repository.ts:271-350: it checks only the course and an existing post). A barred talebe can therefore be seated through the köşk page, which the course
-      route's own comment says would undo the ban. Read from the code, not run.
-    source: apps/tedrisat/src/kosk/kosk-grants.repository.ts:271
 
   - id: barred-person-is-not-seated-as-medrese-nazir
     rule: >-

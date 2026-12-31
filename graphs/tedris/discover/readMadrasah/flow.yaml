@@ -14,9 +14,6 @@
 #   MAD-3    (new) the köşk list's name is "<medrese adı> medresesinin derslerini açtığı köşkler": a name that already ends in
 #            "Medresesi" gives "Medresesi medresesinin"
 #   MAD-4    (new) the not-found page this address answers has no <main> landmark (a <section> in a shell that draws none)
-#   overview-exposes-head-id   (the domain's finding, see below) GET /madrasahs/{id}/overview gives the başmüderris's account id to a
-#            caller with no token; this page reads it and draws only the name and the count. Checked on the running stack on 15 Nov
-#            2026: the API answers it; the visitor's page, its flight payload and a signed-in person's page do not carry it.
 # E2E carried: madrasah#1, #2 (the next celse as weekday and clock; the meeting link never reaches the page, as `effects` on the wire),
 # #4, #5 (the 404 on the wire, the text on screen), #6 (as applicantA, who is given the two seats the e2e fixture gives its talebe);
 # anonymous#14, #15, #16. Not carried: madrasah#1's "the unlisted-köşk course is absent" and #3's "Gizli Köşk is absent" (the seed has
@@ -68,15 +65,6 @@ decisions:
       Yes. Let `orNull` keep a 404 as null and throw on anything else, and draw the segment's error state ("Bir şeyler ters gitti"
       with a retry) for an outage, so a medrese that exists is never reported missing (DSC-10).
     affects: [notFoundPage]
-  D3:
-    question: >-
-      Should the overview leave the başmüderris's id out of what it gives a caller with no token, and out of what it gives anyone, since
-      no page uses it?
-    recommend: >-
-      Yes: drop `headMuderris.id` from the response, or mask it as the medrese read masks createdBy and nazirIds (anonymous-mask.ts).
-      See the finding overview-exposes-head-id in ui.yaml `rules`.
-    affects: [readingOverview]
-
 context:
   viewer:
     values: [visitor, member, seatHolder]
@@ -162,12 +150,12 @@ states:
   readingOverview:
     title: Read what the page shows
     description: >-
-      The page reads GET /madrasahs/{id}/overview with the viewer's token (so the person's own seats come back) and asks whether a
-      token exists, together with the medrese. The overview holds the listed courses (each with its hocas, its köşk, the caller's seat and
-      its next celse), the köşks those courses are in and the başmüderris with the number of listed courses they teach. The başmüderris
-      comes with their account id as well, to a caller with no token too; the page reads only the name and the count and sends the id to
-      nobody (overview-exposes-head-id, D3). A null answer is `notFound()` again, now from the page itself, which the layout's own
-      comment says arrives after the response head is sent (a 200 with the not-found markup; not run, no way to make it happen here).
+      The page reads GET /madrasahs/{id}/overview with the viewer's token (so the person's own seats come back) and asks whether a token
+      exists, together with the medrese. The overview holds the listed courses (each with its hocas, its köşk, the caller's seat and its
+      next celse), the köşks those courses are in and the başmüderris with the number of listed courses they teach. A caller with no token
+      gets no account id of the başmüderris; the page reads only the name and the count. A null answer is `notFound()` again, now from the
+      page itself, which the layout's own comment says arrives after the response head is sent (a 200 with the not-found markup; not run,
+      no way to make it happen here).
     source: "apps/tedris/app/madrasahs/[madrasahId]/page.tsx:36"
     invoke: { action: getMadrasahOverview }
     on:

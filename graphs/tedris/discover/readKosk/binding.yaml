@@ -33,7 +33,7 @@ scenarios:
     given: { viewer: stranger, answer: unlisted, shelf: none, manager: named, about: none }
     as: other
     open: '{tedris}/kosks/{readkosk.unlisted}'
-    vars: { who: other, koskId: '{readkosk.unlisted}', ownerState: present, managerCount: 1 }
+    vars: { who: other, koskId: '{readkosk.unlisted}', ownerState: 'null', managerCount: 0 }
     setup:
       - { run: [node, ../tedris/discover/readKosk/kosk-data.mjs, up], expect: 'kosk-data up unlisted made' }
       - { run: [node, ../tedris/discover/readKosk/kosk-data.mjs, measure, other, '{readkosk.unlisted}', now], expect: 'kosk-data measure now' }
@@ -53,7 +53,7 @@ scenarios:
     given: { viewer: memberEmpty, answer: listed, shelf: courses, manager: named, about: written }
     as: talebe
     open: '{tedris}/kosks/{seed.kosk}'
-    vars: { who: talebe, koskId: '{seed.kosk}', ownerState: present, managerCount: 1 }
+    vars: { who: talebe, koskId: '{seed.kosk}', ownerState: 'null', managerCount: 0 }
     setup:
       - { run: [node, ../tedris/discover/readKosk/kosk-data.mjs, measure, talebe, '{seed.kosk}', now], expect: 'kosk-data measure now' }
 
@@ -68,7 +68,7 @@ scenarios:
     given: { viewer: applicant, answer: listed, shelf: courses, manager: named, about: written }
     as: applicantA
     open: '{tedris}/kosks/{seed.kosk}'
-    vars: { who: applicantA, koskId: '{seed.kosk}', ownerState: present, managerCount: 1 }
+    vars: { who: applicantA, koskId: '{seed.kosk}', ownerState: 'null', managerCount: 0 }
     setup:
       - { run: [node, helpers/apply.mjs, applicantA, '{seed.courses.approval}'], expect: PENDING }
       - { run: [node, ../tedris/discover/readKosk/kosk-data.mjs, measure, applicantA, '{seed.kosk}', now], expect: 'kosk-data measure now' }
@@ -99,8 +99,8 @@ states:
   home_opened: { url: '{tedris}/**' }
   left: { url: '{tedris}/discover**' }
 
-# What tedrisat answers the reader who opened the page, F-4 and anonymous#18 in one line: a visitor's answer holds no ownerId and no managerId and
-# still names the manager; a signed-in reader's holds both ids (the ids are never printed). The page draws only the name.
+# What tedrisat answers the reader who opened the page, anonymous#18 in one line: neither a visitor's answer nor that of a signed-in reader who
+# does not run the köşk holds an ownerId or a managerId, and both still name the manager. The page draws only the name.
 effects:
   getKosk:
     - run: [node, ../tedris/discover/readKosk/kosk-data.mjs, summary, '{who}', '{koskId}']

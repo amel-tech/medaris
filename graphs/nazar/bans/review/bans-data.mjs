@@ -21,7 +21,7 @@
 //   sevde    Sevde Yasaklı    a medrese-wide ban widened from "İsâgûcî ile Mantığa Giriş", lifted 2 hours ago by the başmüderris: a row of the Kaldırılan tab
 //   selim    Selim Yasaklı    a COURSE ban on "İsâgûcî ile Mantığa Giriş", lifted 90 minutes ago by the başmüderris: so that this course holds a ban in both tabs
 // `--staff` also makes Ömer a müderris of "Bina ve İzhar Şerhi" (a role_assignments row), which is what binding.staffRow.yaml needs
-// (finding ban-staff-check-gaps). The bans are written with the real accounts' ids as `banned_by` (the başmüderris, the Medaris nazımı,
+// (rule widen-offered-then-refused). The bans are written with the real accounts' ids as `banned_by` (the başmüderris, the Medaris nazımı,
 // the köşk nazımı), so the page names them as it names real placers.
 // Nothing secret is read or printed: the ids come from graphs/.local/seed.json and the accounts' subs, and the SQL runs through the
 // shared helpers (graphs/bindings/helpers/db.mjs).

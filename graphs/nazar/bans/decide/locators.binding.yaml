@@ -69,6 +69,7 @@ nodes:
   # one of three titles and one of five messages (text: oneOf is found by its first only)
   toastMoved: { role: alertdialog, name: '/Yasak kaldırılamadı|Medreseden yasaklanamadı|Talep açılamadı/', hasText: '/liste yenilendi|açılamaz/' }
   toastRefused: { role: alertdialog, name: '/Yasak kaldırılamadı|Medreseden yasaklanamadı|Talep açılamadı/', hasText: '/yalnız onu koyan kademe|yetkiniz yok/' }
+  toastInvalid: { role: alertdialog, name: Medreseden yasaklanamadı, hasText: '/yasaklanamaz/' }
   toastFailed: { role: alertdialog, name: '/Yasak kaldırılamadı|Medreseden yasaklanamadı|Talep açılamadı/', hasText: '/denetleyip|ters gitti/' }
 
   # ---- the dialog: found by its title; the page behind it is inert ----

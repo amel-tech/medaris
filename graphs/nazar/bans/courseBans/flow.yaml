@@ -17,8 +17,8 @@
 #     a refusal worded as a failed read (COURSEBANS-1).
 #   - The list is the course's COURSE bans only. A ban over the whole medrese (or köşk) has no row here and no lift, yet the person is gone
 #     from the picker (the roster marks them barred): COURSEBANS-4.
-#   - "Medreseden de yasakla" is offered on the same terms as in nazar.bans.decide, and the API does not ask who the person is now
-#     (ban-staff-check-gaps, a security finding): see ui.yaml `rules` and the description of `listed`.
+#   - "Medreseden de yasakla" is offered on the same terms as in nazar.bans.decide, a row of a person who runs the course now included; the API
+#     refuses that widening (widen-offered-then-refused in ui.yaml `rules`).
 schema: delurio-graph/0
 kind: flow
 id: nazar.bans.courseBans
@@ -64,16 +64,6 @@ decisions:
       draws), and keep the medrese and köşk lists for their own pages. Until then hide the menu entry for those who hold no list code, or
       say on the page who can use it.
     affects: [forbidden]
-  D2:
-    question: >-
-      Should widening ("Medreseden de yasakla") refuse a person who runs the course or the medrese, as placing a ban does? Today the API's
-      escalateBan never reads the person's roles, and the page offers the button on every open course ban whose person is not barred from
-      the medrese (ban-staff-check-gaps).
-    recommend: >-
-      Yes: run the createBan role check in escalateBan (and extendBan), answer BAN_TARGET_INVALID, and let viewerMayEscalate be false for
-      such a person; refuse to name a hoca or nazım who has an open ban, as a ders nazırı and a medrese nazır are refused. The page already
-      words BAN_TARGET_INVALID.
-    affects: [listed, escalating]
   D3:
     question: >-
       What should the page do for a person who holds madrasah.ban but cannot read the roster? Today "Yasakla" is off and the page says the
@@ -114,7 +104,7 @@ context:
       invalid: "the chosen person runs the course (or the medrese) and cannot be barred: BAN_TARGET_INVALID"
       refused: "the caller may not bar from this course: BAN_FORBIDDEN"
       gone: "the course is no longer there: COURSE_NOT_FOUND"
-      failed: "anything else: the reason is refused (VALIDATION_ERROR), a malformed id (HTTP_400)"
+      failed: "anything else: the person runs the course now (BAN_TARGET_INVALID, on the widening), the reason is refused (VALIDATION_ERROR), a malformed id (HTTP_400)"
   answer:
     values: [done, moved, refused, failed]
     initial: any
@@ -221,7 +211,7 @@ failures:
     from: escalateBan
     moved: [BAN_NOT_FOUND, BAN_ALREADY_LIFTED, BAN_NOT_ESCALATABLE]
     refused: [BAN_FORBIDDEN]
-    failed: [VALIDATION_ERROR, HTTP_400]
+    failed: [BAN_TARGET_INVALID, VALIDATION_ERROR, HTTP_400]
   requesting:
     from: requestPermanentBan
     moved: [BAN_NOT_FOUND, BAN_ALREADY_LIFTED, BAN_PERMANENT_REQUEST_EXISTS, BAN_PERMANENT_REQUEST_INVALID]
@@ -316,17 +306,16 @@ states:
     title: The course's open bans are listed
     description: >-
       The page: the heading, the header's "Yasakla" (off with its reason when no talebe can be chosen: roster none or refused), the tabs
-      "Etkin" and "Kaldırılan" with the course's own counts, the search box, and the table of open bans, newest first. Each row names
-      the person, "Ders" with the course's title, the reason, who placed it (with "(siz)" when the viewer did) and when, and "Yeni"
-      for a ban under 24 hours old. Each row offers only what the API says the caller may do, absent and not disabled: "Yasağı kaldır" where
-      the viewer's kademe reaches the ban's, "Medreseden de yasakla" on a course of a medrese whose person is not barred from the medrese
-      yet, "Kalıcı yasak talebi aç" on an open ban placed below Medaris with no request yet; a row that cannot be lifted says who can
-      ("Bu yasağı yalnız Medaris yönetimi kaldırabilir."). A course with no medrese offers the lift alone. The row of a person barred from
-      the whole medrese or köşk is not here (COURSEBANS-4). The last write's toast stands in the page for its time (`last`). Findings read
-      here: F-B-4 (counts and rows change after a write with no announcement), F-B-9 and F-D2c-8 (after a decision the opener is gone and the
-      focus falls to the page), F-D2c-10 (the sentence that says why "Yasakla" is off is not tied to the button), and, on the "Medreseden de
-      yasakla" button, ban-staff-check-gaps (SECURITY: the API never asks whether the person now teaches the course, so a ban placed before
-      the post can be widened over a hoca; the walk of that is nazar.bans.decide's `staff`).
+      "Etkin" and "Kaldırılan" with the course's own counts, the search box, and the table of open bans, newest first. Each row names the
+      person, "Ders" with the course's title, the reason, who placed it (with "(siz)" when the viewer did) and when, and "Yeni" for a ban
+      under 24 hours old. Each row offers only what the API says the caller may do, absent and not disabled: "Yasağı kaldır" where the
+      viewer's kademe reaches the ban's, "Medreseden de yasakla" on a course of a medrese whose person is not barred from the medrese yet,
+      "Kalıcı yasak talebi aç" on an open ban placed below Medaris with no request yet; a row that cannot be lifted says who can ("Bu yasağı
+      yalnız Medaris yönetimi kaldırabilir."). A course with no medrese offers the lift alone. The row of a person barred from the whole
+      medrese or köşk is not here (COURSEBANS-4). The last write's toast stands in the page for its time (`last`). Findings read here: F-B-4
+      (counts and rows change after a write with no announcement), F-B-9 and F-D2c-8 (after a decision the opener is gone and the focus
+      falls to the page), F-D2c-10 (the sentence that says why "Yasakla" is off is not tied to the button), and, on the "Medreseden de
+      yasakla" button, widen-offered-then-refused (the walk of that is nazar.bans.decide's `staff`).
     by: human
     goal: true
     on:
@@ -508,10 +497,9 @@ states:
       the caller's own kademe and reason, and the course ban stays open (a person already barred from the medrese gets that ban back and
       nothing is written). The talebe's seats the new ban newly bars are told 'erişimin kaldırıldı'; the köşk's nazımları are not told. This
       course's list does not show the new ban (it is not a COURSE ban of this course), only that the row loses its widening button. The API
-      asks the caller's standing at the medrese (madrasah.ban or platform.ban_scoped) and nothing about the person: unlike placing a ban it
-      never reads the person's roles or compares them with the caller (ban.service.ts:515-553), so it does not refuse a person who has since
-      been named hoca, başmüderris or nazım (ban-staff-check-gaps, SECURITY; read from the code, the walk is nazar.bans.decide's `staff`). The
-      dialog stays open while it runs, as for the lift.
+      asks the caller's standing at the medrese (madrasah.ban or platform.ban_scoped), and then, as when a ban is placed, whether the person
+      runs the course or the medrese now: such a person is refused with BAN_TARGET_INVALID (`failed`; the walk is nazar.bans.decide's
+      `staff`). The dialog stays open while it runs, as for the lift.
     invoke: { action: escalateBan }
     on:
       DONE: { guard: "answer == 'done'", target: classify, effect: [widened], source: apps/nazar/features/bans/components/reason-dialog.tsx:73, say: "the toast says 'Medreseden de yasaklandı' and '{name} artık medresenin hiçbir dersine erişemez.'; the row loses its widening button; the medrese-wide ban is not on this list" }

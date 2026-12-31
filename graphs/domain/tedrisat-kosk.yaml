@@ -54,8 +54,8 @@ actions:
             type: object
             properties:
               id: { type: string, format: uuid, references: Kosk }
-              ownerId: { type: [string, "null"], format: uuid, note: "null for a caller with no token" }
-              managerIds: { type: array, items: { type: string, format: uuid }, note: "empty for a caller with no token; the live KOSK_NAZIM holders, oldest grant first, for anyone signed in" }
+              ownerId: { type: [string, "null"], format: uuid, note: "null for a caller who neither opened the köşk nor holds KOSK_NAZIM in it, and for one with no token" }
+              managerIds: { type: array, items: { type: string, format: uuid }, note: "the live KOSK_NAZIM holders, oldest grant first, for one of them and for the köşk's creator; empty for everyone else" }
               managerName: { type: [string, "null"], note: "the oldest live nazım's given and family name; shown to everyone" }
               courseCount: { type: integer, note: "PUBLISHED courses that are not hidden; drafts left out" }
               studentCount: { type: integer, note: "distinct users with an enrollment of any status but REVOKED in a non-hidden course" }
@@ -130,8 +130,9 @@ actions:
       note: >-
         A KoskResponse: the Kosk fields plus managerIds (live KOSK_NAZIM holders, oldest first), managerName, courseCount (PUBLISHED, not
         hidden), studentCount (distinct users with any enrollment but REVOKED in a non-hidden course), muderrisCount (distinct
-        course_muderris rows of non-hidden courses, drafts included), followerCount and isFollowing (false with no token). For a caller
-        with no token ownerId is null and managerIds is [] (maskKoskForAnonymous); a signed-in caller gets both.
+        course_muderris rows of non-hidden courses, drafts included), followerCount and isFollowing (false with no token). ownerId and
+        managerIds are given to the köşk's nazıms and its creator; for everyone else ownerId is null and managerIds is []
+        (maskKoskForReader).
     refusals:
       KOSK_NOT_FOUND:
         status: 404
@@ -176,17 +177,14 @@ actions:
     summary: Follow a köşk as the current talebe
     needs: "AuthGuard + AuthzGuard: @Authz(kosk.view, byParam(KOSK)). Any signed-in caller who may see the köşk"
     description: >-
-      Inserts the KoskFollower row (userId, koskId) with onConflictDoNothing, so it is idempotent and answers true either way. Only that the
-      köşk exists is checked, not that it is shown: see the note.
+      Inserts the KoskFollower row (userId, koskId) with onConflictDoNothing, so it is idempotent and answers true either way. A
+      hidden köşk is followed only by who may open it.
     result: { status: 201, type: boolean, note: "always true" }
     refusals:
       HTTP_401: { status: 401, note: "no token on a route that needs one, or a token that does not verify (AuthGuard, invariant access-token-only): listed because a flow draws what a signed-out caller meets", source: libs/common/src/auth-guard/auth-guard.ts:41 }
-      KOSK_NOT_FOUND: { status: 404, note: "unknown uuid (role resolver for a caller who is not SYSTEM_ADMIN) or no such köşk (service)", source: apps/tedrisat/src/kosk/kosk.service.ts:103 }
+      KOSK_NOT_FOUND: { status: 404, note: "unknown uuid (role resolver for a caller who is not SYSTEM_ADMIN) no such köşk (service), or a hidden köşk to a caller without kosk.manage and platform.kosk_edit (assertMayOpenHidden, kosk.controller.ts:479)", source: apps/tedrisat/src/kosk/kosk.service.ts:103 }
       HTTP_400: { status: 400, note: "the id is no uuid" }
-    note: >-
-      A hidden köşk can be followed by whoever knows its id: the guard's closure covers courses only and the service reads existence
-      alone (kosk.service.ts:277). Inventory F-5, not run.
-    source: apps/tedrisat/src/kosk/kosk.controller.ts:470
+    source: apps/tedrisat/src/kosk/kosk.controller.ts:474
 
   unfollowKosk:
     route: DELETE /kosks/{id}/follow
@@ -1118,15 +1116,12 @@ invariants:
 
   - id: kosk-person-ids-stay-off-public-reads
     rule: >-
-      A person's id, the Keycloak sub, is shown only where a page needs it: the creator's and every nazım's sub are not on the public köşk
-      reads for any caller.
-    holds: false
-    finding: kosk-person-ids-reach-signed-in-callers
+      A person's id, the Keycloak sub, is shown only where a page needs it: the public köşk reads give the creator's and the nazıms' subs
+      to the köşk's own nazıms and its creator, and to nobody else.
     note: >-
-      maskKoskForAnonymous hides ownerId and managerIds only from a caller with no token (anonymous-mask.ts:13). Any signed-in caller gets
-      the creator's sub and every nazım's sub on the public GET /kosks and GET /kosks/{id}, though the file's own comment says no public page
-      needs a person's id. Inventory F-4.
-    source: apps/tedrisat/src/kosk/kosk.controller.ts:182
+      kosk.e2e.spec.ts: "names the people who run a köşk to them alone"; public-pages.e2e.spec.ts: "leaves the ids to those who run the
+      köşk, not to any signed-in caller".
+    source: apps/tedrisat/src/kosk/anonymous-mask.ts:24
 
   - id: kosk-handle-unique
     rule: >-
@@ -1210,12 +1205,9 @@ invariants:
 
   - id: kosk-hidden-cannot-be-followed
     rule: A köşk that answers 404 to the caller cannot be followed by them.
-    holds: false
-    finding: kosk-follow-reaches-hidden
     note: >-
-      POST /kosks/{id}/follow checks only that the köşk exists (kosk.service.ts:277), and the guard's closure covers courses only, so a
-      signed-in caller who knows the id of a hidden köşk can follow it. Not covered by hidden-kosk.e2e.spec.ts; not run. Inventory F-5.
-    source: apps/tedrisat/src/kosk/kosk.service.ts:276
+      kosk.e2e.spec.ts: "answers a hidden köşk with 404 to a stranger, and stores nothing".
+    source: apps/tedrisat/src/kosk/kosk.controller.ts:478
 
   - id: kosk-counters
     rule: >-

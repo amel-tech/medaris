@@ -58,7 +58,7 @@ actions:
     refusals:
       COURSE_NOT_FOUND: { status: 404, source: apps/tedrisat/src/ban/ban.service.ts:128, note: "no course with that id (the first thing checked)" }
       BAN_FORBIDDEN: { status: 403, source: apps/tedrisat/src/ban/ban.service.ts:145, note: "the caller holds none of the codes at that place. Message 'You may not bar a talebe from the whole köşk' (scope KOSK) or 'You may not bar talebe from this course'; context.permission lists the codes" }
-      BAN_TARGET_INVALID: { status: 400, source: apps/tedrisat/src/ban/ban.service.ts:153, note: "userId is the caller ('You cannot bar yourself'), or (:160) the person holds a protected role in the place: for a medrese course any of MUDERRIS, DERS_NAZIR, KOSK_NAZIM, MEDARIS_NAZIM, SYSTEM_ADMIN, MEDRESE_NAZIR, MEDRESE_BASMUDERRIS, otherwise the first five (invariant ban-staff-cannot-be-barred: SYSTEM_ADMIN is never found)" }
+      BAN_TARGET_INVALID: { status: 400, source: apps/tedrisat/src/ban/ban.service.ts:153, note: "userId is the caller ('You cannot bar yourself'), or (:186) the person holds a protected role in the place: for a medrese course any of MUDERRIS, DERS_NAZIR, KOSK_NAZIM, MEDARIS_NAZIM, SYSTEM_ADMIN, MEDRESE_NAZIR, MEDRESE_BASMUDERRIS, otherwise the first five (invariant ban-staff-cannot-be-barred)" }
       VALIDATION_ERROR: { status: 400, source: libs/common/src/pipes/validation.pipe.ts:40, note: "userId not a uuid, scope not COURSE or KOSK, reason missing, blank or over 500, an unknown property" }
       HTTP_400: { status: 400, source: apps/tedrisat/src/ban/ban.controller.ts:86, note: "courseId is not a uuid" }
     sideEffects:
@@ -153,10 +153,10 @@ actions:
       status: 200
       note: "a BanResponse of the new KOSK ban, whose extendedFromCourseId is the course ban's course. The course ban stays open. A person already barred from the köşk gets that standing ban back and nothing is written"
     refusals:
-      BAN_NOT_FOUND: { status: 404, source: apps/tedrisat/src/ban/ban.service.ts:276 }
-      BAN_ALREADY_LIFTED: { status: 409, source: apps/tedrisat/src/ban/ban.service.ts:277 }
-      BAN_TARGET_INVALID: { status: 400, source: apps/tedrisat/src/ban/ban.service.ts:279, note: "'Only a course ban can be widened': the ban's scope is not COURSE. The protected-role check of createBan is not repeated here (invariant ban-staff-cannot-be-barred)" }
-      BAN_FORBIDDEN: { status: 403, source: apps/tedrisat/src/ban/ban.service.ts:290, note: "'You may not widen a ban to the whole köşk'" }
+      BAN_NOT_FOUND: { status: 404, source: apps/tedrisat/src/ban/ban.service.ts:282 }
+      BAN_ALREADY_LIFTED: { status: 409, source: apps/tedrisat/src/ban/ban.service.ts:283 }
+      BAN_TARGET_INVALID: { status: 400, source: apps/tedrisat/src/ban/ban.service.ts:285, note: "'Only a course ban can be widened': the ban's scope is not COURSE; or (:302) the person has come to hold a protected role in the course, its köşk or its medrese, asked again as createBan asks it (invariant ban-staff-cannot-be-barred)" }
+      BAN_FORBIDDEN: { status: 403, source: apps/tedrisat/src/ban/ban.service.ts:297, note: "'You may not widen a ban to the whole köşk'" }
       VALIDATION_ERROR: { status: 400, source: libs/common/src/pipes/validation.pipe.ts:40, note: "scope not KOSK, reason blank or over 500" }
       HTTP_400: { status: 400, source: apps/tedrisat/src/ban/ban.controller.ts:179, note: "banId is not a uuid" }
     sideEffects:
@@ -212,10 +212,11 @@ actions:
       status: 201
       note: "a MadrasahBanResponse of the new MADRASAH ban (madrasahId set, koskId and courseId null, extendedFromCourseId the course's). The course ban stays open. A person already barred from the medrese gets that ban back and nothing is written"
     refusals:
-      BAN_NOT_FOUND: { status: 404, source: apps/tedrisat/src/ban/ban.service.ts:521 }
-      BAN_ALREADY_LIFTED: { status: 409, source: apps/tedrisat/src/ban/ban.service.ts:522 }
-      BAN_NOT_ESCALATABLE: { status: 409, source: apps/tedrisat/src/ban/ban.service.ts:525, note: "the ban is not a COURSE ban, or its course is in no medrese" }
-      BAN_FORBIDDEN: { status: 403, source: apps/tedrisat/src/ban/ban.service.ts:535, note: "'You may not widen a ban to the medrese'. The protected-role check of createMadrasahBan is not repeated here" }
+      BAN_NOT_FOUND: { status: 404, source: apps/tedrisat/src/ban/ban.service.ts:535 }
+      BAN_ALREADY_LIFTED: { status: 409, source: apps/tedrisat/src/ban/ban.service.ts:536 }
+      BAN_NOT_ESCALATABLE: { status: 409, source: apps/tedrisat/src/ban/ban.service.ts:539, note: "the ban is not a COURSE ban, or its course is in no medrese" }
+      BAN_FORBIDDEN: { status: 403, source: apps/tedrisat/src/ban/ban.service.ts:549, note: "'You may not widen a ban to the medrese'" }
+      BAN_TARGET_INVALID: { status: 400, source: apps/tedrisat/src/ban/ban.service.ts:555, note: "the person has come to hold a protected role in the course or its medrese ('Someone who runs this course cannot be barred from it')" }
       VALIDATION_ERROR: { status: 400, source: libs/common/src/pipes/validation.pipe.ts:40, note: "reason blank, missing or over 500" }
       HTTP_400: { status: 400, source: apps/tedrisat/src/ban/ban.controller.ts:221, note: "banId is not a uuid" }
     sideEffects:
@@ -771,7 +772,7 @@ actions:
     refusals:
       AUTHZ_FORBIDDEN: { status: 403, source: apps/tedrisat/src/inactive-scope/inactive-scope.service.ts:68 }
       GRANT_EXPIRY_INVALID: { status: 400, source: apps/tedrisat/src/inactive-scope/inactive-scope.service.ts:244, note: "'The end date is in the past'" }
-      INACTIVE_SCOPE_NOT_FOUND: { status: 404, source: apps/tedrisat/src/inactive-scope/inactive-scope.service.ts:230, note: "'No passive <type> <id>': the scope has a held manager now, is hidden, or does not exist. A scope that never had a manager is NOT refused (invariant inactive-scope-assign-and-view-only-when-passive)" }
+      INACTIVE_SCOPE_NOT_FOUND: { status: 404, source: apps/tedrisat/src/inactive-scope/inactive-scope.service.ts:230, note: "'No passive <type> <id>': the scope has a held manager now, never had one, is hidden, or does not exist (invariant inactive-scope-assign-and-view-only-when-passive)" }
       SELF_GRANT_REFUSED: { status: 403, source: apps/tedrisat/src/inactive-scope/inactive-scope.service.ts:250, note: "S13: userId is the caller and the caller is not SYSTEM_ADMIN, whatever they hold (always: true); the audit row permission.self_grant_refused is written" }
       KOSK_NAZIM_UNKNOWN_ACCOUNT: { status: 404, source: apps/tedrisat/src/inactive-scope/inactive-scope.service.ts:274, note: "'The user directory has no account <id>': neither in users nor in the directory. The code carries the köşk's name for all three types" }
       VALIDATION_ERROR: { status: 400, source: libs/common/src/pipes/validation.pipe.ts:40, note: "userId not a uuid, endsAt not an ISO 8601 date, an unknown property" }
@@ -788,7 +789,7 @@ actions:
     result: { status: 204, note: "no body; the content itself is a page of the web app" }
     refusals:
       AUTHZ_FORBIDDEN: { status: 403, source: apps/tedrisat/src/inactive-scope/inactive-scope.service.ts:68 }
-      INACTIVE_SCOPE_NOT_FOUND: { status: 404, source: apps/tedrisat/src/inactive-scope/inactive-scope.service.ts:230, note: "the scope has a held manager, is hidden or does not exist; nothing is written. A scope that never had a manager is not refused (invariant inactive-scope-assign-and-view-only-when-passive)" }
+      INACTIVE_SCOPE_NOT_FOUND: { status: 404, source: apps/tedrisat/src/inactive-scope/inactive-scope.service.ts:230, note: "the scope has a held manager, never had one, is hidden or does not exist; nothing is written (invariant inactive-scope-assign-and-view-only-when-passive)" }
       HTTP_400: { status: 400, source: apps/tedrisat/src/inactive-scope/inactive-scope.controller.ts:109, note: "type outside KOSK, MADRASAH, COURSE, or id not a uuid" }
     sideEffects:
       - "audit:inactive_scope.view, one row per call, entity the type in lower case, entityId the scope, details {type}; filed under the audit kind OTHER, not CONTENT_READ"
@@ -843,15 +844,14 @@ invariants:
 
   - id: ban-staff-cannot-be-barred
     rule: >-
-      Nobody bars themselves, and nobody who runs the course or the medrese (müderris, ders nazır, köşk nazım, Medaris nazım, SYSTEM_ADMIN;
-      for a medrese course also medrese nazır and başmüderris) can be barred from it, on any route that places a ban.
-    holds: false
-    finding: ban-staff-check-gaps
+      Nobody bars themselves, and a person who holds a protected role (müderris, ders nazır, köşk nazım, Medaris nazım; for a medrese
+      course also medrese nazır and başmüderris) at the place the ban is for cannot be barred from it, whether the ban is placed there
+      or widened to it.
     note: >-
-      The check is made by the two create routes only (ban.service.ts:152 and :483); extendBan and escalateBan skip it, so a widened ban can
-      name a person who has since taken a post. And SYSTEM_ADMIN is in both lists but is a realm role, never a role_assignments row, which
-      is all rolesHeld reads (ban.repository.ts:273), so the başnazım can be barred from a course. Read from the code, not run.
-    source: apps/tedrisat/src/ban/ban-tier.ts:66
+      Widening asks again (assertDoesNotRun), so a person given a post after the course ban is refused with 400 BAN_TARGET_INVALID.
+      ban.service.spec.ts: "does not widen the ban of someone who has come to run the course"; madrasah-ban.e2e.spec.ts: "does not widen
+      the ban of someone who has since become the course's müderris".
+    source: apps/tedrisat/src/ban/ban.service.ts:178
 
   - id: ban-widen-keeps-the-narrow-ban
     rule: >-
@@ -1008,14 +1008,10 @@ invariants:
     rule: >-
       A PUBLIC recording is shown to someone who cannot read the course's content only when the course is not closed and none of the
       recordings policies above it (the platform's, the köşk's, the medrese's) is on.
-    holds: false
-    finding: medrese-recordings-policy-unread
     note: >-
-      publicRecordingsAllowed checks isClosed, the platform's RECORDINGS_NEVER_PUBLIC and the köşk's recordings_never_public, and nothing
-      reads the medrese's policy_no_public_recordings: it is stored, shown, saved and fed to the engine (which closes
-      setting.recordings_public), but a PUBLIC recording of a medrese course is still shown to visitors. Read from the code, not run; the
-      medrese-settings e2e only checks the form saves it.
-    source: apps/tedrisat/src/course/course.service.ts:861
+      publicRecordingsAllowed asks all four when the recordings are read.
+      recordings.e2e.spec.ts: "lists no PUBLIC recording to a visitor while the course's medrese keeps its recordings private".
+    source: apps/tedrisat/src/course/course.service.ts:865
 
   - id: platform-policy-edit-needs-policy-edit
     rule: >-
@@ -1051,15 +1047,10 @@ invariants:
     rule: >-
       A manager may be named, and an open of the content recorded, only for a scope that is passive now: it has had a manager and has
       none, and it is not hidden.
-    holds: false
-    finding: inactive-scope-accepts-new-scope
     note: >-
-      The two routes ask isInactive, which is only 'exists, not hidden, and no manager held now' (inactive-scope.repository.ts:263). It
-      does not ask for a past manager, which the list (lastPosts) and the engine (tedrisat-authz-context.service.ts:101, total above 0) do. So a new köşk, medrese
-      or course that never had a manager is not refused with INACTIVE_SCOPE_NOT_FOUND: assign seats one in it, with only
-      platform.inactive_scopes_manage, and view writes its audit row. The e2e title says 'attended, hidden, new or missing' and tests the
-      first, second and last. Read from the code, not run.
-    source: apps/tedrisat/src/inactive-scope/inactive-scope.repository.ts:263
+      The two routes ask isInactive, the same rule as the list's. inactive-scope.e2e.spec.ts: "gives no manager to a scope that never had
+      one: it is new, not passive".
+    source: apps/tedrisat/src/inactive-scope/inactive-scope.repository.ts:267
 
   - id: inactive-scope-assign-seats-by-type
     rule: >-

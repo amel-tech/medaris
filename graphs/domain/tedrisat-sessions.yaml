@@ -1512,22 +1512,18 @@ invariants:
   - id: recording-visibility-caps
     rule: >-
       An ENROLLED recording is for content readers. A PUBLIC one is also for everyone else, token or not, unless the course is closed
-      (is_closed), the platform policy RECORDINGS_NEVER_PUBLIC is on, or the köşk has recordings_never_public; a pending, removed or
-      barred talebe counts as everyone else.
+      (is_closed), the platform policy RECORDINGS_NEVER_PUBLIC is on, the köşk has recordings_never_public, or the medrese has
+      policy_no_public_recordings; a pending, removed or barred talebe counts as everyone else.
     source: apps/tedrisat/src/course/course.service.ts:861
 
   - id: recording-public-honours-medrese-policy
     rule: >-
       A PUBLIC recording of a medrese course is hidden from visitors when the medrese's policy "no public recordings"
       (madrasah_settings.policy_no_public_recordings) is on, as the köşk's and the platform's flags hide it.
-    holds: false
-    finding: policy-no-public-recordings-inert
     note: >-
-      The policy is stored, edited on the medrese settings route and loaded into the authz policy list, but publicRecordingsAllowed
-      reads only is_closed, the platform policy and the köşk flag, so a PUBLIC recording of a medrese course is still shown to
-      visitors. The schema comment says the other two medrese policies "are kept for the courses and recordings that will read them".
-      setting.recordings_public is closed by the policy in the engine and no handler asks it.
-    source: apps/tedrisat/src/course/course.service.ts:861
+      Asked when the recordings are read: publicRecordingsAllowed reads the medrese's row through medresePolicyKeepsRecordings.
+      recordings.e2e.spec.ts: "lists no PUBLIC recording to a visitor while the course's medrese keeps its recordings private".
+    source: apps/tedrisat/src/course/course.repository.ts:2083
 
   - id: recording-bunny-link-own-library
     rule: >-

@@ -11,8 +11,7 @@ summary: >-
 #
 # For the gaps merge:
 # missing   counts-and-narrowing-are-told (none: F-B-4), a-refusal-says-what-it-is (none: F-B-13), the-list-is-bounded (none: BANS-2),
-# every-ban-reaches-the-people-above (MDRS-113), a-permanent-request-is-answered (MDRS-140; MDRS-194 is the later phase's issue),
-# staff-cannot-be-barred-on-any-route (none: ban-staff-check-gaps)
+# every-ban-reaches-the-people-above (MDRS-113), a-permanent-request-is-answered (MDRS-140; MDRS-194 is the later phase's issue)
 # unwalked  none: each built need has an e2e check (apps/nazar/e2e/bans.e2e.ts) and a unit spec (apps/nazar/test/bans.spec.tsx). No replay has
 # run on this flow yet, so none is named.
 
@@ -135,13 +134,11 @@ needs:
 
   - id: staff-cannot-be-barred-on-any-route
     need: >-
-      Nobody who runs the course or the medrese (a müderris, a ders nazırı, a nazır, a başmüderris, a köşk nazımı, a Medaris
-      nazımı, the başnazım) can be barred from it, whichever route places the ban, and the page never offers to widen a ban onto
-      such a person. Today only the two create routes check; widening a ban does not, and the page offers it
-      (ban-staff-check-gaps, decision D1).
-    missing: >-
-      no issue: a security finding of the domain (invariant ban-staff-cannot-be-barred, holds: false); binding.staffRow.yaml walks
-      it
-    note: >-
-      Drawn on the state listed and on the node escalate, which the code has: they are not evidence, so that a replay still walks
-      them (SPEC.md §13 leaves out what only missing needs name).
+      A ban is not widened over a person who runs the course or the medrese now, as it is not placed on them: the API refuses with
+      BAN_TARGET_INVALID.
+    evidence:
+      - state: listed
+      - source: apps/tedrisat/src/ban/ban.service.ts:555
+      - test: apps/tedrisat/test/e2e/madrasah-ban.e2e.spec.ts
+        name: "does not widen the ban of someone who has since become the course's müderris"
+    note: "The page still offers the button on that row (decision D1); binding.staffRow.yaml walks it."

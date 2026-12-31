@@ -14,7 +14,6 @@
 #     on to the next invalid control (K1, measured here in Chromium, not only in happy-dom as the inventory had it);
 #   - the reasons under the fields are not live regions (REG-2) and the password's rule list vanishes as soon as the
 #     password has a reason of its own (REG-3);
-#   - "Kullanıcı adı zaten var." and "Bu e-posta zaten var." say whether a name or an address has an account (REG-4);
 #   - the verification page offers "Yeniden gönder" at once and refuses it for the first 30 seconds (REG-5, K14); it
 #     uses the old kit (K4), has no focus, and says "siz" where the form said "sen" (K10); every Keycloak page has one tab
 #     title (K2); the privacy link is the production address (K13).
@@ -303,8 +302,7 @@ states:
     description: >-
       Keycloak answers register.ftl again. Every field keeps what was typed, the two password fields are empty (and show their
       rules again), and under Kullanıcı adı the line "Kullanıcı adı zaten var." replaces nothing (the field has no help line)
-      and marks it invalid. On load the first server-invalid control takes the focus. Anyone can learn this way whether a user
-      name has an account (REG-4). The line stays until that field is edited.
+      and marks it invalid. On load the first server-invalid control takes the focus. The line stays until that field is edited.
     source: libs/ui/src/giris/register-form.tsx:180
     by: human
     on:
@@ -316,8 +314,7 @@ states:
     title: The form again, the e-mail address is taken
     description: >-
       As userNameRefused, with the line "Bu e-posta zaten var." under E-posta, in place of the help line "Doğrulama
-      bağlantısını bu adrese göndereceğiz.", and the focus on E-posta. Anyone can learn this way whether an address has an
-      account (REG-4).
+      bağlantısını bu adrese göndereceğiz.", and the focus on E-posta.
     source: libs/ui/src/giris/register-form.tsx:180
     by: human
     on:

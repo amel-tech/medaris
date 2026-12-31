@@ -21,7 +21,6 @@
 #   READCOPY-2  (new, provisional id) a person who may read the deck without being enrolled in it (a ders nazırı or another one of the course's
 #               staff who did not write the deck, the başnazım) is given this reader's page, whose words and "Koleksiyona ekle" assume the enrolled
 #               talebe; the API answers that button with 403 DECK_FORBIDDEN and the toast says "try again"
-# Cross-references: ACCREF-1 (a hidden public deck is still read; tedris.decks.accessRefusals) reaches this page too.
 # E2E carried: decks#22 (the reader's page, no edit control, the progress, "Herkese açık" and its sentence; "no edit control" is carried by `--absent`
 # only), #23 (six at a time, the source line, "Daha fazla göster"), #24 (the copy: "Bir hedef deste seç.", only the own deck of the same kind offered,
 # "Kart destene kopyalandı"; the database rows by `effects`), #25 (take the deck out and put it back), #26 (the deck of an enrolled course, its
@@ -59,7 +58,6 @@ scope:
     - "a deck of more than twelve cards: each press of \"Daha fazla göster\" shows six more (showMore, deck-model.ts:117), so the graph's one step, which shows the rest, is the whole list for a deck of at most twelve"
     - "the reader's progress: the aside shows \"Tamamlanan: n / m kart\" with a percent (an Intl text, aria-hidden, in no catalog) and the graph draws it as it is when the page opens; no step here changes it"
     - "how a deck gets into this page for a person who is not enrolled (READCOPY-2): drawn as the same page, because the code draws it so"
-    - "the hidden deck that is still public (ACCREF-1): the page serves it and the graph draws it as any public deck"
     - "kontenjan and gender: a deck has no seats; gender separation is given and does not touch this flow"
 
 decisions:

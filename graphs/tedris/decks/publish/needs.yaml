@@ -11,8 +11,7 @@ summary: >-
 # The writer's notes of 15-16 Nov 2026, from the 0.8.0 shape of this file (`drawn`, `built`, `walked`; a need that was
 # built and walked by no e2e and no replay was called `unwalked`). Converted to SPEC.md §13 on 16 Nov 2026 by script.
 #
-# Missing (no code, no Linear key): refused-deck-says-why-and-asks-again (DCK-13, PUB-3), stale-page-tells-the-truth (PUB-1, PUB-2),
-# course-deck-is-not-offered-to-the-public (PUB-4)
+# Missing (no code, no Linear key): refused-deck-says-why-and-asks-again (DCK-13, PUB-3), stale-page-tells-the-truth (PUB-1, PUB-2)
 # Unwalked (code, and no e2e and no replay that has passed): take-a-public-deck-back, author-is-told-of-the-answer, reviewers-find-a-waiting-request
 # (its e2e is nizam's deck-review, another flow's)
 # No replay has been run in this phase, so no `walked` names a scenario; the e2e names are the inventory's.
@@ -109,13 +108,3 @@ needs:
       - source: apps/tedrisat/src/deck-review/nizam-deck-requests.controller.ts:109
       - source: apps/nizam/app/talepler/deste-yayin-istekleri/page.tsx:31
     note: its e2e is nizam's deck-review#1-#5, carried by nizam.moderation.reviewDeckPublication
-
-  - id: course-deck-is-not-offered-to-the-public
-    need: >-
-      A deck that belongs to a course is published and taken down only through the course's own routes: the page of the hoca who
-      wrote it offers no "Yayın iste", and the API refuses the request.
-    missing: no Linear issue; PUB-4
-    note: |-
-      Drawn on the state privateDeck, which the code has: they are not evidence, so that a replay still walks them (SPEC.md §13
-      leaves out what only missing needs name).
-      Also drawn as the rule PUB-4.

@@ -32,10 +32,7 @@
 #             dialog says "Medrese düzeyindeki yasak kalkar..." (the other body); lifting the only ban leaves the list empty.
 #   medaris   one course ban the başnazım placed ("Medaris yönetimi"): only "Medreseden de yasakla" and the note "Bu yasağı yalnız
 #             Medaris yönetimi kaldırabilir." (bans#2 a7-a12); widening it works.
-#   staff     a course ban on applicantD, who is then named hoca of the same course (helpers/seat-hoca.mjs, as the başnazım): the row
-#             offers "Medreseden de yasakla" and the API accepts it, so the hoca is barred from the whole medrese. This is the walk
-#             of the finding ban-staff-check-gaps: what the code does, not what it should (it should refuse with BAN_TARGET_INVALID).
-#             The seat is taken away in the teardown before the course goes.
+#             A course ban on a person who is then named hoca of the course (`row: staff`) is binding.staff.yaml's: the API refuses it.
 #   empty     no ban at all: "Etkin yasak yok." (bans#1 a3 reads the table; needs the seed's medrese to hold no open ban, which no
 #             seeded flow makes: a leftover ban of another walk would show here).
 #
@@ -47,8 +44,7 @@
 #     row the page draws; BAN_PERMANENT_REQUEST_EXISTS is walkable the way BAN_ALREADY_LIFTED is (a request made by the API first)
 #     and takes the same transition, so only the lift's words are walked (binding.moved.yaml).
 #   - `not_found` (a medrese that does not exist: Next's 404 page) and the shell's failed read: nazar.shell.errorStates.
-#   - `row: staff` on a ban that Medaris placed, or on a köşk nazım or a Medaris nazım named after the ban: the same hole, the same
-#     transition; no account of the stack can be made one without changing the seed.
+#   - `row: staff` (binding.staff.yaml) on a ban that Medaris placed, or on a köşk nazım or a Medaris nazım named after the ban: the same refusal, the same transition; no account of the stack can be made one without changing the seed.
 #   - the focus after a decision (F-B-9) is not drawn, so it is not checked.
 schema: delurio-graph/0
 kind: binding
@@ -119,34 +115,6 @@ scenarios:
       reasonText: Yeniden değerlendirildi
       who: APPLICANT_C
       liftHas: COURSE lifted
-      widenHas: MADRASAH open
-      askHas: open request
-
-  staff:
-    given: { read: ok, row: staff, answer: done, after: more }
-    as: basmuderris
-    open: '{nazar}/medrese/{seed.madrasah}'
-    enter: { nav: ../../nav, bind: ../../nav/binding.yaml, entry: 'frame:medrese->medreseBans menu' }
-    setup:
-      - run: [node, helpers/course.mjs, make, bansDecide, --madrasah, '{seed.madrasah}', --weeks, '1', --lessons, '1']
-        expect: '"tag":"bansDecide"'
-      # the ban first, while the person is a talebe (a ban on a hoca is refused when it is placed), then the post
-      - run: [node, helpers/madrasah-bans.mjs, up, bansDecide, --course, APPLICANT_D]
-        expect: 'ready: 1 open'
-      - run: [node, helpers/seat-hoca.mjs, '{made.course}', applicantD]
-        expect: 'seat-hoca APPLICANT_D'
-    teardown:
-      - run: [node, helpers/unseat-hoca.mjs, '{made.course}', applicantD]
-        expect: 'unseat-hoca APPLICANT_D'
-      - run: [node, helpers/madrasah-bans.mjs, down, bansDecide, --people, APPLICANT_D]
-        expect: removed
-      - run: [node, helpers/course.mjs, remove, bansDecide]
-        expect: 'course remove bansDecide'
-    vars:
-      reasonText: Yeniden değerlendirildi
-      who: APPLICANT_D
-      liftHas: COURSE lifted
-      # the hole: the API makes the medrese-wide ban over a person who teaches a course of the medrese
       widenHas: MADRASAH open
       askHas: open request
 

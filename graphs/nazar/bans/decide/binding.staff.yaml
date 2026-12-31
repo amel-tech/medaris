@@ -1,0 +1,43 @@
+# nazar.bans.decide, widening a ban over a person who runs the course now: BAN_TARGET_INVALID (escalating FAIL.invalid), on the local stack.
+#   flock <scratchpad>/replay.lock nice -n 10 node /home/taha/delurio-wt/medaris-engine/apps/engine/src/cli.ts replay graphs/nazar/bans/decide \
+#     --bind graphs/nazar/bans/decide/binding.staff.yaml --cover transitions --absent --out <dir>
+# NOT RUN.
+#
+#   staff     a course ban on applicantD, who is then named hoca of the same course (helpers/seat-hoca.mjs, as the başnazım): the row offers
+#             "Medreseden de yasakla" and the API refuses it: an error toast, the dialog stays open, no medrese-wide ban is written. The seat
+#             is taken away in the teardown before the course goes.
+#
+# A file of its own because `call` is left off: a refusal of a server action answers 200 on the page's own address, so its status cannot be
+# compared with the 400 (as in binding.moved.yaml).
+schema: delurio-graph/0
+kind: binding
+extends: ./locators.binding.yaml
+flow: nazar.bans.decide
+
+scenarios:
+  staff:
+    given: { read: ok, row: staff, answer: done, after: more }
+    as: basmuderris
+    open: '{nazar}/medrese/{seed.madrasah}'
+    enter: { nav: ../../nav, bind: ../../nav/binding.yaml, entry: 'frame:medrese->medreseBans menu' }
+    setup:
+      - run: [node, helpers/course.mjs, make, bansDecide, --madrasah, '{seed.madrasah}', --weeks, '1', --lessons, '1']
+        expect: '"tag":"bansDecide"'
+      # the ban first, while the person is a talebe (a ban on a hoca is refused when it is placed), then the post
+      - run: [node, helpers/madrasah-bans.mjs, up, bansDecide, --course, APPLICANT_D]
+        expect: 'ready: 1 open'
+      - run: [node, helpers/seat-hoca.mjs, '{made.course}', applicantD]
+        expect: 'seat-hoca APPLICANT_D'
+    teardown:
+      - run: [node, helpers/unseat-hoca.mjs, '{made.course}', applicantD]
+        expect: 'unseat-hoca APPLICANT_D'
+      - run: [node, helpers/madrasah-bans.mjs, down, bansDecide, --people, APPLICANT_D]
+        expect: removed
+      - run: [node, helpers/course.mjs, remove, bansDecide]
+        expect: 'course remove bansDecide'
+    vars:
+      reasonText: Yeniden değerlendirildi
+      who: APPLICANT_D
+      liftHas: COURSE lifted
+      widenHas: COURSE open
+      askHas: open request
