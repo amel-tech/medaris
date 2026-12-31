@@ -1,6 +1,7 @@
 import { Skeleton } from "@medaris/ui/mds/skeleton";
 import { DEFAULT_TIME_ZONE, resolveTimeZone } from "@medaris/utils";
 import { getLocale } from "next-intl/server";
+import { env } from "~/env";
 import {
   CODES,
   holds,
@@ -101,6 +102,7 @@ export async function RecordingsPage({ courseId }: { courseId: string }) {
         />
       ) : (
         <RecordingsTable
+          courseId={courseId}
           blocks={recordingWeeks(
             course.data,
             recordings.data,
@@ -114,6 +116,7 @@ export async function RecordingsPage({ courseId }: { courseId: string }) {
             course.data.timeZone,
             DEFAULT_TIME_ZONE
           )}
+          tedrisUrl={env.TEDRIS_URL || null}
         />
       )}
     </>

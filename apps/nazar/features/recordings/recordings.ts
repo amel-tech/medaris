@@ -7,6 +7,7 @@ import {
   normalizeMeetingUrl,
   zonedLocalToIso,
 } from "@medaris/utils";
+import { isUuid } from "../courses/courses";
 import {
   DEFAULT_SESSION_MINUTES,
   linkProblem,
@@ -212,6 +213,34 @@ export function hostOf(url: string): string {
   } catch {
     return url;
   }
+}
+
+/**
+ * Where "Aç" opens a recording, in a new tab; null when it has nowhere to go
+ * (the row then says "Bağlantı yok"). A pasted link opens at its host. A
+ * Bunny video opens on its celse's watch page in Tedris, which frames the
+ * player and lets the course team in before talebe: the Bunny library
+ * refuses its player link opened on its own, so the signed link tedrisat
+ * gave is never a link here. The address is on `tedrisUrl`, without the
+ * locale, which Tedris reads from its cookie, and is built only from the
+ * UUIDs, as a notification's is; without `tedrisUrl` a Bunny video has no
+ * link. A recording with no `url` (PROCESSING, or held back from this
+ * caller) has none either, whatever its provider.
+ */
+export function recordingOpenHref(
+  recording: Pick<RecordingFact, "provider" | "url">,
+  where: { courseId: string; lessonId: string },
+  tedrisUrl: string | null
+): string | null {
+  if (!recording.url) return null;
+  if (recording.provider !== "BUNNY") return recording.url;
+  if (!tedrisUrl || !isUuid(where.courseId) || !isUuid(where.lessonId)) {
+    return null;
+  }
+  return new URL(
+    `/courses/${where.courseId}/lessons/${where.lessonId}/izle`,
+    tedrisUrl
+  ).toString();
 }
 
 /**

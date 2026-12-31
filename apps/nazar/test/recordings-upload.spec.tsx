@@ -109,6 +109,10 @@ vi.mock("~/lib/tedrisat-read", () => ({
     return what.includes("recordings") ? state.recordings : state.course;
   },
 }));
+// The page passes Tedris's address to the table, for a Bunny video's "Aç".
+vi.mock("~/env", () => ({
+  env: { TEDRIS_URL: "https://tedris.medaris.test" },
+}));
 vi.mock("~/features/account/reads", () => ({
   getViewer: async () => ({ id: "u-1", timeZone: "Europe/Istanbul" }),
 }));
