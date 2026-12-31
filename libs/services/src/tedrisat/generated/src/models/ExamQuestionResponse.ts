@@ -66,7 +66,7 @@ export interface ExamQuestionResponse {
      */
     options: Array<ExamOptionResponse>;
     /**
-     * 
+     * How the talebe answer it: its own setting, or with `followsExam` its exam's; radio buttons with fewer than two correct options.
      * @type {AnswerMode}
      * @memberof ExamQuestionResponse
      */
@@ -77,6 +77,12 @@ export interface ExamQuestionResponse {
      * @memberof ExamQuestionResponse
      */
     scoring: Scoring | null;
+    /**
+     * It has no setting of its own: with two correct options or more it takes the exam's (d-1207-76). Always sent by the server; optional in the contract.
+     * @type {boolean}
+     * @memberof ExamQuestionResponse
+     */
+    followsExam?: boolean;
     /**
      * 
      * @type {Array<string>}
@@ -162,6 +168,7 @@ export function ExamQuestionResponseFromJSONTyped(json: any, ignoreDiscriminator
         'options': ((json['options'] as Array<any>).map(ExamOptionResponseFromJSON)),
         'answerMode': AnswerModeFromJSON(json['answerMode']),
         'scoring': ScoringFromJSON(json['scoring']),
+        'followsExam': json['followsExam'] == null ? undefined : json['followsExam'],
         'topicIds': json['topicIds'],
         'ownPoints': json['ownPoints'],
         'points': json['points'],
@@ -188,6 +195,7 @@ export function ExamQuestionResponseToJSONTyped(value?: ExamQuestionResponse | n
         'options': ((value['options'] as Array<any>).map(ExamOptionResponseToJSON)),
         'answerMode': AnswerModeToJSON(value['answerMode']),
         'scoring': ScoringToJSON(value['scoring']),
+        'followsExam': value['followsExam'],
         'topicIds': value['topicIds'],
         'ownPoints': value['ownPoints'],
         'points': value['points'],

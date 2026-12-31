@@ -95,6 +95,12 @@ export const onlineExams = table(
     // olsun ama boş kalsın o olmadan sınav yayına alınamasın").
     durationMinutes: integer("duration_minutes"),
     instructions: text("instructions"),
+    // How its questions with two correct options or more are answered and
+    // scored when they have no setting of their own (d-1207-76, the owner,
+    // 7 Dec 2026: "sınav geneli bir ayar da seçilebilir olsun tabi"). Null
+    // is none: each such question is then set on its own.
+    severalCorrectAnswerMode: examAnswerMode("several_correct_answer_mode"),
+    severalCorrectScoring: examScoring("several_correct_scoring"),
     zerothQuestion: text("zeroth_question").default("").notNull(),
     latestStartAt: timestamp("latest_start_at", { withTimezone: true }),
     publishedAt: timestamp("published_at", { withTimezone: true }),
@@ -116,6 +122,11 @@ export const onlineExams = table(
     check(
       "online_exams_kind_lesson_check",
       sql`${t.kind} = 'EXAM' or ${t.lessonId} is null`
+    ),
+    // Check boxes with a scoring, radio buttons without, or no setting.
+    check(
+      "online_exams_several_correct_check",
+      sql`coalesce(${t.severalCorrectAnswerMode} = 'MULTIPLE', false) = (${t.severalCorrectScoring} is not null)`
     ),
   ]
 );
@@ -171,9 +182,10 @@ export const examQuestions = table(
       .notNull(),
     position: integer("position").notNull(),
     text: text("text").default("").notNull(),
-    answerMode: examAnswerMode("answer_mode")
-      .default(AnswerMode.SINGLE)
-      .notNull(),
+    // Its own setting; null takes its exam's for a question with two correct
+    // options or more (`effectiveMode`), and is radio buttons for one with
+    // fewer. Nothing is filled in: the hoca chooses (d-1207-76).
+    answerMode: examAnswerMode("answer_mode"),
     scoring: examScoring("scoring"),
     ownPoints: integer("own_points"),
     // Whether the talebe may write a note on it (MDRS-248, soru notları):
@@ -196,7 +208,7 @@ export const examQuestions = table(
     ),
     check(
       "exam_questions_scoring_check",
-      sql`(${t.answerMode} = 'MULTIPLE') = (${t.scoring} is not null)`
+      sql`coalesce(${t.answerMode} = 'MULTIPLE', false) = (${t.scoring} is not null)`
     ),
   ]
 );

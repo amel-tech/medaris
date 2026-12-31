@@ -10,7 +10,7 @@ import {
   isLocked,
   LATEST_START_DEFAULT_MINUTES,
   lacksOf,
-  modeFits,
+  type ModeSetting,
   type PublishProblem,
   pointsFit,
   pointsFromText,
@@ -20,7 +20,9 @@ import {
   publishedMinutes,
   publishProblems,
   publishTimeProblem,
+  questionModeFits,
   type Scoring,
+  settingFits,
   sharePoints,
   shareText,
   TOPIC_WORDS_MAX,
@@ -46,6 +48,7 @@ import {
   OnlineExamNotFoundError,
   PointsOverTotalError,
   QuestionModeInvalidError,
+  SeveralCorrectInvalidError,
   TopicTooLongError,
 } from "./errors/online-exam.errors";
 import {
@@ -157,6 +160,8 @@ export class OnlineExamService {
       title: draft.title,
       durationMinutes: draft.durationMinutes,
       instructions: draft.instructions,
+      severalCorrectAnswerMode: draft.severalCorrect.answerMode,
+      severalCorrectScoring: draft.severalCorrect.scoring,
       zerothQuestion: draft.zerothQuestion,
       zerothOptions: draft.zerothOptions,
       courseTopics: topics.map((t) => ({
@@ -391,15 +396,44 @@ export class OnlineExamService {
       durationMinutes?: number | null;
       instructions?: string | null;
       topicIds?: string[];
+      severalCorrectAnswerMode?: AnswerMode | null;
+      severalCorrectScoring?: Scoring | null;
+      severalCorrectForAll?: boolean;
     },
     user: AuthenticatedUser
   ): Promise<ExamVersionResponse> {
+    const {
+      version: _,
+      severalCorrectAnswerMode,
+      severalCorrectScoring,
+      ...rest
+    } = input;
+    // Sent together: the mode, and the scoring that goes with check boxes.
+    const severalCorrect: ModeSetting | undefined =
+      severalCorrectAnswerMode === undefined &&
+      severalCorrectScoring === undefined
+        ? undefined
+        : {
+            answerMode: severalCorrectAnswerMode ?? null,
+            scoring: severalCorrectScoring ?? null,
+          };
+    // Check boxes with their scoring, radio buttons without, or none; and
+    // "Hepsine uygula" only with a setting to take.
+    if (severalCorrect !== undefined && !settingFits(severalCorrect)) {
+      throw new SeveralCorrectInvalidError();
+    }
+    if (rest.severalCorrectForAll && !severalCorrect?.answerMode) {
+      throw new SeveralCorrectInvalidError();
+    }
     const w = await this.writeOf(examId, input.version, user);
     // A çalışma seti has no length (MDRS-248).
     if (input.durationMinutes !== undefined) {
       await this.assertKind(examId, ExamKind.EXAM);
     }
-    const { version: _, ...changes } = input;
+    const changes = {
+      ...rest,
+      ...(severalCorrect === undefined ? {} : { severalCorrect }),
+    };
     const { version } = await this.repo.write(
       w,
       {
@@ -432,19 +466,22 @@ export class OnlineExamService {
       version: number;
       text: string;
       options: Array<{ text: string; correct: boolean }>;
-      answerMode: AnswerMode;
+      /** Null, or left out: no setting of its own, its exam's is taken (d-1207-76). */
+      answerMode?: AnswerMode | null;
       scoring?: Scoring | null;
       topicIds: string[];
       talebeNotes?: boolean;
     },
     user: AuthenticatedUser
   ): Promise<ExamQuestionWriteResponse> {
-    const scoring =
-      input.answerMode === AnswerMode.MULTIPLE ? (input.scoring ?? null) : null;
+    const own: ModeSetting = {
+      answerMode: input.answerMode ?? null,
+      scoring:
+        input.answerMode === AnswerMode.MULTIPLE
+          ? (input.scoring ?? null)
+          : null,
+    };
     const correct = input.options.filter((o) => o.correct).length;
-    if (!modeFits(input.answerMode, scoring, correct)) {
-      throw new QuestionModeInvalidError(correct);
-    }
     const w = await this.writeOf(examId, input.version, user);
     const { version } = await this.repo.write(
       w,
@@ -454,17 +491,24 @@ export class OnlineExamService {
         details: {
           options: input.options.length,
           correct,
-          answerMode: input.answerMode,
+          answerMode: own.answerMode,
           topics: input.topicIds.length,
         },
       },
       async (tx) => {
         await this.repo.lockQuestion(tx, examId, questionId);
+        // Checked against the exam's setting as this write finds it, under
+        // the exam's lock: with no setting of its own a question with two
+        // correct options or more needs the exam's.
+        const exam = await this.repo.severalCorrectIn(tx, examId);
+        if (!questionModeFits(own, exam, correct)) {
+          throw new QuestionModeInvalidError(correct);
+        }
         await this.repo.saveQuestion(tx, w, questionId, {
           text: input.text,
           options: input.options,
-          answerMode: input.answerMode,
-          scoring,
+          answerMode: own.answerMode,
+          scoring: own.scoring,
           topicIds: input.topicIds,
           talebeNotes: input.talebeNotes,
         });
@@ -673,6 +717,7 @@ export class OnlineExamService {
       options: q.options,
       answerMode: q.answerMode,
       scoring: q.scoring,
+      followsExam: q.followsExam,
       topicIds: q.topicIds,
       ownPoints: q.ownPoints === null ? null : pointsText(q.ownPoints),
       points: share ? shareText(share) : pointsText(0),

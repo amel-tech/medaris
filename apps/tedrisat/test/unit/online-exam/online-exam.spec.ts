@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import {
   AnswerMode,
   ExamKind,
+  effectiveMode,
   examStatus,
   isLocked,
   lacksOf,
@@ -12,7 +13,9 @@ import {
   pointsText,
   publishProblems,
   publishTimeProblem,
+  questionModeFits,
   Scoring,
+  settingFits,
   sharePoints,
   shareText,
   toMinute,
@@ -103,6 +106,56 @@ describe("online exam rules (MDRS-299)", () => {
     expect(modeFits(AnswerMode.MULTIPLE, Scoring.ANY_CORRECT, 2)).toBe(true);
     expect(modeFits(AnswerMode.MULTIPLE, Scoring.ANY_CORRECT, 1)).toBe(false);
     expect(modeFits(AnswerMode.SINGLE, Scoring.ANY_CORRECT, 2)).toBe(false);
+  });
+
+  // d-1207-76: nothing is filled in for the hoca, and the exam may carry one
+  // setting for its questions with two correct options or more.
+  const none = { answerMode: null, scoring: null };
+  const inShares = {
+    answerMode: AnswerMode.MULTIPLE,
+    scoring: Scoring.IN_SHARES,
+  };
+  const radio = { answerMode: AnswerMode.SINGLE, scoring: null };
+
+  it("fits an exam's setting: none, radio buttons, or check boxes with their scoring", () => {
+    expect(settingFits(none)).toBe(true);
+    expect(settingFits(radio)).toBe(true);
+    expect(settingFits(inShares)).toBe(true);
+    expect(
+      settingFits({ answerMode: AnswerMode.MULTIPLE, scoring: null })
+    ).toBe(false);
+    expect(
+      settingFits({ answerMode: AnswerMode.SINGLE, scoring: Scoring.IN_SHARES })
+    ).toBe(false);
+    expect(settingFits({ answerMode: null, scoring: Scoring.IN_SHARES })).toBe(
+      false
+    );
+  });
+
+  it("lets a question with two correct options go without a setting of its own only when its exam has one", () => {
+    expect(questionModeFits(none, none, 1)).toBe(true);
+    expect(questionModeFits(none, none, 2)).toBe(false);
+    expect(questionModeFits(none, inShares, 2)).toBe(true);
+    expect(questionModeFits(radio, none, 3)).toBe(true);
+    expect(questionModeFits(inShares, none, 2)).toBe(true);
+    expect(questionModeFits(inShares, none, 1)).toBe(false);
+    expect(
+      questionModeFits(
+        { answerMode: null, scoring: Scoring.IN_SHARES },
+        inShares,
+        2
+      )
+    ).toBe(false);
+  });
+
+  it("answers a question by its own setting, else with two correct options by its exam's, else by radio buttons", () => {
+    expect(effectiveMode(radio, inShares, 3)).toEqual(radio);
+    expect(effectiveMode(inShares, radio, 2)).toEqual(inShares);
+    expect(effectiveMode(none, inShares, 2)).toEqual(inShares);
+    expect(effectiveMode(none, radio, 2)).toEqual(radio);
+    // One correct option is radio buttons, whatever the exam says.
+    expect(effectiveMode(none, inShares, 1)).toEqual(radio);
+    expect(effectiveMode(none, none, 2)).toEqual(radio);
   });
 
   it("reads points with a comma or a point, two decimals at most", () => {

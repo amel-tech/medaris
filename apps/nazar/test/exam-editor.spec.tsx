@@ -397,7 +397,7 @@ describe("the exam editor (MDRS-299)", () => {
       text: string;
       options: object[];
       topicIds: string[];
-      answerMode?: string;
+      answerMode?: string | null;
       scoring?: string | null;
     },
     version: number
@@ -412,6 +412,8 @@ describe("the exam editor (MDRS-299)", () => {
         options: body.options.map((o, i) => ({ id: `o${i}`, ...o })),
         answerMode: body.answerMode ?? "SINGLE",
         scoring: body.scoring ?? null,
+        // No setting of its own: it takes the exam's (d-1207-76).
+        followsExam: body.answerMode == null,
         topicIds: body.topicIds,
         ownPoints: null,
         points: "100.00",
@@ -594,6 +596,135 @@ describe("the exam editor (MDRS-299)", () => {
     expect(root.textContent).toContain("Çoklu seçim · Kesirli, yanlış düşer");
     // No own points typed: no points write.
     expect(actions.setExamQuestionPoints).not.toHaveBeenCalled();
+  });
+
+  // d-1207-76: "Tek seçim" and "Hepsi ya da hiç" came chosen, so questions
+  // the hoca meant for check boxes went to the talebe as radio buttons.
+  it("chooses nothing for the hoca on a question with two correct options, and saves only once both are chosen (d-1207-76)", async () => {
+    actions.addExamQuestion.mockResolvedValue({
+      success: true,
+      data: { version: 2, question: { id: "q1" } },
+    });
+    actions.saveExamQuestion.mockImplementation(async (_e, id, body) =>
+      echo(id, body, 3)
+    );
+    const root = await render(wrap(<ExamEditor courseId="c1" draft={draft} />));
+    await click(button(root, "Soru ekle"));
+    await typeInto(textOf(root), "Hangileri kıyasın rüknüdür?");
+    await typeInto(option(root, 1), "Asıl");
+    await typeInto(option(root, 2), "Fer");
+    await typeInto(option(root, 3), "Rivayet");
+    await pickTopic(root, "3. Kıyas");
+    await click(control(root, "checkbox", "Doğru", 0));
+    // One correct option: radio buttons, nothing asked, and it saves.
+    expect(button(root, "Kaydet").disabled).toBe(false);
+    await click(control(root, "checkbox", "Doğru", 1));
+    for (const label of ["Tek seçim", "Çoklu seçim"]) {
+      expect(control(root, "radio", label).getAttribute("aria-checked")).toBe(
+        "false"
+      );
+    }
+    // The exam has no setting: nothing to take, and it says how to choose.
+    expect(root.textContent).not.toContain("Ayarlardaki seçim");
+    expect(root.textContent).toContain("seçmeden soru kaydedilmez");
+    expect(button(root, "Kaydet").disabled).toBe(true);
+    await click(control(root, "radio", "Çoklu seçim"));
+    for (const label of [
+      "Hepsi ya da hiç",
+      "Kesirli, yanlış düşer",
+      "Doğrulardan biri yeterli",
+    ]) {
+      expect(control(root, "radio", label).getAttribute("aria-checked")).toBe(
+        "false"
+      );
+    }
+    expect(button(root, "Kaydet").disabled).toBe(true);
+    await click(control(root, "radio", "Kesirli, yanlış düşer"));
+    expect(button(root, "Kaydet").disabled).toBe(false);
+    await click(button(root, "Kaydet"));
+    await settle();
+    expect(actions.saveExamQuestion).toHaveBeenCalledWith(
+      "e1",
+      "q1",
+      expect.objectContaining({ answerMode: "MULTIPLE", scoring: "IN_SHARES" })
+    );
+  });
+
+  it("sends no setting of its own for a question with one correct option, so a second one asks again (d-1207-76)", async () => {
+    actions.addExamQuestion.mockResolvedValue({
+      success: true,
+      data: { version: 2, question: { id: "q1" } },
+    });
+    actions.saveExamQuestion.mockImplementation(async (_e, id, body) =>
+      echo(id, body, 3)
+    );
+    const root = await render(wrap(<ExamEditor courseId="c1" draft={draft} />));
+    await click(button(root, "Soru ekle"));
+    await typeInto(textOf(root), "Kıyasın rüknü?");
+    await typeInto(option(root, 1), "Asıl");
+    await typeInto(option(root, 2), "Rivayet");
+    await click(control(root, "checkbox", "Doğru", 0));
+    await click(button(root, "Kaydet"));
+    await settle();
+    expect(actions.saveExamQuestion).toHaveBeenCalledWith(
+      "e1",
+      "q1",
+      expect.objectContaining({ answerMode: null, scoring: null })
+    );
+    // Opened again with a second correct option: its radio buttons were no
+    // choice, so nothing is chosen.
+    await click(button(root, "1. soruyu düzenle"));
+    await click(control(root, "checkbox", "Doğru", 1));
+    expect(
+      control(root, "radio", "Tek seçim").getAttribute("aria-checked")
+    ).toBe("false");
+    expect(button(root, "Kaydet").disabled).toBe(true);
+  });
+
+  it("offers the exam's setting on a question with two correct options, chosen, and sends no setting of the question's own (d-1207-76)", async () => {
+    actions.addExamQuestion.mockResolvedValue({
+      success: true,
+      data: { version: 2, question: { id: "q1" } },
+    });
+    actions.saveExamQuestion.mockImplementation(async (_e, id, body) =>
+      echo(id, body, 3)
+    );
+    const withSetting = {
+      ...draft,
+      severalCorrectAnswerMode: "MULTIPLE",
+      severalCorrectScoring: "IN_SHARES",
+    } as unknown as OnlineExamDraftResponse;
+    const root = await render(
+      wrap(<ExamEditor courseId="c1" draft={withSetting} />)
+    );
+    await click(button(root, "Soru ekle"));
+    await typeInto(textOf(root), "Hangileri kıyasın rüknüdür?");
+    await typeInto(option(root, 1), "Asıl");
+    await typeInto(option(root, 2), "Fer");
+    await typeInto(option(root, 3), "Rivayet");
+    await pickTopic(root, "3. Kıyas");
+    await click(control(root, "checkbox", "Doğru", 0));
+    await click(control(root, "checkbox", "Doğru", 1));
+    const fromSettings = control(root, "radio", "Ayarlardaki seçim");
+    expect(fromSettings.getAttribute("aria-checked")).toBe("true");
+    expect(fromSettings.closest("label")?.textContent).toContain(
+      "Çoklu seçim · Kesirli, yanlış düşer"
+    );
+    // Taken from the exam: no scoring is asked in the question.
+    const form = root.querySelector(
+      'form[aria-label$=". soru"]'
+    ) as HTMLElement;
+    expect(form.textContent).not.toContain("Hepsi ya da hiç");
+    await click(button(root, "Kaydet"));
+    await settle();
+    expect(actions.saveExamQuestion).toHaveBeenCalledWith(
+      "e1",
+      "q1",
+      expect.objectContaining({ answerMode: null, scoring: null })
+    );
+    expect(root.textContent).toContain(
+      "Çoklu seçim · Kesirli, yanlış düşer · ayarlardan"
+    );
   });
 
   /** A paste of `text`, as the browser fires it, with what the clipboard holds. */
@@ -1026,6 +1157,111 @@ describe("the exam editor (MDRS-299)", () => {
       | HTMLInputElement
       | HTMLTextAreaElement;
   };
+
+  it("sets how the exam's questions with two correct options are answered, scoring asked with nothing chosen, and sends it only when it changes (d-1207-76)", async () => {
+    actions.saveExamSettings.mockResolvedValue({
+      success: true,
+      data: { version: 2 },
+    });
+    const root = await render(wrap(<ExamEditor courseId="c1" draft={draft} />));
+    const settings = root.querySelector(
+      'form[aria-labelledby="settings-title"]'
+    ) as HTMLElement;
+    expect(
+      control(settings, "radio", "Her soruda ayrı seçilir").getAttribute(
+        "aria-checked"
+      )
+    ).toBe("true");
+    await click(control(settings, "radio", "Çoklu seçim"));
+    for (const label of ["Hepsi ya da hiç", "Kesirli, yanlış düşer"]) {
+      expect(
+        control(settings, "radio", label).getAttribute("aria-checked")
+      ).toBe("false");
+    }
+    // Check boxes with no scoring are not sent: it is asked for.
+    await click(button(root, "Ayarları kaydet"));
+    expect(actions.saveExamSettings).not.toHaveBeenCalled();
+    expect(settings.textContent).toContain("Puanlamayı seçin");
+    await click(control(settings, "radio", "Kesirli, yanlış düşer"));
+    await click(button(root, "Ayarları kaydet"));
+    await settle();
+    expect(actions.saveExamSettings).toHaveBeenLastCalledWith("e1", {
+      title: "Ara sınav",
+      durationMinutes: 60,
+      instructions: null,
+      severalCorrectAnswerMode: "MULTIPLE",
+      severalCorrectScoring: "IN_SHARES",
+      version: 1,
+    });
+    // A save of the length alone leaves the setting out.
+    await typeInto(settingsField("Süre (dakika)"), "45");
+    await click(button(root, "Ayarları kaydet"));
+    await settle();
+    expect(actions.saveExamSettings).toHaveBeenLastCalledWith("e1", {
+      title: "Ara sınav",
+      durationMinutes: 45,
+      instructions: null,
+      version: 2,
+    });
+  });
+
+  it("offers the questions with a setting of their own to take the exam's, once (d-1207-76)", async () => {
+    actions.saveExamSettings.mockResolvedValue({
+      success: true,
+      data: { version: 3 },
+    });
+    const withOwn = {
+      ...draft,
+      questions: [
+        {
+          id: "q1",
+          number: 1,
+          text: "Hangileri?",
+          options: [
+            { id: "o1", text: "Asıl", correct: true },
+            { id: "o2", text: "Fer", correct: true },
+          ],
+          answerMode: "SINGLE",
+          scoring: null,
+          followsExam: false,
+          topicIds: ["t3"],
+          ownPoints: null,
+          points: "100.00",
+          complete: true,
+          lacks: [],
+        },
+      ],
+      version: 2,
+    } as unknown as OnlineExamDraftResponse;
+    const root = await render(
+      wrap(<ExamEditor courseId="c1" draft={withOwn} />)
+    );
+    // Radio buttons on a question with two correct options are said.
+    expect(root.textContent).toContain("Tek seçim");
+    const settings = root.querySelector(
+      'form[aria-labelledby="settings-title"]'
+    ) as HTMLElement;
+    const forAll = "Kendi seçimi olan 1 soru da bunu kullansın";
+    expect(settings.textContent).not.toContain(forAll);
+    await click(control(settings, "radio", "Çoklu seçim"));
+    await click(control(settings, "radio", "Doğrulardan biri yeterli"));
+    await click(control(settings, "checkbox", forAll));
+    await click(button(root, "Ayarları kaydet"));
+    await settle();
+    expect(actions.saveExamSettings).toHaveBeenLastCalledWith(
+      "e1",
+      expect.objectContaining({
+        severalCorrectAnswerMode: "MULTIPLE",
+        severalCorrectScoring: "ANY_CORRECT",
+        severalCorrectForAll: true,
+        version: 2,
+      })
+    );
+    // The question takes the exam's setting at once.
+    expect(root.textContent).toContain(
+      "Çoklu seçim · Doğrulardan biri yeterli · ayarlardan"
+    );
+  });
 
   it("queues the settings after a question save, with the version that save gave", async () => {
     actions.addExamQuestion.mockReturnValue(
@@ -1832,6 +2068,130 @@ describe("the exam editor (MDRS-299)", () => {
     await settle();
     expect(actions.addExamQuestion).toHaveBeenCalledTimes(1);
     expect(actions.saveExamQuestion).toHaveBeenCalledTimes(1);
+  });
+
+  it("marks a question's form with a change not saved in the warning tone, its line in the list too, and the bar goes once it is saved (2026-12-07)", async () => {
+    actions.saveExamQuestion.mockImplementation(async (_e, id, body) =>
+      echo(id, body, 3)
+    );
+    const root = await render(
+      wrap(<ExamEditor courseId="c1" draft={saved()} />)
+    );
+    await click(button(root, "1. soruyu düzenle"));
+    const form = forms(root)[0] as HTMLFormElement;
+    // Opened, nothing changed: no mark.
+    expect(form.hasAttribute("data-unsaved")).toBe(false);
+    expect(root.textContent).not.toContain("Kaydedilmemiş");
+    await typeInto(textOf(root), "Kıyasın kaç rüknü vardır?");
+    expect(form.hasAttribute("data-unsaved")).toBe(true);
+    const bar = form.querySelector("div[data-unsaved]") as HTMLElement;
+    expect(bar.className).toContain("sticky");
+    expect(bar.className).toContain("bg-warning-subtle");
+    expect(bar.textContent).toContain(
+      "Kaydedilmemiş değişiklik var: “Kaydet”e basmadan kaydedilmez."
+    );
+    // "Kaydet" sits in the bar, held in view while the form scrolls.
+    expect(button(bar, "Kaydet")).toBeTruthy();
+    const line = root.querySelector(
+      "[data-question-row][data-unsaved]"
+    ) as HTMLElement;
+    expect(line.textContent).toContain("1. soru");
+    expect(line.textContent).toContain("Kaydedilmemiş");
+    // Typed back as it was: nothing to save, no mark.
+    await typeInto(textOf(root), "Kıyasın rükünleri kaç tanedir?");
+    expect(form.hasAttribute("data-unsaved")).toBe(false);
+    await typeInto(textOf(root), "Kıyasın kaç rüknü vardır?");
+    await click(button(root, "Kaydet"));
+    await settle();
+    expect(root.querySelector("[data-unsaved]")).toBeNull();
+    expect(root.textContent).not.toContain("Kaydedilmemiş");
+  });
+
+  it("asks before Vazgeç drops a change, and keeps it on Soruya dön (2026-12-07)", async () => {
+    const root = await render(
+      wrap(<ExamEditor courseId="c1" draft={saved()} />)
+    );
+    await click(button(root, "1. soruyu düzenle"));
+    await typeInto(textOf(root), "Kıyasın kaç rüknü vardır?");
+    await click(button(root, "Vazgeç"));
+    const ask = () =>
+      document.querySelector("[role=alertdialog]") as HTMLElement | null;
+    expect(ask()?.textContent).toContain(
+      "Açık sorudaki değişiklikler kaydedilmedi"
+    );
+    await click(button(ask() as HTMLElement, "Soruya dön"));
+    await settle();
+    expect(textOf(root).value).toBe("Kıyasın kaç rüknü vardır?");
+    await click(button(root, "Vazgeç"));
+    await click(button(ask() as HTMLElement, "Değişiklikleri bırak"));
+    await settle();
+    expect(forms(root)).toHaveLength(0);
+    expect(actions.saveExamQuestion).not.toHaveBeenCalled();
+    // Nothing changed: Vazgeç closes at once.
+    await click(button(root, "1. soruyu düzenle"));
+    await click(button(root, "Vazgeç"));
+    expect(ask()).toBeNull();
+    expect(forms(root)).toHaveLength(0);
+  });
+
+  it("asks before a new question typed into is dropped for another one (2026-12-07)", async () => {
+    const root = await render(
+      wrap(<ExamEditor courseId="c1" draft={saved()} />)
+    );
+    await click(button(root, "Soru ekle"));
+    await typeInto(textOf(root), "İcmanın rüknü nedir?");
+    await click(button(root, "1. soruyu düzenle"));
+    const ask = () =>
+      document.querySelector("[role=alertdialog]") as HTMLElement | null;
+    expect(ask()?.textContent).toContain(
+      "Açık sorudaki değişiklikler kaydedilmedi"
+    );
+    await click(button(ask() as HTMLElement, "Soruya dön"));
+    await settle();
+    expect(textOf(root).value).toBe("İcmanın rüknü nedir?");
+    await click(button(root, "1. soruyu düzenle"));
+    await click(button(ask() as HTMLElement, "Değişiklikleri bırak"));
+    await settle();
+    expect(forms(root).map((f) => f.getAttribute("aria-label"))).toEqual([
+      "1. soru",
+    ]);
+    // The new one is gone with what was typed in it, leaving no empty row.
+    expect(root.textContent).toContain("Sorular (1)");
+    expect(root.textContent).not.toContain("İcmanın rüknü nedir?");
+  });
+
+  it("has the browser ask before leaving with a change not saved, in a question or in Ayarlar (2026-12-07)", async () => {
+    const leave = () => {
+      const event = new Event("beforeunload", { cancelable: true });
+      window.dispatchEvent(event);
+      return event.defaultPrevented;
+    };
+    const root = await render(
+      wrap(<ExamEditor courseId="c1" draft={saved()} />)
+    );
+    expect(leave()).toBe(false);
+    await click(button(root, "1. soruyu düzenle"));
+    expect(leave()).toBe(false);
+    await typeInto(textOf(root), "Kıyasın kaç rüknü vardır?");
+    expect(leave()).toBe(true);
+    await click(button(root, "Vazgeç"));
+    await click(
+      button(
+        document.querySelector("[role=alertdialog]") as HTMLElement,
+        "Değişiklikleri bırak"
+      )
+    );
+    await settle();
+    expect(leave()).toBe(false);
+    const settings = root.querySelector(
+      'form[aria-labelledby="settings-title"]'
+    ) as HTMLElement;
+    expect(settings.querySelector("[data-unsaved]")).toBeNull();
+    await typeInto(settingsField("Süre (dakika)"), "45");
+    expect(leave()).toBe(true);
+    expect(settings.querySelector("[data-unsaved]")?.textContent).toContain(
+      "Kaydedilmemiş değişiklik var: “Ayarları kaydet”e basmadan kaydedilmez."
+    );
   });
 });
 

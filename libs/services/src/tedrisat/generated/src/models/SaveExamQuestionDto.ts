@@ -60,11 +60,11 @@ export interface SaveExamQuestionDto {
      */
     options: Array<QuestionOptionDto>;
     /**
-     * 
+     * Its own setting. Null or left out is none: it takes the exam's (`severalCorrectAnswerMode`) with two correct options or more, and is radio buttons with fewer. Two correct options or more with none here or on the exam is 400 QUESTION_MODE_INVALID (d-1207-76: nothing is filled in for the hoca).
      * @type {AnswerMode}
      * @memberof SaveExamQuestionDto
      */
-    answerMode: AnswerMode;
+    answerMode?: AnswerMode | null;
     /**
      * Only with MULTIPLE, where it is required.
      * @type {Scoring}
@@ -94,7 +94,6 @@ export function instanceOfSaveExamQuestionDto(value: object): value is SaveExamQ
     if (!('version' in value) || value['version'] === undefined) return false;
     if (!('text' in value) || value['text'] === undefined) return false;
     if (!('options' in value) || value['options'] === undefined) return false;
-    if (!('answerMode' in value) || value['answerMode'] === undefined) return false;
     if (!('topicIds' in value) || value['topicIds'] === undefined) return false;
     return true;
 }
@@ -112,7 +111,7 @@ export function SaveExamQuestionDtoFromJSONTyped(json: any, ignoreDiscriminator:
         'version': json['version'],
         'text': json['text'],
         'options': ((json['options'] as Array<any>).map(QuestionOptionDtoFromJSON)),
-        'answerMode': AnswerModeFromJSON(json['answerMode']),
+        'answerMode': json['answerMode'] == null ? undefined : AnswerModeFromJSON(json['answerMode']),
         'scoring': json['scoring'] == null ? undefined : ScoringFromJSON(json['scoring']),
         'topicIds': json['topicIds'],
         'talebeNotes': json['talebeNotes'] == null ? undefined : json['talebeNotes'],

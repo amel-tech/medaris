@@ -257,6 +257,127 @@ describe("online exams, preparation (e2e)", () => {
     });
   });
 
+  // d-1207-76: nothing is filled in for the hoca, and the exam may carry one
+  // setting for its questions with two correct options or more.
+  it("takes the exam's setting for a question with two correct options and none of its own, and refuses one with neither", async () => {
+    const examId = await newExam();
+    const added = await http()
+      .post(`/online-exams/${examId}/questions`)
+      .set("Authorization", as(CAST.MUDERRIS))
+      .send({ version: 1 })
+      .expect(201);
+    const questionId = added.body.question.id as string;
+    const twoCorrect = [
+      { text: "A", correct: true },
+      { text: "B", correct: true },
+      { text: "C", correct: false },
+    ];
+    const save = (body: object) =>
+      http()
+        .put(`/online-exams/${examId}/questions/${questionId}`)
+        .set("Authorization", as(CAST.MUDERRIS))
+        .send({ text: "Soru", options: twoCorrect, topicIds: [], ...body });
+    const patch = (body: object) =>
+      http()
+        .patch(`/online-exams/${examId}`)
+        .set("Authorization", as(CAST.MUDERRIS))
+        .send(body);
+
+    // No setting here or on the exam: refused, whether null or left out.
+    for (const none of [{ answerMode: null }, {}]) {
+      expect((await save({ version: 2, ...none }).expect(400)).body.code).toBe(
+        "QUESTION_MODE_INVALID"
+      );
+    }
+    // One correct option needs none: radio buttons.
+    const one = await save({
+      version: 2,
+      answerMode: null,
+      options: [
+        { text: "A", correct: true },
+        { text: "B", correct: false },
+      ],
+    }).expect(200);
+    expect(one.body.question).toMatchObject({
+      answerMode: "SINGLE",
+      scoring: null,
+      followsExam: true,
+    });
+
+    // Check boxes without a scoring, or "Hepsine uygula" with no setting.
+    expect(
+      (
+        await patch({
+          version: one.body.version,
+          severalCorrectAnswerMode: "MULTIPLE",
+        }).expect(400)
+      ).body.code
+    ).toBe("SEVERAL_CORRECT_INVALID");
+    expect(
+      (
+        await patch({
+          version: one.body.version,
+          severalCorrectForAll: true,
+        }).expect(400)
+      ).body.code
+    ).toBe("SEVERAL_CORRECT_INVALID");
+    const set = await patch({
+      version: one.body.version,
+      severalCorrectAnswerMode: "MULTIPLE",
+      severalCorrectScoring: "IN_SHARES",
+    }).expect(200);
+    const taken = await save({
+      version: set.body.version,
+      answerMode: null,
+    }).expect(200);
+    expect(taken.body.question).toMatchObject({
+      answerMode: "MULTIPLE",
+      scoring: "IN_SHARES",
+      followsExam: true,
+    });
+    expect(await draft(examId)).toMatchObject({
+      severalCorrectAnswerMode: "MULTIPLE",
+      severalCorrectScoring: "IN_SHARES",
+      questions: [{ answerMode: "MULTIPLE", scoring: "IN_SHARES" }],
+    });
+
+    // Changed, it goes with the exam.
+    const changed = await patch({
+      version: taken.body.version,
+      severalCorrectAnswerMode: "SINGLE",
+      severalCorrectScoring: null,
+    }).expect(200);
+    expect((await draft(examId)).questions[0]).toMatchObject({
+      answerMode: "SINGLE",
+      scoring: null,
+      followsExam: true,
+    });
+    // Taken off, the question keeps what it took as its own: nothing
+    // changes under it unseen.
+    const cleared = await patch({
+      version: changed.body.version,
+      severalCorrectAnswerMode: null,
+      severalCorrectScoring: null,
+    }).expect(200);
+    expect(await draft(examId)).toMatchObject({
+      severalCorrectAnswerMode: null,
+      questions: [{ answerMode: "SINGLE", scoring: null, followsExam: false }],
+    });
+
+    // "Hepsine uygula": its own setting goes, the exam's is taken.
+    await patch({
+      version: cleared.body.version,
+      severalCorrectAnswerMode: "MULTIPLE",
+      severalCorrectScoring: "ANY_CORRECT",
+      severalCorrectForAll: true,
+    }).expect(200);
+    expect((await draft(examId)).questions[0]).toMatchObject({
+      answerMode: "MULTIPLE",
+      scoring: "ANY_CORRECT",
+      followsExam: true,
+    });
+  });
+
   it("shares the points left exactly, and refuses own points past 100", async () => {
     const examId = await newExam();
     let version = 1;

@@ -50,9 +50,11 @@ import { textProps } from "../arabic";
 import { setExamQuestionTalebeNotes } from "../notes-actions";
 import {
   type AnswerModeValue,
+  effectiveMode,
   lacksOf,
+  type ModeSettingValue,
   minutesFromText,
-  modeFits,
+  NO_SETTING,
   nextFreeNumber,
   OPTION_FIELDS,
   OPTION_TEXT_MAX,
@@ -61,12 +63,15 @@ import {
   optionLetter,
   optionsToSave,
   ownHundredthsOf,
+  ownSettingOf,
   pastedOptions,
   pointsFromText,
   pointsText,
+  questionModeFits,
   READS_AGAIN,
   readUnsaved,
   type ScoringValue,
+  settingFits,
   sharesOf,
   spreadOptions,
   type UnsavedQuestion,
@@ -104,7 +109,8 @@ type QuestionBody = {
   text: string;
   options: Array<{ text: string; correct: boolean }>;
   topicIds: string[];
-  answerMode: AnswerModeValue;
+  /** Its own setting; null takes the exam's (d-1207-76). */
+  answerMode: AnswerModeValue | null;
   scoring: ScoringValue | null;
   /** Own points in hundredths; null shares what the others leave. */
   points: number | null;
@@ -120,6 +126,28 @@ const settingsOf = (
   title: draft.title,
   instructions: draft.instructions ?? null,
   ...(practice ? {} : { durationMinutes: draft.durationMinutes }),
+  severalCorrectAnswerMode: draft.severalCorrectAnswerMode ?? null,
+  severalCorrectScoring: draft.severalCorrectScoring ?? null,
+});
+
+/** The exam's "Çok doğrulu sorular" setting as the page holds it. */
+const severalCorrectOf = (settings: ExamSettings): ModeSettingValue => ({
+  answerMode: settings.severalCorrectAnswerMode ?? null,
+  scoring: settings.severalCorrectScoring ?? null,
+});
+
+const correctCountOf = (q: { options: ReadonlyArray<{ correct: boolean }> }) =>
+  q.options.filter((o) => o.correct).length;
+
+/** How a question is answered as the talebe will get it: its own setting, or the exam's. */
+const shownModeOf = (q: Question, exam: ModeSettingValue) =>
+  effectiveMode(ownSettingOf(q), exam, correctCountOf(q));
+
+/** A question's own setting written onto the page's copy: none is the exam's. */
+const withOwnSetting = (own: ModeSettingValue) => ({
+  answerMode: own.answerMode ?? ("SINGLE" as const),
+  scoring: own.scoring,
+  followsExam: own.answerMode === null,
 });
 
 /** A question's own points as typed: on their way, refused, or the API's. */
@@ -147,8 +175,10 @@ function keptOver(
       text: item.text,
       options: item.options.map((o, i) => ({ id: `kept-${i}`, ...o })),
       topicIds: item.topicIds,
-      answerMode: item.answerMode,
-      scoring: item.scoring,
+      ...withOwnSetting({
+        answerMode: item.answerMode ?? null,
+        scoring: item.scoring ?? null,
+      }),
       wantedPoints: item.points,
       ...(item.talebeNotes === undefined
         ? {}
@@ -230,6 +260,8 @@ export function ExamEditor({
   );
   const [typing, setTyping] = useState(false);
   const [changed, setChanged] = useState(false);
+  // "Ayarlar" holds a change not saved yet: leaving the page asks too.
+  const [settingsChanged, setSettingsChanged] = useState(false);
   // What waits on "Değişiklikleri bırak": a saved question's form holds a
   // change, and opening another form would drop it unseen (MDRS-248).
   const [dropThen, setDropThen] = useState<(() => void) | null>(null);
@@ -242,13 +274,15 @@ export function ExamEditor({
   );
   const notesSet = useRef(new Map<string, boolean>());
 
-  // Leaving while a write is on its way loses it: the browser asks first.
+  // Leaving while a write is on its way loses it, and so does leaving with a
+  // change the hoca has not saved (a question's form, or "Ayarlar"): the
+  // browser asks first.
   useEffect(() => {
-    if (inFlight === 0) return;
+    if (inFlight === 0 && !changed && !settingsChanged) return;
     const hold = (event: BeforeUnloadEvent) => event.preventDefault();
     window.addEventListener("beforeunload", hold);
     return () => window.removeEventListener("beforeunload", hold);
-  }, [inFlight]);
+  }, [inFlight, changed, settingsChanged]);
 
   // What was typed and not saved is kept in this browser: a reload after a
   // new version of Medaris, or a closed tab, brings it back to try again.
@@ -273,8 +307,7 @@ export function ExamEditor({
         text: q.text,
         options: q.options.map((o) => ({ text: o.text, correct: o.correct })),
         topicIds: q.topicIds,
-        answerMode: q.answerMode as AnswerModeValue,
-        scoring: (q.scoring ?? null) as ScoringValue | null,
+        ...ownSettingOf(q),
         points: typedOwnOf(q),
         talebeNotes: takesNotes(q, kind),
       }));
@@ -381,6 +414,8 @@ export function ExamEditor({
   const topicIdOf = useRef(new Map<string, string>());
   const topicsRemoved = useRef(new Set<string>());
   const settingsSaves = useRef(0);
+  const forAllWaiting = useRef(false);
+  const severalWaiting = useRef(false);
   const idOf = (key: string) =>
     serverIdOf.current.get(key) ?? (key.startsWith("local-") ? "" : key);
 
@@ -404,8 +439,7 @@ export function ExamEditor({
       text: body.text,
       options: body.options.map((o, i) => ({ id: `${key}-${i}`, ...o })),
       topicIds: body.topicIds,
-      answerMode: body.answerMode,
-      scoring: body.scoring,
+      ...withOwnSetting(body),
       wantedPoints: body.points,
       talebeNotes: body.talebeNotes,
       lacks,
@@ -506,23 +540,71 @@ export function ExamEditor({
   // The settings are one more write in the same queue: it names the version
   // the write before it gave, and only the latest save draws its answer. A
   // failure keeps what was typed on the page and offers it again.
-  const saveSettings = (next: ExamSettings) => {
+  const saveSettings = (sent: ExamSettings) => {
     const save = ++settingsSaves.current;
     const latest = () => settingsSaves.current === save;
     const failed = () => {
       if (latest()) setSettingsState("failed");
     };
+    // "Hepsine uygula" goes with the save, and with "Yeniden dene" after it
+    // failed, until one is taken; the page keeps only the setting.
+    const { severalCorrectForAll: asked, ...next } = sent;
+    const severalCorrectForAll = asked || forAllWaiting.current;
+    forAllWaiting.current = severalCorrectForAll;
+    const before = severalCorrectOf(settings);
+    const after = severalCorrectOf(next);
+    // The setting is sent only when it changes (and again by "Yeniden dene"
+    // until one is taken): a save of the title alone names nothing an API
+    // without it would refuse.
+    const sendSeveral =
+      before.answerMode !== after.answerMode ||
+      before.scoring !== after.scoring ||
+      severalCorrectForAll ||
+      severalWaiting.current;
+    severalWaiting.current = sendSeveral;
+    const {
+      severalCorrectAnswerMode: _mode,
+      severalCorrectScoring: _scoring,
+      ...rest
+    } = next;
+    // The questions as the server will leave them (the API's updateExam):
+    // every one takes the setting, or, with it taken off, those that took
+    // it keep it as their own.
+    if (severalCorrectForAll) {
+      setQuestions((all) =>
+        all.map((q) => ({ ...q, ...withOwnSetting(NO_SETTING) }))
+      );
+    } else if (before.answerMode !== null && after.answerMode === null) {
+      setQuestions((all) =>
+        all.map((q) =>
+          q.followsExam && correctCountOf(q) >= 2
+            ? { ...q, ...withOwnSetting(before) }
+            : q
+        )
+      );
+    }
     setSettings(next);
     setSettingsState("pending");
     enqueue(async () => {
       try {
         const saved = await saveExamSettings(draft.id, {
-          ...next,
+          ...rest,
+          ...(sendSeveral
+            ? {
+                severalCorrectAnswerMode: after.answerMode,
+                severalCorrectScoring: after.scoring,
+              }
+            : {}),
+          ...(severalCorrectForAll ? { severalCorrectForAll } : {}),
           version: version.current,
         });
         if (!went(saved) || !("data" in saved)) return failed();
         version.current = saved.data.version;
-        if (latest()) setSettingsState("saved");
+        if (latest()) {
+          forAllWaiting.current = false;
+          severalWaiting.current = false;
+          setSettingsState("saved");
+        }
       } catch (error) {
         threw(error);
         failed();
@@ -632,11 +714,12 @@ export function ExamEditor({
       ?.focus();
 
   /**
-   * Another form opens only once the open one's change is kept or let go: a
-   * saved question's form with a change asks first; otherwise it goes on.
+   * Another form opens, or the open one closes, only once its change is kept
+   * or let go: a form with a change asks first, a new question's too, whose
+   * typing was dropped unseen before; otherwise it goes on.
    */
   const leaveOpen = (next: () => void) => {
-    if (editing !== null && editing !== blank?.key && changed) {
+    if (editing !== null && changed) {
       setDropThen(() => next);
       return;
     }
@@ -663,8 +746,8 @@ export function ExamEditor({
         number: all.length + 1,
         text: "",
         options: [],
-        answerMode: "SINGLE",
-        scoring: null,
+        // No setting of its own: nothing is chosen for the hoca (d-1207-76).
+        ...withOwnSetting(NO_SETTING),
         topicIds: [],
         ownPoints: null,
         points: "",
@@ -796,6 +879,7 @@ export function ExamEditor({
     share: practice ? undefined : shares.get(q.key),
   }));
   const view = { ...draft, courseTopics: topics };
+  const severalCorrect = severalCorrectOf(settings);
   // What the page counts and checks: the questions, without a new one's
   // form that nothing was typed into.
   const listed = numbered.filter((q) => q.key !== blank?.key || typing);
@@ -902,6 +986,7 @@ export function ExamEditor({
             lacking: lackingOf(q),
             pending: q.pending,
             failed: q.failed,
+            unsaved: q.key === editing && changed,
           }))}
           picked={picked}
           placeId={placeId}
@@ -927,14 +1012,17 @@ export function ExamEditor({
                     practice={practice}
                     kind={kind}
                     draft={view}
+                    severalCorrect={severalCorrect}
                     question={q}
                     topicOf={topicOf}
                     onTyping={setTyping}
                     onChanged={setChanged}
                     onCancel={() =>
-                      q.id === "" && !q.pending && q.text === ""
-                        ? removeQuestion(q.key)
-                        : setEditing(null)
+                      leaveOpen(() =>
+                        q.id === "" && !q.pending && q.text === ""
+                          ? removeQuestion(q.key)
+                          : setEditing(null)
+                      )
                     }
                     onSave={(body) => {
                       // A new question saved opens the next one's form; an
@@ -948,24 +1036,30 @@ export function ExamEditor({
                   <QuestionCard
                     practice={practice}
                     draft={view}
+                    severalCorrect={severalCorrect}
                     topicOf={topicOf}
                     question={q}
                     picked={q.key === picked}
                     onEdit={() => editQuestion(q.key)}
                     onRetry={() => {
-                      leaveBlank();
-                      saveQuestion(q.key, {
-                        text: q.text,
-                        options: q.options.map((o) => ({
-                          text: o.text,
-                          correct: o.correct,
-                        })),
-                        topicIds: q.topicIds,
-                        answerMode: q.answerMode,
-                        scoring: q.scoring,
-                        points: typedOwnOf(q),
-                        talebeNotes: takesNotes(q, kind),
-                      });
+                      const retry = () => {
+                        leaveBlank();
+                        saveQuestion(q.key, {
+                          text: q.text,
+                          options: q.options.map((o) => ({
+                            text: o.text,
+                            correct: o.correct,
+                          })),
+                          topicIds: q.topicIds,
+                          ...ownSettingOf(q),
+                          points: typedOwnOf(q),
+                          talebeNotes: takesNotes(q, kind),
+                        });
+                      };
+                      // Only a new question's form is taken off by it: one
+                      // typed into asks first.
+                      if (blank && changed) setDropThen(() => retry);
+                      else retry();
                     }}
                     onRemove={() => removeQuestion(q.key)}
                     notes={{
@@ -1010,7 +1104,11 @@ export function ExamEditor({
       <SettingsSection
         practice={practice}
         settings={settings}
+        ownSettingCount={
+          listed.filter((q) => !q.followsExam && correctCountOf(q) >= 2).length
+        }
         state={settingsState}
+        onChanged={setSettingsChanged}
         onSave={saveSettings}
         onRetry={() => saveSettings(settings)}
       />
@@ -1039,20 +1137,28 @@ export function ExamEditor({
 }
 
 /**
- * "Ayarlar": the exam's title, its length and the team's instructions, saved
- * together. The fields keep what was typed whatever the server answers.
+ * "Ayarlar": the exam's title, its length, the team's instructions and how
+ * its questions with two correct options or more are answered ("Çok doğrulu
+ * sorular", d-1207-76), saved together. The fields keep what was typed
+ * whatever the server answers.
  */
 function SettingsSection({
   practice,
   settings,
+  ownSettingCount,
   state,
+  onChanged,
   onSave,
   onRetry,
 }: {
   /** A çalışma seti: no length (MDRS-248). */
   practice: boolean;
   settings: ExamSettings;
+  /** The questions with two correct options or more that have a setting of their own. */
+  ownSettingCount: number;
   state: "saved" | "pending" | "failed";
+  /** Whether the fields differ from the settings saved: leaving would lose that. */
+  onChanged: (changed: boolean) => void;
   onSave: (settings: ExamSettings) => void;
   onRetry: () => void;
 }) {
@@ -1064,32 +1170,69 @@ function SettingsSection({
     settings.durationMinutes == null ? "" : String(settings.durationMinutes)
   );
   const [instructions, setInstructions] = useState(settings.instructions ?? "");
-  const [problem, setProblem] = useState<"title" | "minutes" | null>(null);
+  // "Çok doğrulu sorular": none ("Her soruda ayrı seçilir") until the team
+  // chooses, and check boxes ask for their scoring with nothing filled in.
+  const saved = severalCorrectOf(settings);
+  const [severalMode, setSeveralMode] = useState<AnswerModeValue | "NONE">(
+    saved.answerMode ?? "NONE"
+  );
+  const [severalScoring, setSeveralScoring] = useState<ScoringValue | null>(
+    saved.scoring
+  );
+  const [forAll, setForAll] = useState(false);
+  const several: ModeSettingValue =
+    severalMode === "NONE"
+      ? NO_SETTING
+      : {
+          answerMode: severalMode,
+          scoring: severalMode === "MULTIPLE" ? severalScoring : null,
+        };
+  const [problem, setProblem] = useState<
+    "title" | "minutes" | "scoring" | null
+  >(null);
   const blankMinutes = minutes.trim() === "";
   const typed: ExamSettings | null = (() => {
     const durationMinutes = blankMinutes ? null : minutesFromText(minutes);
     if (title.trim() === "") return null;
+    if (!settingFits(several)) return null;
     const rest = {
       title: title.trim(),
       instructions: instructions.trim() === "" ? null : instructions.trim(),
+      severalCorrectAnswerMode: several.answerMode,
+      severalCorrectScoring: several.scoring,
     };
     if (practice) return rest;
     if (!blankMinutes && durationMinutes === null) return null;
     return { ...rest, durationMinutes };
   })();
+  // "Hepsine uygula" is offered while a setting is chosen and some question
+  // has one of its own; it goes with the save, once.
+  const offerForAll = several.answerMode !== null && ownSettingCount > 0;
   const unchanged =
     typed !== null &&
     typed.title === settings.title &&
     typed.durationMinutes === settings.durationMinutes &&
-    typed.instructions === settings.instructions;
+    typed.instructions === settings.instructions &&
+    typed.severalCorrectAnswerMode === saved.answerMode &&
+    typed.severalCorrectScoring === saved.scoring &&
+    !(offerForAll && forAll);
+  useEffect(() => {
+    onChanged(!unchanged);
+  }, [unchanged, onChanged]);
   const submit = (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (title.trim() === "") return setProblem("title");
     if (!practice && !blankMinutes && minutesFromText(minutes) === null) {
       return setProblem("minutes");
     }
+    if (!settingFits(several)) return setProblem("scoring");
     setProblem(null);
-    if (typed && !unchanged) onSave(typed);
+    if (typed && !unchanged) {
+      onSave(
+        offerForAll && forAll ? { ...typed, severalCorrectForAll: true } : typed
+      );
+      setForAll(false);
+    }
   };
   // Filled in, it starts folded to one line: the questions are the work.
   const [startOpen] = useState(
@@ -1108,6 +1251,7 @@ function SettingsSection({
                 minutes: settings.durationMinutes,
               }),
         ]),
+    ...(saved.answerMode === null ? [] : [settingWords(t, saved)]),
   ]
     .filter(Boolean)
     .join(" · ");
@@ -1186,7 +1330,92 @@ function SettingsSection({
             maxLength={4000}
           />
         </Field>
-        <div className="flex gap-2">
+        <RadioGroup
+          legend={t("OnlineExams.severalLegend")}
+          value={severalMode}
+          onChange={(value) => {
+            setSeveralMode(value as AnswerModeValue | "NONE");
+            if (problem === "scoring") setProblem(null);
+          }}
+          help={t(
+            practice ? "OnlineExams.severalHelpSet" : "OnlineExams.severalHelp"
+          )}
+          options={[
+            {
+              value: "NONE",
+              label: t("OnlineExams.severalNone"),
+              description: t("OnlineExams.severalNoneHelp"),
+            },
+            {
+              value: "SINGLE",
+              label: t("OnlineExams.modeSingle"),
+              description: t(
+                practice
+                  ? "OnlineExams.modeSingleHelpSet"
+                  : "OnlineExams.modeSingleHelp"
+              ),
+            },
+            {
+              value: "MULTIPLE",
+              label: t("OnlineExams.modeMultiple"),
+              description: t("OnlineExams.modeMultipleHelp"),
+            },
+          ]}
+        />
+        {severalMode === "MULTIPLE" ? (
+          <RadioGroup
+            legend={t("OnlineExams.scoringLegend")}
+            value={severalScoring}
+            onChange={(value) => {
+              setSeveralScoring(value as ScoringValue);
+              if (problem === "scoring") setProblem(null);
+            }}
+            error={
+              problem === "scoring" ? t("OnlineExams.scoringChoose") : undefined
+            }
+            options={[
+              {
+                value: "ALL_OR_NOTHING",
+                label: t("OnlineExams.scoringAll"),
+                description: t(
+                  practice
+                    ? "OnlineExams.scoringAllHelpSet"
+                    : "OnlineExams.scoringAllHelp"
+                ),
+              },
+              {
+                value: "IN_SHARES",
+                label: t("OnlineExams.scoringShares"),
+                description: t(
+                  practice
+                    ? "OnlineExams.scoringSharesHelpSet"
+                    : "OnlineExams.scoringSharesHelp"
+                ),
+              },
+              {
+                value: "ANY_CORRECT",
+                label: t("OnlineExams.scoringAny"),
+                description: t(
+                  practice
+                    ? "OnlineExams.scoringAnyHelpSet"
+                    : "OnlineExams.scoringAnyHelp"
+                ),
+              },
+            ]}
+          />
+        ) : null}
+        {offerForAll ? (
+          <Checkbox
+            label={t("OnlineExams.severalForAll", { count: ownSettingCount })}
+            description={t("OnlineExams.severalForAllHelp")}
+            checked={forAll}
+            onCheckedChange={(checked) => setForAll(checked === true)}
+          />
+        ) : null}
+        <UnsavedBar
+          unsaved={!unchanged}
+          words={t("OnlineExams.unsavedSettings")}
+        >
           <Button type="submit" disabled={unchanged}>
             {t("OnlineExams.saveSettings")}
           </Button>
@@ -1195,7 +1424,7 @@ function SettingsSection({
               {t("OnlineExams.retry")}
             </Button>
           ) : null}
-        </div>
+        </UnsavedBar>
       </form>
     </FoldingSection>
   );
@@ -1390,6 +1619,7 @@ function TopicsSection({
 function QuestionCard({
   practice,
   draft,
+  severalCorrect,
   topicOf,
   question,
   picked = false,
@@ -1400,6 +1630,8 @@ function QuestionCard({
 }: {
   practice: boolean;
   draft: OnlineExamDraftResponse;
+  /** The exam's setting for its questions with two correct options or more. */
+  severalCorrect: ModeSettingValue;
   topicOf: (id: string) => string;
   /** picked in the list on the end side: outlined, and focused when it is */
   picked?: boolean;
@@ -1425,16 +1657,19 @@ function QuestionCard({
   const named = draft.courseTopics.filter((topic) => ids.includes(topic.id));
   const n = question.number;
   const lacking = useLacking(question, practice);
+  // As the talebe will get it: its own setting, or the exam's. With two
+  // correct options or more it is said either way, and where it comes from:
+  // radio buttons there were what the hoca did not see (d-1207-76).
+  const taken = shownModeOf(question, severalCorrect);
+  const several = correctCountOf(question) >= 2;
   const facts = [
-    ...(question.answerMode === "MULTIPLE"
-      ? [
-          t("OnlineExams.modeMultiple"),
-          question.scoring === "IN_SHARES"
-            ? t("OnlineExams.scoringShares")
-            : question.scoring === "ANY_CORRECT"
-              ? t("OnlineExams.scoringAny")
-              : t("OnlineExams.scoringAll"),
-        ]
+    ...(taken.answerMode === "MULTIPLE"
+      ? [t("OnlineExams.modeMultiple"), scoringWord(t, taken.scoring)]
+      : several
+        ? [t("OnlineExams.modeSingle")]
+        : []),
+    ...(several && question.followsExam
+      ? [t("OnlineExams.modeFromSettingsShort")]
       : []),
     ...(share
       ? [
@@ -1453,7 +1688,7 @@ function QuestionCard({
       tabIndex={-1}
     >
       <HocaSheet
-        question={question}
+        question={{ ...question, ...taken }}
         number={n}
         picked={picked}
         className={lacks ? "border-error-default bg-error-subtle" : undefined}
@@ -1533,6 +1768,33 @@ function QuestionCard({
   );
 }
 
+/** A question's choice of how it is answered: its own, or the exam's setting. */
+type ModeChoice = AnswerModeValue | "SETTINGS";
+
+/** The words a setting is said in. */
+type SettingWords = (
+  key: `OnlineExams.${
+    | "modeMultiple"
+    | "modeSingle"
+    | "scoringShares"
+    | "scoringAny"
+    | "scoringAll"}`
+) => string;
+
+/** A scoring as the form names it. */
+const scoringWord = (t: SettingWords, scoring: ScoringValue | null) =>
+  scoring === "IN_SHARES"
+    ? t("OnlineExams.scoringShares")
+    : scoring === "ANY_CORRECT"
+      ? t("OnlineExams.scoringAny")
+      : t("OnlineExams.scoringAll");
+
+/** "Çoklu seçim · Kesirli, yanlış düşer", or "Tek seçim": a setting in a few words. */
+const settingWords = (t: SettingWords, setting: ModeSettingValue) =>
+  setting.answerMode === "MULTIPLE"
+    ? `${t("OnlineExams.modeMultiple")} · ${scoringWord(t, setting.scoring)}`
+    : t("OnlineExams.modeSingle");
+
 /** Alt (Option on a Mac) + D, read by the key's place: Option+D types "∂". */
 const marksCorrect = (event: KeyboardEvent<HTMLElement>) =>
   event.altKey &&
@@ -1556,6 +1818,7 @@ function QuestionForm({
   practice,
   kind,
   draft,
+  severalCorrect,
   question,
   topicOf,
   onTyping,
@@ -1567,6 +1830,8 @@ function QuestionForm({
   practice: boolean;
   kind: ExamKind;
   draft: OnlineExamDraftResponse;
+  /** The exam's setting for its questions with two correct options or more. */
+  severalCorrect: ModeSettingValue;
   question: Question;
   /** A topic made on this page by the id the server gave it, once it has. */
   topicOf: (id: string) => string;
@@ -1579,9 +1844,24 @@ function QuestionForm({
 }) {
   const t = useTranslations("nazar");
   const format = useFormatter();
-  const [mode, setMode] = useState<AnswerModeValue>(question.answerMode);
-  const [scoring, setScoring] = useState<ScoringValue>(
-    question.scoring ?? "ALL_OR_NOTHING"
+  // How it is answered: nothing is chosen for the hoca (d-1207-76). A
+  // question that had two correct options or more opens on its own choice,
+  // or on "Ayarlardaki seçim" when it took the exam's. One that had fewer
+  // was never asked: it opens on the exam's setting when there is one, else
+  // on nothing, and cannot be saved until the hoca chooses.
+  const openedOwn = ownSettingOf(question);
+  const openedSeveral = correctCountOf(question) >= 2;
+  const [choice, setChoice] = useState<ModeChoice | null>(() =>
+    openedSeveral && openedOwn.answerMode !== null
+      ? openedOwn.answerMode
+      : severalCorrect.answerMode !== null
+        ? "SETTINGS"
+        : null
+  );
+  const [scoring, setScoring] = useState<ScoringValue | null>(() =>
+    openedSeveral && openedOwn.answerMode === "MULTIPLE"
+      ? openedOwn.scoring
+      : null
   );
   const [points, setPoints] = useState(() => {
     const own = typedOwnOf(question);
@@ -1630,7 +1910,7 @@ function QuestionForm({
     text,
     options,
     topicIds,
-    mode,
+    choice,
     scoring,
     points,
     notes,
@@ -1685,13 +1965,23 @@ function QuestionForm({
   const { kept, gaps, blankCorrect } = optionsToSave(options);
   const correctCount = kept.filter((o) => o.correct).length;
   // How it is answered is asked only with two correct options or more; with
-  // one it is radio buttons, as the API's modeFits has it.
+  // one it is radio buttons, and it has no setting of its own.
   const several = correctCount >= 2;
-  const answerMode: AnswerModeValue = several ? mode : "SINGLE";
-  const answerScoring = answerMode === "MULTIPLE" ? scoring : null;
+  const hasSettings = severalCorrect.answerMode !== null;
+  // "Ayarlardaki seçim" stands only while the exam has a setting.
+  const modeChoice = choice === "SETTINGS" && !hasSettings ? null : choice;
+  const setting: ModeSettingValue =
+    !several || modeChoice === null || modeChoice === "SETTINGS"
+      ? NO_SETTING
+      : {
+          answerMode: modeChoice,
+          scoring: modeChoice === "MULTIPLE" ? scoring : null,
+        };
   const own = practice || points.trim() === "" ? null : pointsFromText(points);
   const pointsInvalid = !practice && points.trim() !== "" && own === null;
-  const fits = modeFits(answerMode, answerScoring, correctCount);
+  const fits =
+    (!several || modeChoice !== null) &&
+    questionModeFits(setting, severalCorrect, correctCount);
   // Nothing typed is not a question: Cmd+Enter pressed once too often
   // sends no empty one (and opens no form after it).
   const empty = text.trim() === "" && kept.length === 0;
@@ -1703,8 +1993,8 @@ function QuestionForm({
       text: text.trim(),
       options: kept,
       topicIds: picked,
-      answerMode,
-      scoring: answerScoring,
+      answerMode: setting.answerMode,
+      scoring: setting.scoring,
       points: own,
       talebeNotes: notes,
     });
@@ -1743,7 +2033,12 @@ function QuestionForm({
       data-question={question.key}
       // The card keeps the list's width; what is typed in it keeps a reading
       // measure, so an option and its "Doğru" are never a screen apart.
-      className="mds-card flex flex-col gap-3 p-4 [&>*]:max-inline-measure"
+      className={`mds-card flex flex-col gap-3 p-4 [&>*]:max-inline-measure ${
+        changed
+          ? "border-warning-default ring-1 ring-[var(--border-warning-default)]"
+          : ""
+      }`}
+      data-unsaved={changed || undefined}
       onSubmit={submit}
       onKeyDown={onFormKey}
       noValidate
@@ -1828,13 +2123,35 @@ function QuestionForm({
       {several ? (
         <RadioGroup
           legend={t("OnlineExams.modeLegend")}
-          value={mode}
-          onChange={(value) => setMode(value as AnswerModeValue)}
+          value={modeChoice}
+          onChange={(value) => setChoice(value as ModeChoice)}
+          help={
+            modeChoice !== null
+              ? undefined
+              : t(
+                  practice
+                    ? "OnlineExams.modeChooseSet"
+                    : "OnlineExams.modeChoose"
+                )
+          }
           options={[
+            ...(hasSettings
+              ? [
+                  {
+                    value: "SETTINGS",
+                    label: t("OnlineExams.modeFromSettings"),
+                    description: settingWords(t, severalCorrect),
+                  },
+                ]
+              : []),
             {
               value: "SINGLE",
               label: t("OnlineExams.modeSingle"),
-              description: t("OnlineExams.modeSingleHelp"),
+              description: t(
+                practice
+                  ? "OnlineExams.modeSingleHelpSet"
+                  : "OnlineExams.modeSingleHelp"
+              ),
             },
             {
               value: "MULTIPLE",
@@ -1844,26 +2161,39 @@ function QuestionForm({
           ]}
         />
       ) : null}
-      {answerMode === "MULTIPLE" ? (
+      {several && modeChoice === "MULTIPLE" ? (
         <RadioGroup
           legend={t("OnlineExams.scoringLegend")}
           value={scoring}
           onChange={(value) => setScoring(value as ScoringValue)}
+          help={scoring === null ? t("OnlineExams.scoringChoose") : undefined}
           options={[
             {
               value: "ALL_OR_NOTHING",
               label: t("OnlineExams.scoringAll"),
-              description: t("OnlineExams.scoringAllHelp"),
+              description: t(
+                practice
+                  ? "OnlineExams.scoringAllHelpSet"
+                  : "OnlineExams.scoringAllHelp"
+              ),
             },
             {
               value: "IN_SHARES",
               label: t("OnlineExams.scoringShares"),
-              description: t("OnlineExams.scoringSharesHelp"),
+              description: t(
+                practice
+                  ? "OnlineExams.scoringSharesHelpSet"
+                  : "OnlineExams.scoringSharesHelp"
+              ),
             },
             {
               value: "ANY_CORRECT",
               label: t("OnlineExams.scoringAny"),
-              description: t("OnlineExams.scoringAnyHelp"),
+              description: t(
+                practice
+                  ? "OnlineExams.scoringAnyHelpSet"
+                  : "OnlineExams.scoringAnyHelp"
+              ),
             },
           ]}
         />
@@ -1910,7 +2240,7 @@ function QuestionForm({
           {t("OnlineExams.topicsNone")}
         </p>
       )}
-      <div className="flex items-center gap-2">
+      <UnsavedBar unsaved={changed} words={t("OnlineExams.unsavedMark")}>
         <Button type="submit" disabled={blocked}>
           {t("OnlineExams.save")}
         </Button>
@@ -1924,7 +2254,45 @@ function QuestionForm({
             onToggle={() => setNotes((was) => !was)}
           />
         </span>
-      </div>
+      </UnsavedBar>
     </form>
+  );
+}
+
+/**
+ * A form's buttons, and over them, while the form holds a change not saved,
+ * a line that says so in the warning tone: the row then turns into a bar
+ * held at the foot of the screen while the form scrolls by, so "Kaydet" is
+ * never out of sight while something waits on it (the owner, 2026-12-07:
+ * "kaydedilmemiş değişiklik varsa bunu göze batacak şekilde belirginleştirmek
+ * gerek"). The line is announced politely when it appears.
+ */
+function UnsavedBar({
+  unsaved,
+  words,
+  children,
+}: {
+  unsaved: boolean;
+  words: string;
+  children: ReactNode;
+}) {
+  return (
+    <div
+      className={`flex flex-col gap-2 ${
+        unsaved
+          ? "sticky bottom-2 z-10 rounded-control border border-warning-default bg-warning-subtle p-3"
+          : ""
+      }`}
+      data-unsaved={unsaved || undefined}
+      aria-live="polite"
+    >
+      {unsaved ? (
+        <p className="mds-body-sm m-0 flex items-center gap-2 font-semibold text-warning-default">
+          <Icon name="warning" size="sm" className="shrink-0" />
+          {words}
+        </p>
+      ) : null}
+      <div className="flex flex-wrap items-center gap-2">{children}</div>
+    </div>
   );
 }
