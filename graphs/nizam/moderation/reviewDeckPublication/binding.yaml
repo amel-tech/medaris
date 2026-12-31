@@ -128,7 +128,7 @@ effects:
   rejectDeckPublishRequest:
     - run: [node, helpers/sql.mjs, "select publish_status, is_public, publish_reject_reason from decks where id = '{made.b.id}'"]
       expect: '"publish_status":"REJECTED","is_public":false,"publish_reject_reason":"Kartlarda kaynak gösterilmemiş."'
-  # the take-back: PRIVATE again, and the audit row with the reason ("deck.unpublish" is the only decision the log keeps, DECKREV-4)
+  # the take-back: PRIVATE again, and the audit row with the reason ("deck.unpublish")
   unpublishDeck:
     - run: [node, helpers/sql.mjs, "select publish_status, is_public from decks where id = '{made.a.id}'"]
       expect: '"publish_status":"PRIVATE","is_public":false'

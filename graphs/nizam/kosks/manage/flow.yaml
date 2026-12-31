@@ -20,8 +20,8 @@
 #     draws (TaughtCourses, features/kosks/components/taught-courses.tsx is imported by nothing). Three more are this flow's own,
 #     proposed as MANAGE-1 to MANAGE-3 (ui.yaml `rules`).
 #   - The way to the public page is a link to tedris-web's köşk page, which the API opens to the başnazım and to a Medaris nazımı
-#     with platform.kosk_edit even while the köşk is hidden; there "Takip et" still takes a follow of a hidden köşk (F-5, in
-#     ledger/security.md and tedris.discover.followKosk). The link is drawn for a hidden and a passive köşk too.
+#     with platform.kosk_edit even while the köşk is hidden; a follow there is refused (404, tedris.discover.followKosk). The link is drawn
+#     for a hidden and a passive köşk too (F-5).
 schema: delurio-graph/0
 kind: flow
 id: nizam.kosks.manage
@@ -348,7 +348,7 @@ states:
       RESTORED_ELSEWHERE: { guard: "view == 'hidden' and elsewhere == 'none'", target: viewing, effect: [restoredElsewhere], source: apps/tedrisat/src/kosk/kosk-admin.service.ts:284, say: "a colleague brings the köşk back while this page stays open" }
       OPEN_PUBLIC:
         - { guard: "view == 'active'", target: viewing, starts: { flow: tedris.discover.readKosk, given: { viewer: "'stranger'", answer: "'listed'" } }, source: apps/nizam/features/kosks/components/kosk-manage-page.tsx:367, say: "'Köşk sayfasını gör' opens the köşk's page in tedris-web in a new tab; this tab stays" }
-        - { target: viewing, source: apps/nizam/features/kosks/components/kosk-manage-page.tsx:367, say: "the same link on a hidden or a passive köşk: tedris-web opens the page for the başnazım and the kosk_edit holder anyway, and 'Takip et' on it still takes a follow (F-5); not started here, since readKosk draws no hidden köşk" }
+        - { target: viewing, source: apps/nizam/features/kosks/components/kosk-manage-page.tsx:367, say: "the same link on a hidden or a passive köşk: tedris-web opens the page for the başnazım and the kosk_edit holder anyway, and 'Takip et' on it is refused (F-5); not started here, since readKosk draws no hidden köşk" }
       OPEN_KOSKS:
         - { guard: "reader == 'chief'", target: kosks_opened, starts: { flow: nizam.kosks.browse, given: { viewer: "'chief'" } }, source: apps/nizam/features/kosks/components/kosk-manage-page.tsx:354, say: "the breadcrumb's 'Köşkler': the başnazım's directory" }
         - { target: kosks_opened, starts: { flow: nizam.kosks.browse, given: { viewer: "'medaris'" } }, source: apps/nizam/features/kosks/components/kosk-manage-page.tsx:354, say: "the breadcrumb's 'Köşkler': a Medaris nazımı's directory" }

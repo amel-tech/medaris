@@ -12,14 +12,11 @@
 # address in the realm's directory, picks a ready group, ticks single permissions, may type an end, and sends. The row of the new person is
 # then in the list. The appointed person opening Ana sayfa is nizam.home.medarisNazimCut, which this flow starts.
 #
-# The order of the checks of POST /nizam/medaris-nazims (the one the ledger's security.md asks to be drawn as the code has it): AuthGuard
+# The order of the checks of POST /nizam/medaris-nazims : AuthGuard
 # (401), then the body pipe (400 VALIDATION_ERROR), then PermissionAdminService.actor() (403 AUTHZ_FORBIDDEN unless the token carries the
 # realm role SYSTEM_ADMIN), then the end (400 GRANT_EXPIRY_INVALID when it is not ahead), the codes (400 PERMISSION_UNKNOWN), the group (404
 # PERMISSION_GROUP_NOT_FOUND, 400 PERMISSION_GROUP_SCOPE_INVALID) and, in one transaction, the seat (409 MEDARIS_NAZIM_ALREADY_APPOINTED).
-# There is NO self-grant check on this route (the controller injects no SelfGrantGuard; its only caller is the başnazım, whom the guard would
-# never ask anyway), and the account is not checked for existence (domain invariant medaris-nazim-is-a-known-account, holds: false). So the
-# başnazım can pick his own address and be appointed a Medaris nazımı (`person: chief`, MAPPT-2). The köşk routes order it the other way
-# round (self-grant before the permission check, so anyone signed in can write an audit row: security.md), which is not this flow's.
+# The account is not checked for existence (domain invariant medaris-nazim-is-a-known-account, holds: false).
 #
 # What the page does today, and where it is wrong for its people (each finding is in ui.yaml `rules`):
 #   - The address is searched on Enter and also when the field is left, and tedrisat audits every search, found or not (F-X-14, F-W2-3). The
@@ -29,7 +26,7 @@
 #     save is on its way "Vazgeç", the close icon and Esc do nothing and are not marked (MAPPT-6). The count under the boxes is not announced
 #     (MAPPT-5). The star of the e-mail field is aria-hidden and the input carries no `required` (MAPPT-7).
 #   - The page knows the list and still lets the başnazım choose a person who is a Medaris nazımı already, and only the server's 409 says so
-#     after "Kaydet" (MAPPT-3). It lets him choose himself (MAPPT-2).
+#     after "Kaydet" (MAPPT-3).
 #   - The dialog has no `initialFocus`: it opens on its close icon, not on the field (F-W2-12). "İzin gruplarını düzenle" is a plain link out
 #     of the dialog that drops what was typed (MAPPT-10). The row buttons of a person with no name are named "İzinleri düzenle: " (F-W2-11).
 #   - The boxes offer permissions whose pages have no menu entry for a Medaris nazımı (F-W2-1, F-X-12): the person is given something the
@@ -73,12 +70,10 @@ scope:
 decisions:
   D1:
     question: >-
-      Should the dialog say before "Kaydet" that the person chosen is a Medaris nazımı already, or is the başnazım himself? The page holds the
-      list and the viewer's identity and checks neither, so the person meets a refusal in a toast after sending (MAPPT-3), or is appointed
-      (MAPPT-2).
+      Should the dialog say before "Kaydet" that the person chosen is a Medaris nazımı already? The page holds the list and does not
+      check it, so the person meets a refusal in a toast after sending (MAPPT-3).
     recommend: >-
-      Warn beside the chosen person, as nazar's ders nazırı dialog does ("{name} bu dersin ders nazırı zaten."), keep "Kaydet" off for both, and
-      have the API refuse the başnazım's own id.
+      Warn beside the chosen person, as nazar's ders nazırı dialog does ("{name} bu dersin ders nazırı zaten."), and keep "Kaydet" off.
     affects: [picked, appointing, appointed]
   D2:
     question: >-
@@ -112,7 +107,7 @@ context:
     say:
       fresh: "they type the address of an account that is no Medaris nazımı: found, and appointed"
       already: "they type the address of a person who is a Medaris nazımı already: found and chosen like anyone, refused after 'Kaydet' with 409"
-      chief: "they type their own address: found and chosen with no warning, and appointed (nothing on this route refuses oneself)"
+      chief: "they type their own address: found and chosen like any other"
       nobody: "they type an address no account has"
       notAddress: "they type text that cannot be an address (no @, or no dot and two letters after it) and press Enter: nothing is searched and nothing is said"
       down: "they type an address and the directory does not answer"
@@ -303,11 +298,11 @@ states:
   picked:
     title: A person is chosen
     description: >-
-      The e-mail field is replaced by a section "Seçilen kişi": the person's avatar, name and address, and an icon button "Seçimi kaldır: {name}";
-      a hidden <output> says "{name} seçildi". Nothing moves the focus when the field unmounts, and "Seçimi kaldır" removes itself and gives the
-      focus to nothing (F-X-8). Nothing warns that the person is a Medaris nazımı already (MAPPT-3) or is the başnazım himself (MAPPT-2). "Kaydet"
-      is on. With a group chosen, the group's boxes are ticked and locked ('Gruptan gelir.') and the footer counts them, "Gruptan {n} izin ve
-      {m} ek izin"; without one it counts the ticked boxes, "{m} izin". The footer count is not a live region (MAPPT-5).
+      The e-mail field is replaced by a section "Seçilen kişi": the person's avatar, name and address, and an icon button "Seçimi kaldır:
+      {name}"; a hidden <output> says "{name} seçildi". Nothing moves the focus when the field unmounts, and "Seçimi kaldır" removes itself
+      and gives the focus to nothing (F-X-8). Nothing warns that the person is a Medaris nazımı already  (MAPPT-3). "Kaydet" is on. With a
+      group chosen, the group's boxes are ticked and locked ('Gruptan gelir.') and the footer counts them, "Gruptan {n} izin ve {m} ek
+      izin"; without one it counts the ticked boxes, "{m} izin". The footer count is not a live region (MAPPT-5).
     by: human
     on:
       REMOVE: { target: asking, effect: [forgot], source: apps/nizam/features/permissions/components/nazim-picker.tsx:67, say: "they press 'Seçimi kaldır': the e-mail field is back, empty, and the focus is not moved; the group, the boxes and the end stay" }

@@ -109,9 +109,9 @@ decisions:
     affects: [creating, revealingKey]
   D5:
     question: >-
-      May a course choose a public YouTube broadcast while the platform policy 'Ders kayıtları herkese açılamaz' is on? The policy says no recording is made
-      public and "YouTube'a yüklenemez". Drawn: refused (409 PLATFORM_POLICY_LOCKED), as the other course writes refuse a rule that policy closes. Nothing reads that
-      policy for recordings today (RECADD-1).
+      May a course choose a public YouTube broadcast while the platform policy 'Ders kayıtları herkese açılamaz' is on? The policy says no
+      recording is made public and "YouTube'a yüklenemez". Drawn: refused (409 PLATFORM_POLICY_LOCKED), as the other course writes refuse a
+      rule that policy closes. Today that policy keeps recordings from visitors and leaves the mark alone (RECADD-1).
     recommend: >-
       Refuse, and say so with the existing sentence of Ders ayarları ('Bir politika bu değişikliği kilitliyor; ayar değiştirilmedi.').
     affects: [savingSetting]

@@ -16,8 +16,7 @@
 #
 # What is not drawn is in `scope.outOfView`. Findings this flow touches (ui.yaml `rules` has the same ids): F-B-11 (the pressed
 # button turns off under the focus; Kaydet is off with no stated reason), F-B-5 (this form already moves focus to the first
-# invalid field), policy-no-public-recordings-inert (the third box promises what nothing enforces), patch-madrasah-unaudited (the
-# page saves through the route that is audited, the overlapping one is not), and two of its own, SET-1 (the courses card calls a
+# invalid field), policy-recordings-help-says-more (the third box's help promises more than the policy does), and two of its own, SET-1 (the courses card calls a
 # refusal "okunamadı") and SET-2 (leaving a changed form loses it without a word).
 schema: delurio-graph/0
 kind: flow
@@ -29,14 +28,14 @@ title: Edit the medrese's settings
 summary: >-
   The başmüderris opens "Medrese ayarları" and reads what her medrese holds: its name and description, three policies (all off
   until the first save), "Son değişiklik" once it has been saved, the four levels a policy passes (Medaris, the köşk, her medrese,
-  the course) and the courses the policies apply to (published and draft, never a hidden one). "Kaydet" and "Vazgeç" are off
-  while nothing differs from the last save. She changes a value and either takes it back with "Vazgeç" or saves it: only what
-  differs is sent, the save is audited, a toast says "Ayarlar kaydedildi.", the line "Son değişiklik" moves to today and the
-  sidebar carries the new name. A blank name, one of a single character, one over 120 characters or a description over 1000 is
-  refused under its field with the focus moved there, and nothing is sent. A refusal from the server (the seat was taken
-  meanwhile, the medrese is gone) is a toast that stays, and the form keeps what she typed. The link "Medrese sayfasını gör"
-  opens the public page in a new tab. Leaving a changed form asks nothing (SET-2); the box "Ders kayıtları herkese açılamaz"
-  is saved and shown but nothing reads it (policy-no-public-recordings-inert).
+  the course) and the courses the policies apply to (published and draft, never a hidden one). "Kaydet" and "Vazgeç" are off while
+  nothing differs from the last save. She changes a value and either takes it back with "Vazgeç" or saves it: only what differs is
+  sent, the save is audited, a toast says "Ayarlar kaydedildi.", the line "Son değişiklik" moves to today and the sidebar carries
+  the new name. A blank name, one of a single character, one over 120 characters or a description over 1000 is refused under its
+  field with the focus moved there, and nothing is sent. A refusal from the server (the seat was taken meanwhile, the medrese is
+  gone) is a toast that stays, and the form keeps what she typed. The link "Medrese sayfasını gör" opens the public page in a new
+  tab. Leaving a changed form asks nothing (SET-2); the box "Ders kayıtları herkese açılamaz" keeps the public recordings of the
+  medrese's courses from visitors from the save on.
 
 scope:
   shows: >-
@@ -51,19 +50,19 @@ scope:
     - "a nazır who holds madrasah.settings_edit and none of the three course codes: the settings read but the courses card says 'Dersler şu an okunamadı' (SET-1); the stack seeds no such nazır, so `courses: failed` is drawn and not walked"
     - "the other pages of the medrese, which the courses link and the menu lead to: nazar.courses.browse and the rest of graphs/nazar"
     - "what the public page shows: tedris.discover.readMadrasah, which the header link opens in a new tab"
-    - "the API's other write on the same fields, PATCH /madrasahs/{id} (updateMadrasah): no web app calls it, and it writes no audit row (patch-madrasah-unaudited)"
+    - "the API's other write on the same fields, PATCH /madrasahs/{id} (updateMadrasah): no web app calls it"
     - "a request that changes nothing: Kaydet is off then, so the page never sends one; the API would write nothing and leave 'Son değişiklik' alone (invariant madrasah-settings-save-noop)"
     - "an ended session (a 401): every read and the save send the person to sign in again (realm.auth.signIn, realm.auth.sessionEnded)"
 
 decisions:
   D1:
     question: >-
-      Should a policy that nothing enforces be offered? "Ders kayıtları herkese açılamaz" is saved, shown and audited, and its
-      help says that no recording can then be made public or uploaded to YouTube, but no handler reads the flag
-      (policy-no-public-recordings-inert; CourseService.publicRecordingsAllowed reads only the platform's and the köşk's flags).
+      Should the help of "Ders kayıtları herkese açılamaz" say what the policy does? It says that no recording can then be made public or
+      uploaded to YouTube. What happens is that no visitor is shown a recording of the medrese's courses; a hoca can still mark one
+      "Herkese açık", and uploading to YouTube is not built (MDRS-204).
     recommend: >-
-      Either enforce it where recordings are made public, or leave the box out (or mark it "yakında") until then; the page is
-      telling the başmüderris her recordings are closed when they are not.
+      Either refuse the mark where recordings are made public (nazar.recordings.add D1), or word the help as what it does: "Açıkken ders
+      kayıtları kayıtlı olmayanlara gösterilmez."
     affects: [clean, dirty, saved]
   D2:
     question: >-
@@ -210,8 +209,7 @@ states:
       with their köşk, müderrisler and "Yayında" or "Taslak", or says the medrese has none yet, or says they could not be read
       (SET-1). "Vazgeç" and "Kaydet" are natively disabled while nothing differs from the saved values, and nothing says why
       (F-B-11). No node has the focus: the page sets none (focus-not-set). A box can be pressed first as well, which makes the
-      form `dirty` as a typed change does.
-      Findings read here: policy-no-public-recordings-inert (the third box), SET-1, SET-2.
+      form `dirty` as a typed change does. Findings read here: policy-recordings-help-says-more (the third box), SET-1, SET-2.
     on:
       EDIT: { target: dirty, say: "they type in the name or the description", source: apps/nazar/features/settings/components/settings-form.tsx:150 }
       TOGGLE_CLOSED: { guard: "flips == 'closed' and box == 'loaded'", target: dirty, effect: [boxChanged], say: "they press a box: the form differs from the save", source: apps/nazar/features/settings/components/settings-form.tsx:203 }
@@ -301,18 +299,17 @@ states:
   saving:
     title: The save is on its way
     description: >-
-      saveSettings calls PATCH /madrasahs/:id/settings with only what differs (settingsPatch): the trimmed name, the description
-      (null when emptied), and only the policies that changed. One transaction locks the medrese, writes the name and description,
-      upserts all three policy columns with updatedAt and updatedBy (the caller), and writes the audit row madrasah.settings.update
-      with the changes (apps/tedrisat/src/madrasah/madrasah.repository.ts:1397-1452). "alwaysApproval" is read at once by every new
-      enrolment of the medrese's courses; "closedCourseRequired" makes a course the medrese opens closed and refuses a save that
-      opens it again; "noPublicRecordings" is stored and nothing reads it (policy-no-public-recordings-inert). "Kaydet" is busy
-      (aria-disabled, aria-busy, a hidden output "Kaydediliyor"), "Vazgeç" is off, and so are the name, the description and the
-      three boxes (`disabled={pending}`, settings-form.tsx:149, :168, :202): a success puts the API's answer in the draft, so
-      nothing can be typed or pressed meanwhile that the answer would drop. A server refusal keeps the draft and says so in a
-      toast: AUTHZ_FORBIDDEN "Bunu yapma izniniz yok.", VALIDATION_ERROR "Medrese adını ve açıklamayı denetleyip yeniden deneyin."
-      (unreachable from this page), anything else "Bir şeyler ters gitti." A call that fails outright (the network) is not caught
-      here either; not verified.
+      saveSettings calls PATCH /madrasahs/:id/settings with only what differs (settingsPatch): the trimmed name, the description (null
+      when emptied), and only the policies that changed. One transaction locks the medrese, writes the name and description, upserts
+      all three policy columns with updatedAt and updatedBy (the caller), and writes the audit row madrasah.settings.update with the
+      changes (apps/tedrisat/src/madrasah/madrasah.repository.ts:1397-1452). "alwaysApproval" is read at once by every new enrolment of
+      the medrese's courses; "closedCourseRequired" makes a course the medrese opens closed and refuses a save that opens it again;
+      "noPublicRecordings" keeps the PUBLIC recordings of the medrese's courses from visitors at once. "Kaydet" is busy (aria-disabled,
+      aria-busy, a hidden output "Kaydediliyor"), "Vazgeç" is off, and so are the name, the description and the three boxes
+      (`disabled={pending}`, settings-form.tsx:149, :168, :202): a success puts the API's answer in the draft, so nothing can be typed
+      or pressed meanwhile that the answer would drop. A server refusal keeps the draft and says so in a toast: AUTHZ_FORBIDDEN "Bunu
+      yapma izniniz yok.", VALIDATION_ERROR "Medrese adını ve açıklamayı denetleyip yeniden deneyin." (unreachable from this page),
+      anything else "Bir şeyler ters gitti." A call that fails outright (the network) is not caught here either; not verified.
     invoke: { action: updateMadrasahSettings }
     on:
       DONE:
@@ -333,9 +330,9 @@ states:
     goal: true
     description: >-
       The toast "Ayarlar kaydedildi." (a title only, it closes after 6 seconds), the line "Son değişiklik <today> · <who>" moved to
-      today, "Kaydet" and "Vazgeç" natively off (the pressed "Kaydet" had the focus: F-B-11), the sidebar's medrese name read
-      again by router.refresh() and the four levels' third line with it. A reload reads the form again with what the API holds
-      (e2e settings#4 a8-a11); a further change is typed again here. Findings read here: F-B-11, policy-no-public-recordings-inert.
+      today, "Kaydet" and "Vazgeç" natively off (the pressed "Kaydet" had the focus: F-B-11), the sidebar's medrese name read again
+      by router.refresh() and the four levels' third line with it. A reload reads the form again with what the API holds (e2e
+      settings#4 a8-a11); a further change is typed again here. Findings read here: F-B-11.
     on:
       EDIT_AGAIN: { target: dirty, effect: [clearToast], say: "they change the description again", source: apps/nazar/features/settings/components/settings-form.tsx:170 }
       TOGGLE_CLOSED: { guard: "flips == 'closed' and box == 'loaded'", target: dirty, effect: [clearToast, boxChanged], say: "they press a box again", source: apps/nazar/features/settings/components/settings-form.tsx:203 }

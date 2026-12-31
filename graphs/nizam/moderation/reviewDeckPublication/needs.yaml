@@ -16,7 +16,7 @@ summary: >-
 # built and walked by no e2e and no replay was called `unwalked`). Converted to SPEC.md §13 on 16 Nov 2026 by script.
 #
 # For the gaps merge:
-# missing (no code): look-only-when-asked, answers-are-on-the-record, answered-request-says-when-it-was-asked, decision-follows-the-cards,
+# missing (no code): look-only-when-asked, answered-request-says-when-it-was-asked, decision-follows-the-cards,
 # a-change-is-announced
 # unwalked (code, no e2e and no replay yet): take-a-published-deck-back, reviewer-never-answers-own-deck, a-settled-request-says-so,
 # only-reviewers-open-the-page (the Medaris nazımı half), the-list-is-paged
@@ -171,16 +171,6 @@ needs:
     note: >-
       Drawn on the states opened, selecting and shown and on the node auditNote, which the code has: they are not evidence, so
       that a replay still walks them (SPEC.md §13 leaves out what only missing needs name).
-
-  - id: answers-are-on-the-record
-    need: >-
-      Every answer to a request, publication or refusal, is written to the audit log with who answered, the deck and the reason,
-      in the transaction of the change, as the take-back already is, and stays there after the owner withdraws or asks again
-      (DECKREV-4, decision D3).
-    missing: no Linear issue; findings DECKREV-4
-    note: >-
-      Drawn on the states approving and rejecting, which the code has: they are not evidence, so that a replay still walks them
-      (SPEC.md §13 leaves out what only missing needs name).
 
   - id: answered-request-says-when-it-was-asked
     need: >-

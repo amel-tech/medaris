@@ -50,7 +50,7 @@ scope:
     - "'Bitiş zamanı, görevin bitişinden sonra olamaz.' (the end of a nazır who was appointed with an end): a nazır appointed here has no end of its own, so only the Medaris routes make one"
     - "a half-typed end ('Bitiş tarihini ve saatini tamamlayın.'): a datetime-local field the walk fills whole; permissions.ts:157-161 reads it"
     - "the other 30 of the 34 permission boxes, and a box the caller may not give (disabled, with no word why: F-B-10); the başmüderris and the başnazım, who are the only people the page lets in here, may give all 34"
-    - "the end rules of the other two giving routes (a köşk's grants, a Medaris nazım's): nizam.grants.appoint, nizam.nazims.editPermissions. Two findings of the domain's end rules, grant-end-not-an-instant and an-edit-cannot-lift-an-end-by-accident, are not reachable from this page: the editor sends an instant or null and the route is a PUT (ui.yaml rules)"
+    - "the end rules of the other two giving routes (a köşk's grants, a Medaris nazım's): nizam.grants.appoint, nizam.nazims.editPermissions. A finding of the domain's end rules, grant-end-not-an-instant, is not reachable from this page: the editor sends an instant or null and the route is a PUT (ui.yaml rules)"
     - "a session that has ended: the server actions send the person to sign in (realm.auth.signIn) instead of drawing a message"
 
 decisions:

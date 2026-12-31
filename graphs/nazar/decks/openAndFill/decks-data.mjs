@@ -12,8 +12,8 @@
 //
 // make    POST /courses/{id}/decks as MUDERRIS (the course's one hoca): the author of the deck, which the `others` scenario needs, since a colleague
 //         who holds deck.manage_course is refused every edit and delete of its cards (OPENFILL-1). Prints `deck-data made <deckId> in <courseId>`.
-// remove  GET /courses/{id}/decks/manage as MUDERRIS, then DELETE /flashcard/decks/{deckId} for each (the generic route, which the author and the
-//         course staff may use on a published deck too, the domain's deck-manage-private-reaches-course-decks; a 403 or 404 is let by). The deck's
+// remove  GET /courses/{id}/decks/manage as MUDERRIS, then DELETE /flashcard/decks/{deckId} for each (as the
+//         author; a 403 or 404 is let by). The deck's
 //         cards go with it (flashcards.deck_id cascades); no card of this flow has progress. A course already gone is `none`. Prints
 //         `deck-data remove <n> deck(s)`.
 // check   Reads the deck (by --title, else the title `make` recorded) and its cards as MUDERRIS, and compares: the number of cards with what the

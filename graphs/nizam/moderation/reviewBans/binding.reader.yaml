@@ -1,5 +1,5 @@
 # nizam.moderation.reviewBans read by a Medaris nazımı who holds platform.ban_account alone, applicantG ("Dilek Başvuran"), appointed for the walk. The permission "bans and
-# lifts nothing yet" (ban-codes.ts:33-34): she opens the page, reads every ban with its reason and the person's e-mail address (TRIAGE-2, decision D1), and is drawn no
+# lifts nothing yet" (ban-codes.ts:33-34): she opens the page, reads the list, and is drawn no
 # button; every open row has a sentence, "Bu yasağı yalnız onu koyan kademe ya da üstü kaldırabilir." or "Bu yasağı yalnız Medaris yönetimi kaldırabilir." (REVBANS-3: for
 # her it is the permission that is missing, not the kademe).
 #   flock <scratchpad>/replay.lock nice -n 10 node apps/engine/src/cli.ts replay graphs/nizam/moderation/reviewBans \

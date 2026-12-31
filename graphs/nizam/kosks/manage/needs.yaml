@@ -236,13 +236,12 @@ needs:
 
   - id: a-hidden-kosk-cannot-be-followed-from-here
     need: >-
-      The public page the management view links to does not let anyone follow a köşk that is hidden, and the link says where it
-      leads for a köşk the public cannot see.
-    missing: >-
-      no Linear issue; F-5 (ledger/security.md), the API's; the link is this page's, the follow is tedris.discover.followKosk's
+      The link to the public page says where it leads for a köşk the public cannot see. (The page behind it already refuses to let anyone
+      follow a hidden köşk: tedris.discover.followKosk.)
+    missing: no Linear issue; F-5
     note: >-
-      Drawn on the node publicPage, which the code has: they are not evidence, so that a replay still walks them (SPEC.md §13
-      leaves out what only missing needs name).
+      Drawn on the node publicPage, which the code has: they are not evidence, so that a replay still walks them (SPEC.md §13 leaves out
+      what only missing needs name).
 
   - id: an-unreadable-page-says-so
     need: When the köşk cannot be read at all the page says so in place and offers to try again.

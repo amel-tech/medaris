@@ -13,8 +13,7 @@ summary: >-
 # built and walked by no e2e and no replay was called `unwalked`). Converted to SPEC.md §13 on 16 Nov 2026 by script.
 #
 # Gaps of this file, for that merge:
-# missing:   widen-refuses-a-person-who-runs-a-course (finding ban-staff-check-gaps, NDB-1, no issue),
-# a-hoca-is-not-named-over-an-open-ban (same finding, no issue),
+# missing:
 # one-widening-asks-the-same-way-everywhere (F-W5-1, NDB-2, no issue),
 # a-widening-names-the-ban-it-widens (NDB-2, no issue),
 # a-refusal-is-told-in-the-dialog-and-the-list-follows (NDB-6, F-W5-3, no issue),
@@ -174,26 +173,19 @@ needs:
 
   - id: widen-refuses-a-person-who-runs-a-course
     need: >-
-      A ban cannot be widened to the köşk over a person who runs a course of it (hoca, ders nazırı, köşk nazım, Medaris nazım,
-      başnazım), as it cannot be placed over them, whichever page widens it and at whichever course of the köşk they teach; a
-      refusal is BAN_TARGET_INVALID and the page words it already ("Bu kişi yasaklanamaz.").
-    missing: >-
-      no Linear issue; finding ban-staff-check-gaps, NDB-1: extendBan reads no roles (ban.service.ts:270), createBan reads them at
-      the ban's own course only (:155)
-    note: |-
-      Drawn on the states extending and widening and on the nodes toastInvalid and toastWidenedBody, which the code has: they are
-      not evidence, so that a replay still walks them (SPEC.md §13 leaves out what only missing needs name).
-      replay: staff (Medaris dialog, accepted) and staffKosk (one click, refused for this course), written, not run
-
-  - id: a-hoca-is-not-named-over-an-open-ban
-    need: >-
-      A person an open ban bars from a course or a köşk is not named hoca, başmüderris, köşk nazım or Medaris nazım of it until
-      the ban is lifted, as a ders nazırı and a medrese nazır are refused while barred (COURSE_NAZIR_BARRED,
-      MADRASAH_NAZIR_BARRED); otherwise the ban can later be widened over a person who runs the course.
-    missing: "no Linear issue; finding ban-staff-check-gaps: the müderris, başmüderris and nazım routes look at no ban"
-    note: >-
-      Drawn on the states listed, extending and widening, which the code has: they are not evidence, so that a replay still walks
-      them (SPEC.md §13 leaves out what only missing needs name).
+      A ban is not widened to the köşk over a person who runs the course now, as it is not placed over them, whichever page widens it;
+      the refusal is BAN_TARGET_INVALID and the page words it ("Bu kişi yasaklanamaz.").
+    evidence:
+      - state: extending
+      - state: widening
+      - node: toastInvalid
+      - source: apps/tedrisat/src/ban/ban.service.ts:302
+      - test: apps/tedrisat/test/unit/ban/ban.service.spec.ts
+        name: "does not widen the ban of someone who has come to run the course"
+      - scenario: chiefStaff
+        binding: graphs/nizam/moderation/decideBan/binding.allStaff.yaml
+      - scenario: staffKosk
+        binding: graphs/nizam/moderation/decideBan/binding.staff.yaml
 
   - id: one-widening-asks-the-same-way-everywhere
     need: Widening a ban asks for a reason in both lists, in the same dialog, and says what it does before it does it.

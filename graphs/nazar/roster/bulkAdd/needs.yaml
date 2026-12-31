@@ -219,16 +219,6 @@ needs:
       Drawn on the state answered and on the nodes lineEnrolled and lineApproved, which the code has: they are not evidence, so
       that a replay still walks them (SPEC.md §13 leaves out what only missing needs name).
 
-  - id: adding-by-address-says-who-it-adds-and-who-it-shows
-    need: >-
-      Putting a person in a course by their address is decided with the person in mind: whether they must accept or at least be
-      told, and whether the answer may tell any course team which addresses have an account (BULK-5, decision D2; related
-      MDRS-203).
-    missing: "no issue: a decision of the owner, bulk-enrollment.service.ts:76-100"
-    note: >-
-      Drawn on the states formReady and answered and on the nodes lineNotFound and unmatchedField, which the code has: they are
-      not evidence, so that a replay still walks them (SPEC.md §13 leaves out what only missing needs name).
-
   - id: seats-per-gender-at-bulk-add
     need: >-
       Where a seat is counted, the kontenjan is two counts, one per gender, and a seat is given in the order of application; a

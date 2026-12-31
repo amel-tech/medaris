@@ -250,9 +250,9 @@ needs:
 
   - id: the-medrese-policy-keeps-recordings-private
     need: >-
-      Where a medrese has set "Ders kayıtları herkese açılamaz", no recording of its courses is made public: the switch is locked
-      with a reason and the write is refused (RECADD-1, decision D1).
-    missing: MDRS-207 left it for the recordings work, per the code's comment; no open issue was checked
+      Where a medrese has set "Ders kayıtları herkese açılamaz", the page says so: the switch "Herkese açık" is locked with a
+      reason, so that nobody marks a recording that visitors will not be shown (RECADD-1, decision D1).
+    missing: "no open issue was checked; RECADD-1. The read side is built: visitors are not shown the recording while the policy is on"
     note: >-
       Drawn on the node publicSwitch, which the code has: they are not evidence, so that a replay still walks them (SPEC.md §13
       leaves out what only missing needs name).

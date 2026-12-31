@@ -22,7 +22,7 @@
 #     hid it or above), else the row says who hid it and that only that level or above brings it back.
 #   - Findings it carries (the inventory's ids): F-W3-12 (a tab, a chip, a text or a page changes the rows and nothing says so), F-W3-16 (the
 #     "Verdiğiniz dersler" block), F-X-7 (the row's button leaves the page when "Geri al" works). Three more are this flow's own, KBROWSE-1 to
-#     KBROWSE-3 (ui.yaml `rules`). F-5 (a hidden köşk can still be followed, ledger/security.md) is not on this page: it has no follow control.
+#     KBROWSE-3 (ui.yaml `rules`).
 #   - e2e checks it takes over: kosks#1 to #4. The inventory marks all four consistent with the code; the two dates they assert depend on the
 #     seeded rows (the DB `since` of "kalender", 24 Eylül), which the walk replaces by the date of its own hide, so the date is matched by shape.
 schema: delurio-graph/0

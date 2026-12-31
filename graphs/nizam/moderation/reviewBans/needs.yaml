@@ -13,7 +13,7 @@ summary: >-
 # For the gaps merge:
 # missing   a-medrese-wide-ban-reads-as-medrese (none: REVBANS-2 = NDB-4), a-widening-is-offered-only-where-it-changes-something (none: REVBANS-1),
 # a-row-says-what-it-lacks (none: REVBANS-3 = NDB-5), the-lifted-tab-is-ordered-as-it-shows (none: REVBANS-5), the-last-page-keeps-the-focus (none: REVBANS-4),
-# a-change-of-the-list-is-told (none: F-W5-10), a-reader-sees-only-what-her-permission-is-for (none: TRIAGE-2, decision D1),
+# a-change-of-the-list-is-told (none: F-W5-10),
 # platform-level-bans-have-a-chip (MDRS-113), a-banned-device-is-read-here (MDRS-125)
 # unwalked  a-medaris-nazim-with-one-permission-reads (code, a unit spec for the row's flags and no e2e: binding.scoped.yaml and binding.reader.yaml load and are not run),
 # an-unreadable-list-recovers (code and a unit spec; nothing on the stack makes tedrisat fail a read)
@@ -214,18 +214,6 @@ needs:
     note: >-
       Drawn on the nodes columnWhen, rowWhen, rowLiftedWhen and tableLifted, which the code has: they are not evidence, so that a
       replay still walks them (SPEC.md §13 leaves out what only missing needs name).
-
-  - id: a-reader-sees-only-what-her-permission-is-for
-    need: >-
-      The person, the e-mail address and the reason of every ban on the platform reach only those who may act on it, and the
-      notice of a new ban goes only to those who may read the ban (TRIAGE-2, decision D1). Today one of two permissions opens
-      everything, and every Medaris nazımı is told the reason whatever she holds.
-    missing: >-
-      no issue: ban.service.ts:233 asks one of two codes, ban_account bans and lifts nothing yet; notifications triage flow
-      TRIAGE-2
-    note: >-
-      Drawn on the states listed and handed_over.no_access and on the nodes rowEmail and rowReason, which the code has: they are
-      not evidence, so that a replay still walks them (SPEC.md §13 leaves out what only missing needs name).
 
   - id: a-banned-device-is-read-here
     need: >-

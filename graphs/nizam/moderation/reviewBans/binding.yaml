@@ -6,7 +6,7 @@
 #   binding.paged.yaml    a list of more than a page ("Daha fazla göster", e2e bans-medaris#4)
 #   binding.scoped.yaml   a Medaris nazımı holding platform.ban_scoped (applicantG): lifts köşk bans only, widens course bans, is told the rest is not hers
 #   binding.reader.yaml   a Medaris nazımı holding platform.ban_account alone (applicantG): reads, is drawn no button
-#   binding.noCode.yaml   the seeded Medaris nazımı, who holds neither code: the section refusal (TRIAGE-2 read from this page)
+#   binding.noCode.yaml   the seeded Medaris nazımı, who holds neither code: the section refusal
 # NOT RUN: written without a replay (the owner's word: replays come once, at the end). The file loads (`replay <dir> --bind <file> --emit-spec --out <dir>` wrote a
 # spec and walked nothing). Every locator, account fact and expectation here is from the code and unverified; the walk will correct them.
 #

@@ -1,0 +1,43 @@
+# nizam.moderation.decideBan on the Medaris list as the başnazım, the widening dialog over a person who runs the course now: BAN_TARGET_INVALID
+# (extending FAIL.invalid).
+#   flock <scratchpad>/replay.lock nice -n 10 node /home/taha/delurio-wt/medaris-engine/apps/engine/src/cli.ts replay graphs/nizam/moderation/decideBan \
+#     --bind graphs/nizam/moderation/decideBan/binding.allStaff.yaml --cover transitions --absent --out <dir>
+# NOT RUN.
+#
+#   chiefStaff    a course ban on a person who is then named hoca of the same course: the widening is refused, "Bu kişi yasaklanamaz.", the dialog
+#                 stays open and no köşk ban is written. The köşk's list refuses the same person (binding.staff.yaml). `call` is left off: a
+#                 refusal of a server action answers 200 on the page's own address.
+schema: delurio-graph/0
+kind: binding
+extends: ./locators.binding.yaml
+flow: nizam.moderation.decideBan
+
+states:
+  listed: { url: '{nizam}/yasaklamalar' }
+  empty: { url: '{nizam}/yasaklamalar' }
+  liftedTab: { url: '{nizam}/yasaklamalar' }
+
+scenarios:
+  chiefStaff:
+    given: { viewer: chief, read: ok, row: staff, answer: invalid, after: more }
+    as: systemAdmin
+    open: '{nizam}/yasaklamalar'
+    setup:
+      - run: [node, helpers/course.mjs, make, decideBan, --kosk, '{seed.kosk2}', --weeks, '1', --lessons, '1']
+        expect: '"tag":"decideBan"'
+      - run: [node, helpers/kosk-bans.mjs, up, decideBan, --low, APPLICANT_D]
+        expect: 'ready: 1 open'
+      - run: [node, helpers/seat-hoca.mjs, '{made.course}', applicantD]
+        expect: 'seat-hoca APPLICANT_D'
+    teardown:
+      - run: [node, helpers/unseat-hoca.mjs, '{made.course}', applicantD]
+        expect: 'unseat-hoca APPLICANT_D'
+      - run: [node, helpers/kosk-bans.mjs, down, decideBan, --people, APPLICANT_D]
+        expect: removed
+      - run: [node, helpers/course.mjs, remove, decideBan]
+        expect: 'course remove decideBan'
+    vars:
+      reasonText: Genişletildi
+      who: APPLICANT_D
+      liftHas: 'COURSE lifted by SYSTEM_ADMIN'
+      widenHas: COURSE open

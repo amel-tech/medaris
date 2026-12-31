@@ -622,9 +622,9 @@ entries:
   - { from: koskDeckNew, to: koskDecks, how: link, label: KoskDeckForm.cancel, back: true, source: apps/nizam/features/deck-review/components/kosk-deck-form.tsx:201 }
   - { from: legacyDecks, to: legacyDeckCards, how: button, label: "the row's eye icon, which has no accessible name (F-P0-10)", data: true, source: apps/nizam/features/decks/hooks/useDecksColumns.tsx:52 }
   # A ban notice is written for the köşk's nazımlar and for every Medaris nazımı, never for the başnazım (ban.service.ts:346-385,
-  # ban.repository.ts:435-456 nazimRecipients: TRIAGE-1, TRIAGE-2), and its title is a link to the köşk's Yasaklamalar whoever holds it
+  # ban.repository.ts:435-456 nazimRecipients: TRIAGE-1), and its title is a link to the köşk's Yasaklamalar whoever holds it
   # (notification-view.ts:68-75, notification-row.tsx:60). So the link is offered to a köşk nazımı and to every Medaris
-  # nazımı, and a Medaris nazımı with no ban code meets the refusal at the other end: a finding of the code (TRIAGE-2).
+  # nazımı, and a Medaris nazımı with no ban code meets the refusal at the other end.
   - { from: notifications, to: koskBans, how: link, label: NotificationsPage.listLabel, when: "variant == 'kosk' or variant == 'medaris'", data: true, source: apps/nizam/features/notifications/components/notification-row.tsx:60 }
 
 goals:

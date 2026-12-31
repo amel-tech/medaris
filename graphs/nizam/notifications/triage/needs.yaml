@@ -20,7 +20,7 @@ summary: >-
 # writes them).
 #
 # For graphs/needs.gaps.yaml:
-# missing:   the-basnazim-is-told, a-notice-leads-where-the-person-may-read, a-taken-mark-is-told, a-retry-says-it-ran,
+# missing:   the-basnazim-is-told, a-taken-mark-is-told, a-retry-says-it-ran,
 # a-title-opens-with-its-mark-kept, a-chip-narrows-or-is-not-drawn, a-failed-read-never-leaves-the-skeleton,
 # more-kinds-of-notice (all `none`), email-copy-of-a-ban-notice (MDRS-189)
 # unwalked:  read-the-next-notices, every-failure-is-told (unit specs only; of the failures only the refused mark can be made locally)
@@ -216,15 +216,6 @@ needs:
     note: >-
       Drawn on the state emptyAll and on the nodes emptyText and subtitlePlatform, which the code has: they are not evidence, so
       that a replay still walks them (SPEC.md §13 leaves out what only missing needs name).
-
-  - id: a-notice-leads-where-the-person-may-read
-    need: >-
-      A nazım is told of a ban only when they may read it, and the notice's title leads to a page that opens for them; a Medaris
-      nazımı with no ban permission is neither told who was barred and why nor sent to a refusal (TRIAGE-2, decision D1).
-    missing: no Linear issue; findings TRIAGE-2
-    note: >-
-      Drawn on the state kosk_bans_opened and on the nodes rowLinkUnread and rowLinkRead, which the code has: they are not
-      evidence, so that a replay still walks them (SPEC.md §13 leaves out what only missing needs name).
 
   - id: a-taken-mark-is-told
     need: >-

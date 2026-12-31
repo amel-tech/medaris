@@ -10,8 +10,7 @@
 # What the code does today, which the graph draws and does not correct:
 #   - Who reads. The başnazım, and a Medaris nazımı who holds platform.ban_scoped or platform.ban_account (ban-codes.ts:65-69). The menu entry follows the same
 #     rule (shell-nav.ts:300). Anyone else (the köşk nazımı, a Medaris nazımı with neither code, such as the seeded one) is answered 403, and the page calls
-#     forbidden(): the shell's "Bu bölüm için izniniz yok". So the page does NOT show every ban to every Medaris nazımı; the notice of a new ban does tell every one
-#     of them (TRIAGE-2 of nizam.notifications.triage), and one code opens every ban of every köşk and medrese, with the person's name, e-mail and the reason.
+#     forbidden(): the shell's "Bu bölüm için izniniz yok". So the page does not open for every Medaris nazımı.
 #   - The first page is read on the server (the open bans, 20 of them, newest first). Everything after it is a server action the page calls from the browser:
 #     a tab, a chip and the search each ask again from the first row, and "Daha fazla göster" asks for the next twenty and appends them. The tabs' two numbers are
 #     the platform's whole counts, whatever the chip and the search leave; the line under them ("{n} etkin yasak") is the narrowed list's own count.
@@ -49,15 +48,6 @@ scope:
     - "the device-events tab that the page's own comment says waits for a backend (P-02, MDRS-125), the Medrese and Platform chips (MDRS-113) and the permanent-ban request area (nizam.moderation.decidePermanentBan)"
 
 decisions:
-  D1:
-    question: >-
-      Should a Medaris nazımı who holds only platform.ban_account (a permission that bans and lifts nothing) read the reason and the e-mail address of every
-      ban on the platform? Today one of the two codes opens the whole list with them, and the notice of a new ban already tells every Medaris nazımı the reason
-      whether or not they hold either (TRIAGE-2).
-    recommend: >-
-      Show the reason and the e-mail only to those who may act on the ban (the başnazım and holders of platform.ban_scoped), and tell only the people who may
-      read a ban that it was placed; a reader who only watches sees the person, the scope and the kademe.
-    affects: [listed, handed_over.no_access]
   D2:
     question: >-
       Should the list name a medrese-wide ban 'Medrese' (with the medrese's name) and have a chip for it? Today it is labelled 'Köşk' with no köşk name and neither
@@ -191,7 +181,7 @@ states:
     invoke: { action: listAllBans }
     on:
       DONE: { guard: "viewer != 'stranger' and read == 'ok'", target: classify }
-      FAIL.forbidden: { guard: "viewer == 'stranger'", target: handed_over.no_access, starts: { flow: nizam.shell.noAccessAndNotFound, given: { arrival: "'section'" } }, say: "a 403 BAN_FORBIDDEN: the page calls forbidden() and the shell draws \"Bu bölüm için izniniz yok\" (TRIAGE-2 reads here)", source: apps/nizam/features/bans/reads.ts:22 }
+      FAIL.forbidden: { guard: "viewer == 'stranger'", target: handed_over.no_access, starts: { flow: nizam.shell.noAccessAndNotFound, given: { arrival: "'section'" } }, say: "a 403 BAN_FORBIDDEN: the page calls forbidden() and the shell draws \"Bu bölüm için izniniz yok\" ", source: apps/nizam/features/bans/reads.ts:22 }
       FAIL.unreadable: { guard: "viewer != 'stranger' and read == 'unreadable'", target: loadFailed, say: "any other failure is a null: the view opens on its error alert, with no toast", source: apps/nizam/features/bans/reads.ts:25 }
     source: apps/nizam/app/yasaklamalar/page.tsx:24
 
@@ -210,19 +200,22 @@ states:
   listed:
     title: The bans are listed
     description: >-
-      The page: the title and its line, a section "Yasaklar" (with "{n} yeni yasak" beside it when a ban of the last day is open), the two tabs with the platform's
-      counts, the search box and the kind chips, and a table named by its caption ("Bütün köşklerdeki etkin yasaklar" or "Bütün köşklerde kaldırılan yasaklar") under a line
-      that counts the narrowed list ("{n} etkin yasak"). In the Etkin tab a row has the person (name, "Yeni" for a ban placed in the last 24 hours, e-mail address), the
-      scope ("Ders" with the course's title and the köşk's name, or "Köşk" with the köşk's name and, for one placed from a course, "{course} dersinden genişletildi"), the
-      reason, who placed it with the role they placed it in ("(siz)" when it was the viewer), when, and the buttons the viewer's permissions allow: "Yasağı kaldır" where the
-      API says viewerMayLift, "Yasağı genişlet" on an open course ban where it says viewerMayExtend; where a ban may not be lifted, a sentence instead ("Bu yasağı yalnız
-      Medaris yönetimi kaldırabilir." for a ban Medaris placed, "Bu yasağı yalnız onu koyan kademe ya da üstü kaldırabilir." for any other). The başnazım is offered both buttons
-      on every open course ban and the lift on every other open ban; a Medaris nazımı with platform.ban_scoped the lift on köşk bans, the widening on course bans and the
-      sentences on the rest; one with platform.ban_account only the sentences. In the Kaldırılan tab a row says who lifted it, when and why, and has no button. When the
-      list is longer than the screen holds, "Daha fazla göster" is under the table. No focus is set when the page opens (focus-not-set). Findings read here: TRIAGE-2 (the
-      page admits one code, and shows every reason and e-mail), REVBANS-1 (the widening is offered over a köşk ban the page does not hold), REVBANS-2 (a medrese-wide ban reads
-      "Köşk" and no chip finds it), REVBANS-3 (the sentence blames the kademe where the permission is missing), REVBANS-5 (the lifted tab is ordered by the lift but shows the
-      placing time), F-W5-10 (no count or change is announced) and F-W5-1 (the widening here has a reason dialog, the köşk's list has none).
+      The page: the title and its line, a section "Yasaklar" (with "{n} yeni yasak" beside it when a ban of the last day is open), the two
+      tabs with the platform's counts, the search box and the kind chips, and a table named by its caption ("Bütün köşklerdeki etkin
+      yasaklar" or "Bütün köşklerde kaldırılan yasaklar") under a line that counts the narrowed list ("{n} etkin yasak"). In the Etkin tab a
+      row has the person (name, "Yeni" for a ban placed in the last 24 hours, e-mail address), the scope ("Ders" with the course's title and
+      the köşk's name, or "Köşk" with the köşk's name and, for one placed from a course, "{course} dersinden genişletildi"), the reason, who
+      placed it with the role they placed it in ("(siz)" when it was the viewer), when, and the buttons the viewer's permissions allow:
+      "Yasağı kaldır" where the API says viewerMayLift, "Yasağı genişlet" on an open course ban where it says viewerMayExtend; where a ban
+      may not be lifted, a sentence instead ("Bu yasağı yalnız Medaris yönetimi kaldırabilir." for a ban Medaris placed, "Bu yasağı yalnız
+      onu koyan kademe ya da üstü kaldırabilir." for any other). The başnazım is offered both buttons on every open course ban and the lift
+      on every other open ban; a Medaris nazımı with platform.ban_scoped the lift on köşk bans, the widening on course bans and the
+      sentences on the rest; one with platform.ban_account only the sentences. In the Kaldırılan tab a row says who lifted it, when and why,
+      and has no button. When the list is longer than the screen holds, "Daha fazla göster" is under the table. No focus is set when the
+      page opens (focus-not-set). Findings read here: REVBANS-1 (the widening is offered over a köşk ban the page does not hold), REVBANS-2
+      (a medrese-wide ban reads "Köşk" and no chip finds it), REVBANS-3 (the sentence blames the kademe where the permission is missing),
+      REVBANS-5 (the lifted tab is ordered by the lift but shows the placing time), F-W5-10 (no count or change is announced) and F-W5-1
+      (the widening here has a reason dialog, the köşk's list has none).
     by: human
     goal: true
     on:

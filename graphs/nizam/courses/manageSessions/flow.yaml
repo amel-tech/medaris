@@ -4,7 +4,6 @@
 # and POST /lessons/{id}/cancel). It says what the code does today, and nothing here was opened in a browser. nazar-web has the same page for the
 # course's staff: nazar.sessions.manage and nazar.sessions.cancel were written first, and this flow follows their shape and their variable names.
 # Where the two pages share a component the finding is theirs and is cited here, not written again:
-#   - MANAGE-1: PATCH /lessons/{id} writes no audit row for a link, a time or an in-person mark (the same route);
 #   - MANAGE-3: the calendar invitation does not follow a change of link, stream or in-person mark (the same sweep);
 #   - MANAGE-4: a field error is cleared only when a form is opened again (sessions-view.tsx:144-166, :199-259);
 #   - MANAGE-5: a meeting link cannot be removed from the page (sessions-view.tsx:220-224), though PATCH takes null;
@@ -361,13 +360,13 @@ states:
   savingLink:
     title: The link is on its way
     description: >-
-      patchLesson calls PATCH /lessons/{id} with {version, meetingUrl}: the version the page was read at. The course's version is checked and
-      bumped in one statement, so a stale page changes nothing (409). The write leaves NO audit row (MANAGE-1). "Kaydet" is busy (aria-busy and a
-      hidden "Yükleniyor" from a default of the kit, F-UI-W1-3) and "Vazgeç" is natively off; the field stays live and an old sentence under it
-      stays too. A success keeps the version the answer carries, closes the form, shows the toast and reads the page again: the row's button
-      reads "Bağlantıyı güncelle", its "Katılım" names the platform and, when nothing else was there, "Eksik" is gone. The talebe of the course
-      read the link on the celse's page from then on; nobody is told and no new calendar invitation goes (MANAGE-3). A refusal is an error toast;
-      the form stays open and the page is NOT read again, whatever the refusal (NMSESS-1).
+      patchLesson calls PATCH /lessons/{id} with {version, meetingUrl}: the version the page was read at. The course's version is checked
+      and bumped in one statement, so a stale page changes nothing (409). "Kaydet" is busy (aria-busy and a hidden "Yükleniyor" from a
+      default of the kit, F-UI-W1-3) and "Vazgeç" is natively off; the field stays live and an old sentence under it stays too. A success
+      keeps the version the answer carries, closes the form, shows the toast and reads the page again: the row's button reads "Bağlantıyı
+      güncelle", its "Katılım" names the platform and, when nothing else was there, "Eksik" is gone. The talebe of the course read the link
+      on the celse's page from then on; nobody is told and no new calendar invitation goes (MANAGE-3). A refusal is an error toast; the form
+      stays open and the page is NOT read again, whatever the refusal (NMSESS-1).
     invoke: { action: updateLesson }
     on:
       DONE: { guard: "changeAnswer == 'saved'", target: listed, effect: [closedAfterLink], source: apps/nizam/features/courses/components/sessions-view.tsx:247, say: "the toast 'Bağlantı kaydedildi', the form closes, the page is read again" }
@@ -416,11 +415,11 @@ states:
   savingTime:
     title: The new time is on its way
     description: >-
-      patchLesson calls PATCH /lessons/{id} with {version, scheduledAt}. Besides the row, a time that moved between two times of a celse that is not
-      cancelled and not over sends the SESSION_RESCHEDULED notice to the enrolled talebe other than the actor, an exam's reminder is armed again,
-      and the invitation sweep sends each talebe a new calendar invitation (the start changed). It writes NO audit row (MANAGE-1). The row's
-      "Zaman" cell reads the new time after the page is read again; a time already past would move the celse to "Geçmiş celseler" (NMSESS-4).
-      Busy and refusals as savingLink.
+      patchLesson calls PATCH /lessons/{id} with {version, scheduledAt}. Besides the row, a time that moved between two times of a celse
+      that is not cancelled and not over sends the SESSION_RESCHEDULED notice to the enrolled talebe other than the actor, an exam's
+      reminder is armed again, and the invitation sweep sends each talebe a new calendar invitation (the start changed). The row's "Zaman"
+      cell reads the new time after the page is read again; a time already past would move the celse to "Geçmiş celseler" (NMSESS-4). Busy
+      and refusals as savingLink.
     invoke: { action: updateLesson }
     on:
       DONE: { guard: "changeAnswer == 'saved'", target: listed, effect: [closedAfterTime], source: apps/nizam/features/courses/components/sessions-view.tsx:247, say: "the toast 'Celse zamanı değişti', the form closes, the page is read again" }
@@ -468,9 +467,9 @@ states:
   savingInPerson:
     title: The in-person mark is on its way
     description: >-
-      patchLesson calls PATCH /lessons/{id} with {version, inPersonOverride}: true, false, or null to follow the course. No notice and no new
-      invitation go, and no audit row is written (MANAGE-1, MANAGE-3). The row's "Katılım" then reads "Yüz yüze" for a celse marked in person.
-      Busy and refusals as savingLink.
+      patchLesson calls PATCH /lessons/{id} with {version, inPersonOverride}: true, false, or null
+      to follow the course. No notice and no new invitation go (MANAGE-3). The row's "Katılım" then
+      reads "Yüz yüze" for a celse marked in person. Busy and refusals as savingLink.
     invoke: { action: updateLesson }
     on:
       DONE:
@@ -524,11 +523,11 @@ states:
     title: The stream link is on its way
     description: >-
       setLiveStream calls PUT /lessons/{id}/live-stream with {liveStreamUrl}. The server parses it again and stores it normalised as
-      https://www.youtube.com/live/<id>; it takes one only for a LIVE celse that is not cancelled. The course's version is neither sent nor bumped.
-      The audit row lesson.live_stream_set is written (unlike the link, MANAGE-1). A success lays the link over the course read at once, closes
-      the form, and clears "Eksik" for a celse with no other way in. A link the server's parser refuses is its sentence under the field (the form
-      stays open); a celse that is not live or was cancelled meanwhile, a refused permission and anything else are an error toast and no new
-      read (NMSESS-1).
+      https://www.youtube.com/live/<id>; it takes one only for a LIVE celse that is not cancelled. The course's version is neither sent nor
+      bumped. The audit row lesson.live_stream_set is written. A success lays the link over the course read at once, closes the form, and
+      clears "Eksik" for a celse with no other way in. A link the server's parser refuses is its sentence under the field (the form stays
+      open); a celse that is not live or was cancelled meanwhile, a refused permission and anything else are an error toast and no new read
+      (NMSESS-1).
     invoke: { action: setLessonLiveStream }
     on:
       DONE: { guard: "streamAnswer == 'saved'", target: listed, effect: [closedAfterStream], source: apps/nizam/features/courses/components/sessions-view.tsx:186, say: "the toast 'Canlı yayın bağlantısı kaydedildi', the form closes" }

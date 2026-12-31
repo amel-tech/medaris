@@ -3,13 +3,11 @@
 # GET and PATCH and DELETE /flashcard/decks, GET /flashcard/cards, PATCH and DELETE /flashcard/cards/:id and the three bulk routes). Nothing here was
 # walked: it says what the code does today, "from the code" unless a rule says it was seen. The pages are the pre-redesign shadcn UI: no menu entry and no
 # link points at /decks, and the only link in the app to /decks/<id>/cards is "Kartları düzenle" on the köşk decks page (nizam.decks.koskDecks, F-W5-8).
-#   - What /decks lists. GET /flashcard/decks answers every PUBLIC deck and the caller's own, with no order (no ORDER BY) and with hidden köşk decks too
-#     (the domain's hidden-decks-in-lists). Neither page checks anything beyond sign-in (F-P0-16): a person with no role at all opens /decks, and the page
+#   - What /decks lists. GET /flashcard/decks answers every PUBLIC deck and the caller's own, with no order (no ORDER BY); a hidden köşk deck is its author's alone. Neither page checks anything beyond sign-in (F-P0-16): a person with no role at all opens /decks, and the page
 #     draws an editable cell and a trash button on a deck the person did not write. The response carries `authorId`; the page never reads it. So an edit
 #     or a delete of someone else's public deck is sent and answered 403 AUTHZ_FORBIDDEN (the PUBLIC relation holds no deck.manage_private), and the toast
 #     says only the API's English words (LEGACY-2). The case variable `world` holds that: `listForeign` and `cardsForeign` are a public deck of another
-#     person, everything else is the person's own deck. (The başnazım would be let through to edit a public deck of anyone: the ledger's finding
-#     "SYSTEM_ADMIN can edit others' public decks", not drawn: no persona of this flow is the başnazım.)
+#     person, everything else is the person's own deck.
 #   - The table. Both pages are one DataTable of editable cells keyed by row index (no getRowId): a text cell saves when the person leaves it, and, in a
 #     one-line cell only, on Enter. The cell is replaced by a Skeleton while the save runs, so the focus is lost (F-P0-11); after a refused save the
 #     cell keeps the typed text and the screen says nothing is wrong beside the toast (LEGACY-1). The model has no row identity: it keeps the deck and its
@@ -20,7 +18,7 @@
 #   - Files. "Excel'den İçe Aktar" opens the browser's own file chooser through a hidden <input type=file>. The engine has no verb that chooses a file, so
 #     CHOOSE_FILE has no binding and every state after it (importing, the import-errors dialog, the toast of an import) cannot be walked; they are drawn
 #     from the code (the same limit as nazar.decks.import).
-#   - createCards (POST /flashcard/decks/{id}/cards, whose pipe has no whitelist: ledger/security.md) is not called from these pages: the only way they add
+#   - createCards (POST /flashcard/decks/{id}/cards) is not called from these pages: the only way they add
 #     cards is importCards, and every row of a file goes through validate({whitelist, forbidNonWhitelisted}) against three fixed columns
 #     (flashcard-bulk.service.ts:98-102), so a card id cannot be set from here. The binding's data helper does use createCards, as a setup tool.
 schema: delurio-graph/0

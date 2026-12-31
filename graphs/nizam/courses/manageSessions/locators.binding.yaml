@@ -192,13 +192,9 @@ nodes:
   toastAlready: { css: '[data-sonner-toast] [data-description]', hasText: Bu celse zaten iptal edilmiş. }
   toastClose: { css: '[data-sonner-toast] [data-close-button]' }
 
-# What a write leaves outside the screen, read from tedrisat's database, Mailpit and the talebe's notices. The first is the finding MANAGE-1: no audit
-# row for the link, the time or the in-person mark; if the API ever writes one, this check fails and the graph is to say so. {made.lessons.1} is
+# What a write leaves outside the screen, read from tedrisat's database, Mailpit and the talebe's notices. {made.lessons.1} is
 # the celse the walk presses; the mails are searched by their subject, "<kind>: <course> — <celse>" (invitation-mail.ts:70, lesson-calendar.ts:157).
 effects:
-  updateLesson:
-    - run: [node, helpers/sql.mjs, "select count(*)::int as n from audit_log where entity_id = '{made.lessons.1}' and action not like 'lesson.live_stream%' and action <> 'lesson.cancel'"]
-      expect: '{"n":0}'
   closedAfterLink:
     - run: [node, helpers/sql.mjs, "select meeting_url from lessons where id = '{made.lessons.1}'"]
       expect: '"meeting_url":"{words.linkText}"'

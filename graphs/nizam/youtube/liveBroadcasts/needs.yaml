@@ -220,8 +220,7 @@ needs:
   - id: public-broadcast-under-the-platform-policy
     need: >-
       Whether "Herkese açık" is refused while the platform policy "Ders kayıtları herkese açılamaz" is on (it says no recording
-      "YouTube’a yüklenemez"): drawn as refused, with the sentence Ders ayarları already has (D5; nothing reads that policy for
-      recordings today, RECADD-1).
+      "YouTube’a yüklenemez"): drawn as refused, with the sentence Ders ayarları already has (D5; RECADD-1).
     evidence:
       - state: savingSetting
       - node: toastSettingPolicy

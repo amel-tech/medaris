@@ -5,15 +5,15 @@ status: proposed
 summary: >-
   What must exist for the başnazım to give a köşk, a medrese or a course with no manager one again: the flow's product list. Each
   need is what the product must do, from the flow's story (FLOWS.md), the inventory's findings (F-W2-1, F-W2-3, F-W2-10, F-W2-12,
-  F-X-3, F-X-14) and the flow's own (REASSIGN-1 to REASSIGN-5, and the security rule inactive-scope-accepts-new-scope), not from
-  what the page does today. Nothing planned in planned.md belongs to this flow.
+  F-X-3, F-X-14) and the flow's own (REASSIGN-1 to REASSIGN-5), not from what the page does today. Nothing planned in planned.md
+  belongs to this flow.
 
 # The writer's notes of 15-16 Nov 2026, from the 0.8.0 shape of this file (`drawn`, `built`, `walked`; a need that was
 # built and walked by no e2e and no replay was called `unwalked`). Converted to SPEC.md §13 on 16 Nov 2026 by script.
 #
 # For the orchestrator's gaps merge (nothing here was replayed; the e2e checks, the API's e2e and the unit specs named under `walked` are
 # the only runs, and the replay scenarios of binding.yaml, binding.race.yaml and binding.unfinished.yaml are written and not run):
-# missing:  a-scope-that-never-had-a-manager-is-refused (none), a-permitted-medaris-nazim-has-a-menu-entry (none),
+# missing:  a-permitted-medaris-nazim-has-a-menu-entry (none),
 # the-window-starts-on-the-first-field (none), the-button-says-why-it-is-off (none), a-search-says-what-it-did (none),
 # a-refusal-has-its-own-words (none), a-stale-row-goes-after-a-refusal (none), cancel-while-sending-answers (none),
 # a-filter-says-what-it-did (none), the-focus-goes-somewhere-after-an-assignment (none)
@@ -256,14 +256,13 @@ needs:
 
   - id: a-scope-that-never-had-a-manager-is-refused
     need: >-
-      "… ata" and "İçeriği gör" are refused (404 INACTIVE_SCOPE_NOT_FOUND) for a köşk, medrese or course that never had a manager,
-      as the page never offers it, so that platform.inactive_scopes_manage alone cannot seat a manager in a new scope.
-    missing: >-
-      no Linear issue; security, from the code: inactive-scope.repository.ts:263 asks only that no manager is held now;
-      ledger/security.md
-    note: >-
-      Drawn on the state saving, which the code has: they are not evidence, so that a replay still walks them (SPEC.md §13 leaves
-      out what only missing needs name).
+      "… ata" and "İçeriği gör" are refused (404 INACTIVE_SCOPE_NOT_FOUND) for a köşk, medrese or course that never had a manager, as the
+      page never offers it: it is new, not passive.
+    evidence:
+      - state: saving
+      - source: apps/tedrisat/src/inactive-scope/inactive-scope.repository.ts:267
+      - test: apps/tedrisat/test/e2e/inactive-scope.e2e.spec.ts
+        name: "gives no manager to a scope that never had one: it is new, not passive"
 
   - id: a-passive-medrese-from-passivate-shows-here
     need: >-

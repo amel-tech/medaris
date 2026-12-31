@@ -3,10 +3,10 @@
 # finding ids of the flow's ui.yaml `rules`. `delurio check` holds this file to the needs: a missing need that
 # is not listed here fails (need-unlisted), and so does an entry whose need is met (gap-met), so the list only shrinks.
 #
-# 1299 missing needs in 181 flows, of 2764 needs in 182 flows (counted by script from the needs.yaml files, 23 Nov 2026, after
-# tedris.course.updateProgress was retired and the unlisted course of MDRS-248 was noted; `check` prints the same 1299 of 2764). 219 name
+# 1272 missing needs in 181 flows, of 2750 needs in 182 flows (counted by script from the needs.yaml files, 31 Dec 2026). On 23 Nov 2026,
+# after tedris.course.updateProgress was retired and the unlisted course of MDRS-248 was noted, they were 1299 of 2764: 219 of those named
 # a Linear issue first, the most MDRS-284 (35), MDRS-299 (23, what of the online exams is not built yet), MDRS-238 (17), MDRS-140 (12),
-# MDRS-141 (11), MDRS-246 (11), MDRS-197 (9), MDRS-239 (8), MDRS-113 (7); 1080 have no Linear issue, 8 of them the unlisted course's
+# MDRS-141 (11), MDRS-246 (11), MDRS-197 (9), MDRS-239 (8), MDRS-113 (7); 1080 had no Linear issue, 8 of them the unlisted course's
 # "not drawn yet": its code and tests exist, and no state or node of the flow draws it.
 #
 # Not listed here: a need that is met but that no walk covers yet. A met need names its evidence; one whose evidence names no
@@ -422,7 +422,6 @@ gaps:
     - a-call-that-fails-is-told
     - one-box-says-what-it-holds
     - the-people-added-are-told
-    - adding-by-address-says-who-it-adds-and-who-it-shows
     - seats-per-gender-at-bulk-add  # MDRS-284
   nazar.roster.complete:
     - tell-the-talebe-about-a-completion
@@ -482,7 +481,6 @@ gaps:
     - a-celse-cancelled-or-unmarked
   nazar.sessions.manage:
     - a-link-can-be-removed
-    - a-change-is-recorded
     - a-change-of-way-in-is-told  # MDRS-189
     - a-gone-celse-is-told
     - focus-follows-a-form
@@ -496,7 +494,6 @@ gaps:
     - no-celse-in-the-past-unasked
     - quota-per-gender-when-planning  # MDRS-284
   nazar.settings.edit:
-    - no-public-recordings-is-enforced
     - leaving-a-changed-form-warns
     - focus-stays-usable-after-vazgec-and-save
     - a-refused-courses-read-is-told-as-a-refusal
@@ -520,7 +517,6 @@ gaps:
   nazar.students.browse:
     - say-a-change-out-loud
     - say-why-it-is-refused-or-failed
-    - reading-leaves-a-trace
     - ban-only-where-it-may-be-given
     - a-page-change-keeps-the-place
     - a-long-word-or-page-is-held
@@ -595,7 +591,6 @@ gaps:
     - the-page-names-the-kosk-in-its-title
   nizam.courses.manageSessions:
     - a-link-can-be-removed
-    - a-change-is-recorded
     - a-change-of-way-in-is-told  # MDRS-189
     - a-cancel-carries-a-note-and-a-make-up
     - a-cancel-says-it-is-final
@@ -680,7 +675,6 @@ gaps:
     - the-hide-dialog-says-who-can-undo-it
     - a-proposal-card-says-its-card-type
     - the-edit-link-says-its-words
-    - hiding-is-audited
   nizam.decks.legacyCards:
     - only-what-is-yours-is-offered
     - a-bad-value-is-told-on-the-field
@@ -759,7 +753,6 @@ gaps:
     - a-stale-row-goes-after-a-refusal
     - cancel-while-sending-answers
     - the-focus-goes-somewhere-after-an-assignment
-    - a-scope-that-never-had-a-manager-is-refused
   nizam.inactive.viewContent:
     - openings-found-in-the-audit-page
     - list-follows-the-refusal
@@ -846,7 +839,6 @@ gaps:
     - the-busy-word-is-in-the-catalog
   nizam.moderation.banStudent:
     - the-hoca-bars-the-course
-    - the-check-of-who-may-be-barred-is-complete
     - a-ban-that-stands-is-told
     - a-refusal-is-told-inside-the-window
     - the-button-says-why-it-is-off
@@ -871,8 +863,6 @@ gaps:
     - the-focus-and-a-word-follow-a-decision
     - appeals-of-other-decisions  # MDRS-139
   nizam.moderation.decideBan:
-    - widen-refuses-a-person-who-runs-a-course
-    - a-hoca-is-not-named-over-an-open-ban
     - one-widening-asks-the-same-way-everywhere
     - a-widening-names-the-ban-it-widens
     - a-refusal-is-told-in-the-dialog-and-the-list-follows
@@ -928,11 +918,9 @@ gaps:
     - a-widening-is-offered-only-where-it-changes-something
     - a-row-says-what-it-lacks
     - the-lifted-tab-is-ordered-as-it-shows
-    - a-reader-sees-only-what-her-permission-is-for
     - a-banned-device-is-read-here  # MDRS-125
   nizam.moderation.reviewDeckPublication:
     - look-only-when-asked
-    - answers-are-on-the-record
     - answered-request-says-when-it-was-asked
     - decision-follows-the-cards
     - a-change-is-announced
@@ -973,7 +961,6 @@ gaps:
     - no-call-when-nothing-changed
   nizam.notifications.triage:
     - the-basnazim-is-told
-    - a-notice-leads-where-the-person-may-read
     - a-taken-mark-is-told
     - a-retry-says-it-ran
     - a-title-opens-with-its-mark-kept

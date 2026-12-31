@@ -200,16 +200,18 @@ rules:
       A Medaris nazımı who names themselves is told to 'drop' a row they never saw. Fix: a second sentence for naming oneself, on a code the API tells apart (the audit row has two routes).
   - id: HEAD-5
     rule: >-
-      New, for the owner (security; ledger/security.md has the köşk's route). The order of the server's checks on PUT /madrasahs/:id/head-muderris, read from the code and not run:
-      (1) AuthGuard, then AuthzGuard (madrasah.controller.ts:134): `byExistingMadrasah` answers 404 MADRASAH_NOT_FOUND for an unknown or malformed id before any
-      permission is read (:104-113), then platform.head_muderris_manage, 403 AUTHZ_FORBIDDEN (:449); (2) the id and body pipes, 400 VALIDATION_ERROR; (3) for anyone but SYSTEM_ADMIN, the
-      self-grant check on the new head, `always`: 403 SELF_GRANT_REFUSED and an audit row permission.self_grant_refused (:455-461, libs/common/src/authz/self-grant.guard.ts:67-95);
-      (4) the same check on the recipients of every row answered TAKE_OVER, read by the ids the body names (:464-470, madrasah.repository.ts:335-355), before anything compares the answers with the list;
-      (5) GRANT_EXPIRY_INVALID (madrasah.service.ts:231); (6) in the transaction: the medrese may be gone (madrasah.repository.ts:505-510), the answers must equal the list now,
-      DISMISS_DECISIONS_INCOMPLETE (:531-535), they are applied, and then DISMISS_TAKE_OVER_WITHOUT_SEAT (:609-612) and DISMISS_SEAT_HANDED_ON (:616) refuse and roll everything back.
-      Consequences: a caller who answers Devral for a row given to them is told SELF_GRANT_REFUSED even when the list is also stale; SYSTEM_ADMIN is exempt from (3) and (4) (self-grant.guard.ts:67),
-      so the başnazım may seat themselves and take over their own rows, and the refusal is a Medaris nazımı's alone. Unlike the köşk's nazım route (self-grant before permission, so anyone signed in
-      can write the audit row), the permission guard runs first here: a caller without platform.head_muderris_manage writes no audit row.
+      New. The order of the server's checks on PUT /madrasahs/:id/head-muderris, read from the code and not run: (1) AuthGuard, then
+      AuthzGuard (madrasah.controller.ts:134): `byExistingMadrasah` answers 404 MADRASAH_NOT_FOUND for an unknown or malformed id before any
+      permission is read (:104-113), then platform.head_muderris_manage, 403 AUTHZ_FORBIDDEN (:449); (2) the id and body pipes, 400
+      VALIDATION_ERROR; (3) for anyone but SYSTEM_ADMIN, the self-grant check on the new head, `always`: 403 SELF_GRANT_REFUSED and an audit
+      row permission.self_grant_refused (:455-461, libs/common/src/authz/self-grant.guard.ts:67-95); (4) the same check on the recipients of
+      every row answered TAKE_OVER, read by the ids the body names (:464-470, madrasah.repository.ts:335-355), before anything compares the
+      answers with the list; (5) GRANT_EXPIRY_INVALID (madrasah.service.ts:231); (6) in the transaction: the medrese may be gone
+      (madrasah.repository.ts:505-510), the answers must equal the list now, DISMISS_DECISIONS_INCOMPLETE (:531-535), they are applied, and
+      then DISMISS_TAKE_OVER_WITHOUT_SEAT (:609-612) and DISMISS_SEAT_HANDED_ON (:616) refuse and roll everything back. Consequences: a
+      caller who answers Devral for a row given to them is told SELF_GRANT_REFUSED even when the list is also stale; SYSTEM_ADMIN is exempt
+      from (3) and (4) (self-grant.guard.ts:67), so the başnazım may seat themselves and take over their own rows, and the refusal is a
+      Medaris nazımı's alone. The permission guard runs first: a caller without platform.head_muderris_manage writes no audit row.
   - id: HEAD-6
     rule: >-
       New here, the same as nizam.madrasahs.open's F-W2-open-5 and nizam.kosks.open's F-W3-open-2. Vazgeç, the close icon and Escape stay enabled while the call is in flight and do nothing (`if (!saving) onOpenChange(next)`,

@@ -16,8 +16,6 @@
 #              Medaris account was found for them
 #   - BULK-4   new: nobody tells the people added (only the calendar invitations of the course's celses reach them), while a person
 #              whose waiting application is approved is told (decision D1)
-#   - BULK-5   new: the answer tells the person who typed which addresses have a Medaris account and which do not, and the people
-#              who have one are enrolled with no question to them (decision D2)
 #   - F-D1-20  no try/catch around the server action: a browser that cannot reach Next leaves the button busy (not verified)
 # No e2e opens this dialog (nazar.md section 5, part D1-course-b); the unit specs apps/nazar/test/enrolments-page.spec.tsx and
 # enrolments-bulk.spec.ts are its only tests, with the server action mocked.
@@ -63,18 +61,6 @@ decisions:
       Yes: one notice, in the words of the approval, for every seat the team gives ("... derse eklendiniz"). Until then a
       person added to a course learns of it only by finding it in Derslerim.
     affects: [answered]
-  D2:
-    question: >-
-      Should adding a person by their e-mail address need their word, and should the answer say which addresses have an account? The
-      realm is asked for each address (exact match, enabled accounts), so the answer's "hesap bulunamadı" line is an account lookup
-      for anyone who holds enrollment.decide in any course, 500 addresses a time, and a person found is enrolled with no question
-      and may only leave afterwards. The owner's note says the people are those who bought the course elsewhere.
-    recommend: >-
-      Keep the feature, and decide whether the person must accept (an invitation they confirm) or at least be told (D1); and whether
-      the "no account" list may stay when a müderris can try any address. Related: MDRS-203 (should course staff see the talebe list
-      and e-mails by default).
-    affects: [formReady, answered]
-
 context:
   may:
     values: [may, mayNot]
@@ -229,18 +215,17 @@ states:
     title: The answer is read in the dialog
     description: >-
       The form is replaced, inside the same dialog, by the answer: a list with one line for each outcome that has people in it, in
-      the fixed order "{n} talebe eklendi", "{n} başvuru onaylandı", "{n} zaten kayıtlı", "{n} adresle hesap bulunamadı", "{n}
-      adres e-posta adresi değil", "{n} adres atlandı"; where there are addresses with no account or no address form, a read-only
-      box "Eklenemeyen adresler" holds them, one a line, the not-found ones first, under "Bu adreslerle Medaris hesabı bulunamadı.
-      Hesap açıldıktan sonra yeniden ekleyebilirsiniz." and a "Kopyala" button; where addresses were skipped, "Atlananlar" (a bold
+      the fixed order "{n} talebe eklendi", "{n} başvuru onaylandı", "{n} zaten kayıtlı", "{n} adresle hesap bulunamadı", "{n} adres
+      e-posta adresi değil", "{n} adres atlandı"; where there are addresses with no account or no address form, a read-only box
+      "Eklenemeyen adresler" holds them, one a line, the not-found ones first, under "Bu adreslerle Medaris hesabı bulunamadı. Hesap
+      açıldıktan sonra yeniden ekleyebilirsiniz." and a "Kopyala" button; where addresses were skipped, "Atlananlar" (a bold
       paragraph, no heading) lists each as "{address}: {reason}". The footer has one "Kapat". The submit button, which had the focus,
-      has unmounted, no code moves the focus and the answer is no live region: nothing says it arrived (F-D1-07). The header's
-      close icon and the footer's button are both named "Kapat" (F-D1-07). The box's note says no account was found also for the
-      entries that are not addresses (BULK-3). "Kopyala" writes the box to the clipboard: a toast "Adresler kopyalandı" (success,
-      6 seconds), or, if the browser refuses, the box is left selected and a warning toast says to copy by hand (stays). Both
-      toasts are raised outside the dialog (BULK-1). People enrolled here are not told, except by the course's calendar invitations
-      (D1, BULK-4); the answer is also a lookup of which addresses have an account (D2, BULK-5). The roster behind has not been
-      read again yet.
+      has unmounted, no code moves the focus and the answer is no live region: nothing says it arrived (F-D1-07). The header's close
+      icon and the footer's button are both named "Kapat" (F-D1-07). The box's note says no account was found also for the entries
+      that are not addresses (BULK-3). "Kopyala" writes the box to the clipboard: a toast "Adresler kopyalandı" (success, 6 seconds),
+      or, if the browser refuses, the box is left selected and a warning toast says to copy by hand (stays). Both toasts are raised
+      outside the dialog (BULK-1). People enrolled here are not told, except by the course's calendar invitations (D1, BULK-4). The
+      roster behind has not been read again yet.
     by: human
     goal: true
     on:

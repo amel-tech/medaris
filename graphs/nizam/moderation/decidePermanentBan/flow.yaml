@@ -15,22 +15,16 @@
 # The page follows its three neighbours: two tabs "Bekleyen" and "Karara bağlanan" over a list and the detail of the selected request, with
 # "Kabul et" and "Reddet", the shared reject dialog, sonner toasts, and the same refusals (answered meanwhile, gone, not allowed).
 #
-# THE PERMISSION CHECK, and how it does not repeat the gaps of the ban routes of today (ledger/security.md: ban-staff-check-gaps, BANDEC-3,
-# TRIAGE-1, TRIAGE-2; domain invariant ban-staff-cannot-be-barred, holds: false). Drawn in `approving`, `waitingDetail`, the assertions and
+# THE PERMISSION CHECK. Drawn in `approving`, `waitingDetail`, the assertions and
 # the domain sketch (planned-permanent-ban.yaml: checkAccountMayBeClosed and its invariants):
 #   1. The caller. platform.ban_account is asked first, in one place, for the list and for both decisions; the başnazım bypasses it; a lapsed
 #      role or grant counts for nothing (PlatformAccessService). A reader without it meets `no_access` and no request is read.
-#   2. The person whose account closes is checked WHEN THE DECISION IS MADE, over every scope, and the check fails closed. extendBan and
-#      escalateBan skip the target check altogether; here the one check runs at the approval, whatever the ban's age. rolesHeld never finds
-#      the başnazım, because SYSTEM_ADMIN is a Keycloak realm role and no role_assignments row; here the realm role is read from Keycloak by
-#      the person's id. createMadrasahBan reads no course or köşk role at all (BANDEC-3), and createBan reads only the four scopes of the
-#      ban's own course, so a hoca of ANOTHER course of the same köşk is not found for a köşk-wide ban (NDB-1, nizam.moderation.decideBan); here
-#      the person's roles are read at every scope: the platform, every köşk, every medrese and every course. A directory that does not answer
+#   2. The person whose account closes is checked WHEN THE DECISION IS MADE, over every scope, and the check fails closed. The one check runs at the approval, whatever the ban's age. The realm role SYSTEM_ADMIN is read from Keycloak by
+#      the person's id, and the person's roles are read at every scope: the platform, every köşk, every medrese and every course. A directory that does not answer
 #      is a refusal, never a pass.
 #   3. The page offers "Kabul et" only for a person the same check passes (`mayApprove`, as the ban lists offer a lift by `viewerMayLift`),
 #      so the screen never offers what the API refuses (the nazar page offers "Medreseden de yasakla" for a person who now teaches).
-#   4. The notices: a new request is announced only to the holders of platform.ban_account and to the başnazım, and without the reason;
-#      TRIAGE-2 tells every Medaris nazımı every reason and TRIAGE-1 never tells the başnazım.
+#   4. The notices: a new request is announced only to the holders of platform.ban_account and to the başnazım, and without the reason (today's ban notices never tell the başnazım: TRIAGE-1).
 #
 # OPEN DECISIONS (also in `decisions` below where they touch a state; the report lists all with the codes and names proposed):
 #   O1  the permission: platform.ban_account (the code's own comment in ban-codes.ts calls it "the platform's own scope: the account
@@ -96,8 +90,8 @@ decisions:
       let the API answer?
     recommend: >-
       Hide it and say why: the list carries `mayApprove` and `blockedBy`, the answer of the same check the approval makes, and the approval
-      repeats the check anyway (a post given after the list was read). The nazar page does the opposite today and offers the widening for a
-      person who now teaches (ban-staff-check-gaps).
+      repeats the check anyway (a post given after the list was read). The nazar page does the opposite today: it offers the widening for a
+      person who now teaches, and the API refuses it.
     affects: [waitingDetail, approving]
   D3:
     question: >-

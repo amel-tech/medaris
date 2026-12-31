@@ -23,13 +23,9 @@
 #   - the köşk's nazım may not edit his own post (the API's SELF_GRANT_REFUSED; the button is left out of his own row) and the başnazım may: the one
 #     person who may rewrite his own row (own-row edit only for the chief, FLOWS.md); "Görevden al" is on every row, one's own too.
 #
-# The self-grant check order (ledger/security.md), drawn as this route has it. Unlike POST /kosks/:id/nazims, where the self-grant check runs before
-# the permission check and anyone signed in can write an audit row, the permission guard comes first here: AuthGuard, then AuthzGuard
-# (`@Authz(course_nazir.assign_kosk, byExistingKosk)`: an unknown or malformed id is 404 KOSK_NOT_FOUND before any permission is read, a hidden köşk
-# 404 to the people who may not open it, then 403 AUTHZ_FORBIDDEN), then the pipes (400), then the handler's `assertNotSelf` (create: the person named; update:
-# the holder of the post; always, and SYSTEM_ADMIN is not asked), then the service. A caller with no right to the köşk therefore writes no audit row;
-# the nazım who names himself gets 403 SELF_GRANT_REFUSED and an audit row `permission.self_grant_refused` (the page then says "Bir şeyler ters gitti",
-# GRANTS-1); DELETE has no self-grant check at all. Finding GRANTS-6 in ui.yaml `rules` gives file and line for each step.
+# The order of the refusals: an unknown köşk is 404 KOSK_NOT_FOUND, a caller without the right to İzinler 403 AUTHZ_FORBIDDEN, then the body's shape (400),
+# then the person's own post (the nazım who names himself gets 403 SELF_GRANT_REFUSED, which the page words as "Bir şeyler ters gitti", GRANTS-1; the
+# başnazım is not asked), then the service's own. GRANTS-6 in ui.yaml `rules` gives file and line for each step.
 #
 # Findings of the page, each in ui.yaml `rules`: GRANTS-1 (SELF_GRANT_REFUSED and the other unnamed codes are "Bir şeyler ters gitti", and the page never
 # warns about one's own address), GRANTS-2 (a refused save re-reads nothing), GRANTS-3 (text that is no address does nothing and says nothing),

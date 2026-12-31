@@ -35,8 +35,7 @@
 # this page: it has no `sent` and no field with an error), F-W4-16 (the "teaches" branch is not dead: it is a nazım of another köşk who
 # teaches here), F-W4-17 (the tab and the h1 name no course), F-X-8 (the family of F-W4-8). New ones, proposed ids SETPUB-1 to SETPUB-9, are
 # in ui.yaml `rules`: opening the page writes two audit rows, a refusal never reads the page again and a refusal after the sample landed
-# makes the retry a conflict, a locked policy is told with the generic sentence, the köşk's recordings policy is not enforced on the write
-# side (the same family as RECADD-1 of nazar.recordings.add), the "0 talebe" sentence, the link that opens a new tab and says nothing, the
+# makes the retry a conflict, a locked policy is told with the generic sentence, the köşk's recordings policy keeps recordings from visitors and leaves the mark alone (as RECADD-1 of nazar.recordings.add), the "0 talebe" sentence, the link that opens a new tab and says nothing, the
 # skeleton of the wrong page, and the page of a hidden course.
 #
 # e2e checks it takes over: courses#6 (a1 to a6), #7 (a1 to a6), #8 (a1 to a3), #9 (a1 to a6), #20 (the 403, whose status the replay

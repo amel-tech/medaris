@@ -13,9 +13,6 @@
 #     (nazar's page lists and counts every type, and tedris's sends none: nizam's is the only notification page that sends `types`.)
 #   - The only two kinds nizam words are ban notices. They are written by tedrisat when a ban is placed in a köşk (ban.service.ts:350):
 #     to the köşk's nazımları and to every Medaris nazımı, never to the one who placed the ban, and never to the başnazım (TRIAGE-1).
-#   - `userId`: the API's list and mark answers carry the owner's `userId`, outside the published contract (ledger/security.md,
-#     seen on the stack for tedris). This page does not read it, show it or send it; the graph draws nothing of it (ui.yaml rule
-#     user-id-unused).
 #
 # Findings this flow touches (ui.yaml `rules` carries the same ids):
 #   F-W1-3   the tabs have no Base UI panel and a hand-made live tabpanel stands in (notifications-page.tsx:327-362); F-X-1 is its family
@@ -26,12 +23,11 @@
 #   F-W1-17  a click on an unread row's title leaves the page while the mark is sent (notification-row.tsx:61)
 #   F-UI-W1-3 the toast's "Kapat" and the busy button's "Yükleniyor" are literals of the kit
 #   TRIAGE-1 (new) the başnazım is never told of a ban: the notice goes to role rows, and the başnazım is a realm role with none
-#   TRIAGE-2 (new) every Medaris nazımı is told the talebe's name and the reason, and the title leads to a page that refuses one with no ban permission
 #   TRIAGE-3 (new) the chip "Yasaklar" narrows nothing: both chips ask for the same two types
 #   TRIAGE-4 (new) two marks in flight undo each other: a refusal restores the snapshot taken before the first
 #   TRIAGE-5 (new) a read or a mark that never reaches Next is not caught: the skeleton stays, or the optimistic change stays with no word
 #   TRIAGE-6 (new) every day group's list is named "Bildirim listesi"
-#   Also in force: not-live, focus-not-set, user-id-unused, and the chip group's `aria-pressed` that the graph has no key for.
+#   Also in force: not-live, focus-not-set, and the chip group's `aria-pressed` that the graph has no key for.
 schema: delurio-graph/0
 kind: flow
 id: nizam.notifications.triage
@@ -58,7 +54,7 @@ scope:
     number on the menu entry and the bell's name
   world: open # what is not drawn is not ruled out; only `outOfView` and `assertions` are binding
   outOfView:
-    - "the page a row's title leads to, the köşk's Yasaklamalar (nizam.moderation.reviewBans): the exit kosk_bans_opened. A Medaris nazımı who holds neither platform.ban_scoped nor platform.ban_account (the seeded one) reaches the \"Bu bölüm için izniniz yok\" screen at the same address (TRIAGE-2)"
+    - "the page a row's title leads to, the köşk's Yasaklamalar (nizam.moderation.reviewBans): the exit kosk_bans_opened. A Medaris nazımı who holds neither platform.ban_scoped nor platform.ban_account (the seeded one) reaches the \"Bu bölüm için izniniz yok\" screen at the same address"
     - "who writes a notification and when: tedrisat's ban producers. A ban placed by a köşk nazımı (nizam.moderation.banStudent, which starts this flow) or in nazar (nazar.bans.ban does not announce a medrese-wide ban: its BAN-1) writes the rows this page reads; the page only reads and marks, and has no way to delete one"
     - "the frame around the page, the sidebar and the rest of the menu: nizam.shell.menuPerPersona. The bell is drawn on the phone's bar below 768 px only, so it is written as a node and not walked (the walk's window is 1280 px)"
     - "a person with no role (the shell's variant none), who is sent to the \"Bu bölüm için izniniz yok\" screen with HTTP 403 before the page reads anything (nizam.shell.noAccessAndNotFound); a person whose roles could not be read gets the page anyway, since the API scopes every read to the caller"
@@ -74,14 +70,12 @@ scope:
 decisions:
   D1:
     question: >-
-      Who should be told of a ban? Today the notice goes to every held KOSK_NAZIM of the köşk and to EVERY held MEDARIS_NAZIM, all but
-      the actor, whatever permissions the Medaris nazımı holds, and never to the başnazım (a realm role with no row to write to). A
-      Medaris nazımı who may not read bans is told the talebe's name, the course and the reason, and meets a refusal at the title's link
-      (TRIAGE-1, TRIAGE-2).
+      Should the başnazım be told of a ban? Today the notice goes to the held KOSK_NAZIM rows of the köşk and to the held MEDARIS_NAZIM rows,
+      all but the actor, and never to the başnazım (a realm role with no row to write to) (TRIAGE-1).
     recommend: >-
-      Tell the Medaris nazımları who hold platform.ban_scoped or platform.ban_account, and the başnazım too (write for the realm role's
-      holders, or draw the başnazım's list from the bans themselves); until then draw the başnazım's page as it is: empty.
-    affects: [emptyAll, listed, kosk_bans_opened]
+      Yes: write for the realm role's holders, or draw the başnazım's list from the bans themselves; until then draw the başnazım's page as
+      it is: empty.
+    affects: [emptyAll]
   D2:
     question: >-
       Should pressing an unread row's title mark it read from the page it leads to, or after the answer? Today the optimistic mark and
@@ -582,8 +576,8 @@ states:
     description: >-
       The same tab goes to /kosks/<targetId>/yasaklamalar of nizam-web (nizam.moderation.reviewBans). A köşk nazımı of that köşk and the
       başnazım read the bans there; a Medaris nazımı who holds platform.ban_scoped or platform.ban_account does too; any other Medaris
-      nazımı (the seeded one among them) gets the "Bu bölüm için izniniz yok" screen at the same address, though the notice told them
-      who was barred and why (TRIAGE-2). A notice that is read leads here too and marks nothing.
+      nazımı (the seeded one among them) gets the "Bu bölüm için izniniz yok" screen at the same address. A notice that is read leads here
+      too and marks nothing.
 
   sent_to_sign_in:
     title: The session is over

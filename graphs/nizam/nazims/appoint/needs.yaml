@@ -189,14 +189,12 @@ needs:
 
   - id: the-person-is-checked-before-sending
     need: >-
-      DECISION OPEN: the dialog warns beside the person chosen, before "Kaydet", when they are a Medaris nazımı already or are the
-      başnazım himself, and the API refuses the başnazım's own id, as the ders nazırı dialog of nazar does for its own cases.
-      Today the page lets him choose both and only the server's 409 answers the first, after sending; the second is appointed.
+      DECISION OPEN: the dialog warns beside the person chosen, before "Kaydet", when they are a Medaris nazımı already, as the ders
+      nazırı dialog of nazar does. Today only the server's 409 says so, after sending.
     evidence:
       - source: apps/tedrisat/src/assignment/admin/permission-admin.controller.ts:96
     missing: >-
-      no Linear issue; MAPPT-2, MAPPT-3: the routes' order of checks has no self-grant step (ledger/security.md); D1; code exists
-      in part
+      no Linear issue; MAPPT-3; D1; code exists in part
     note: >-
       Drawn on the states picked, pickedBadEnd, appointing and appointed, which the code has: they are not evidence, so that a
       replay still walks them (SPEC.md §13 leaves out what only missing needs name).

@@ -9,7 +9,7 @@ summary: >-
 # The writer's notes of 15-16 Nov 2026, from the 0.8.0 shape of this file (`drawn`, `built`, `walked`; a need that was
 # built and walked by no e2e and no replay was called `unwalked`). Converted to SPEC.md §13 on 16 Nov 2026 by script.
 #
-# MISSING (no code): a-link-can-be-removed (none; MANAGE-5, D1), a-change-is-recorded (none; MANAGE-1), a-change-of-way-in-is-told (MDRS-189;
+# MISSING (no code): a-link-can-be-removed (none; MANAGE-5, D1), a-change-of-way-in-is-told (MDRS-189;
 # MANAGE-3), a-cancel-carries-a-note-and-a-make-up (none; NMSESS-2, D2), a-cancel-says-it-is-final (none; CANCEL-4, D3),
 # a-refusal-reads-the-page-again (none; NMSESS-1), the-title-opens-the-celse (none; NMSESS-3), a-time-cannot-be-moved-into-the-past (none;
 # NMSESS-4), focus-follows-a-form (none; F-W4-9, F-W4-6), a-refused-send-is-announced (none; F-UI-W4-1), a-button-is-named-by-its-words (none;
@@ -173,15 +173,6 @@ needs:
     note: >-
       Drawn on the state linkForm and on the node linkError, which the code has: they are not evidence, so that a replay still
       walks them (SPEC.md §13 leaves out what only missing needs name).
-
-  - id: a-change-is-recorded
-    need: >-
-      Every change of a celse's meeting link, time or in-person mark is written to the audit log with who made it and what it was,
-      as the stream and the cancel already are (MANAGE-1).
-    missing: no issue; PATCH /lessons/{id} writes no audit row (course.repository.ts:1558)
-    note: >-
-      Drawn on the states savingLink, savingTime and savingInPerson, which the code has: they are not evidence, so that a replay
-      still walks them (SPEC.md §13 leaves out what only missing needs name).
 
   - id: a-change-of-way-in-is-told
     need: >-

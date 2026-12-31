@@ -22,8 +22,6 @@
 #                     silence and reads and audits its cards. The home page's "İncele" names one of the three NEWEST requests while the list is oldest
 #                     first, so past twelve waiting requests the link opens another deck.
 #   - DECKREV-3 (new) when the read of "Karara bağlanan" fails, the error replaces the tabs (and the list): no way back to "Bekleyen" but a reload.
-#   - DECKREV-4 (new) "Yayımla" and "Reddet" write no audit row; the deck's own decision columns are the only record, and the author's withdrawal or
-#                     a new request wipes them (CLEARED_DECISION). Only "Yayından kaldır" is audited with who and why.
 #   - DECKREV-5 (new) a decided request says "İstendi" with the time of the decision: the API clears the request time when it answers and the list
 #                     reads the decision time in its place (deck-review.repository.ts:181, :249, :270).
 #   - DECKREV-6 (new) the buttons are not gated on the cards: "Yayımla" is on while the cards are still loading, after "Kartlar okunamadı.", and for a
@@ -89,14 +87,6 @@ decisions:
       Select nothing on arrival; read the sample when the reviewer opens a row or presses a "Kartlara bak"; say that the look is recorded before it
       is made. The same fix as the köşk applications page (APPDEC-2).
     affects: [opened, selecting, shown]
-  D3:
-    question: >-
-      Should an approval and a refusal be written to the audit log, with who decided and the reason? Today only the sample look, the full look and
-      "Yayından kaldır" are (DECKREV-4).
-    recommend: >-
-      Yes: deck.approve and deck.reject rows, in the transaction of the change, as deck.unpublish already is (deck-review.repository.ts:286).
-    affects: [approving, rejecting]
-
 context:
   read:
     values: [ok, refused, failed]
@@ -427,12 +417,12 @@ states:
   approving:
     title: The publication is on its way
     description: >-
-      approveDeckRequest, POST /nizam/deck-publish-requests/{id}/approve with no body, answered 204. "Yayımla" is busy (aria-disabled, a hidden status
-      that says "Yükleniyor" from a hard-coded default) and "Reddet" is disabled; the rows stay live. The deck becomes PUBLISHED and public at once, the
-      request time is cleared, the decision time and the decider are set, and its owner is told (a notification with the deck as target). No audit row
-      is written (DECKREV-4). A Medaris nazımı answering her own deck is refused 403 (invariant deck-reviewer-not-own-deck). A request that is not
-      pending any more (answered, or taken back by the owner) is answered 409 or 404 and the row leaves with a notice, not an error; every other
-      refusal leaves the row with an error toast that stays.
+      approveDeckRequest, POST /nizam/deck-publish-requests/{id}/approve with no body, answered 204. "Yayımla" is busy (aria-disabled, a
+      hidden status that says "Yükleniyor" from a hard-coded default) and "Reddet" is disabled; the rows stay live. The deck becomes
+      PUBLISHED and public at once, the request time is cleared, the decision time and the decider are set, and its owner is told (a
+      notification with the deck as target). A Medaris nazımı answering her own deck is refused 403 (invariant deck-reviewer-not-own-deck).
+      A request that is not pending any more (answered, or taken back by the owner) is answered 409 or 404 and the row leaves with a notice,
+      not an error; every other refusal leaves the row with an error toast that stays.
     source: apps/nizam/features/deck-review/components/deck-requests-view.tsx:243
     invoke: { action: approveDeckPublishRequest }
     on:
@@ -488,10 +478,11 @@ states:
   rejecting:
     title: The refusal is on its way
     description: >-
-      rejectDeckRequest, POST /nizam/deck-publish-requests/{id}/reject with the trimmed reason, answered 204. "Reddet" of the dialog is busy (aria-disabled, a
-      hidden status that says "Yükleniyor") and "Vazgeç" and the close icon stay on and do nothing; the field stays editable. The deck becomes REJECTED,
-      stays private, keeps the reason, and its owner is told with the reason. No audit row is written (DECKREV-4). A success or an "answered"/"gone"
-      answer closes the dialog and the row leaves (the page calls `settle`); the other refusals keep it open with an error toast.
+      rejectDeckRequest, POST /nizam/deck-publish-requests/{id}/reject with the trimmed reason, answered 204. "Reddet" of the dialog is busy
+      (aria-disabled, a hidden status that says "Yükleniyor") and "Vazgeç" and the close icon stay on and do nothing; the field stays
+      editable. The deck becomes REJECTED, stays private, keeps the reason, and its owner is told with the reason. A success or an
+      "answered"/"gone" answer closes the dialog and the row leaves (the page calls `settle`); the other refusals keep it open with an error
+      toast.
     source: apps/nizam/features/deck-review/components/deck-requests-view.tsx:259
     invoke: { action: rejectDeckPublishRequest }
     on:
