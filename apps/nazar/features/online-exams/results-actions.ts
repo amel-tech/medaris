@@ -2,7 +2,9 @@
 
 import type {
   OnlineExamClosedResponse,
+  OnlineExamRescoredResponse,
   OnlineExamResultsResponse,
+  Scoring,
 } from "@medaris/services/tedrisat";
 import {
   type ActionOutcome,
@@ -32,6 +34,25 @@ export async function closeExamEarly(
   return outcomeOf(
     await authenticatedAction((api) =>
       api.onlineExams.closeOnlineExamEarly({ examId })
+    )
+  );
+}
+
+/**
+ * "Çok doğrulu soruları yeniden puanla" (MDRS-248): once the exam has closed
+ * for everyone, its questions with two correct options or more take one
+ * scoring and everyone who finished is scored again.
+ */
+export async function rescoreExam(
+  examId: string,
+  scoring: Scoring
+): Promise<ActionOutcome<OnlineExamRescoredResponse>> {
+  return outcomeOf(
+    await authenticatedAction((api) =>
+      api.onlineExams.rescoreOnlineExam({
+        examId,
+        rescoreOnlineExamDto: { scoring },
+      })
     )
   );
 }

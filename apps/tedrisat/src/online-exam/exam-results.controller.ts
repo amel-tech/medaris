@@ -1,5 +1,6 @@
 import { AuthGuard, Authz, AuthzGuard, PERMISSIONS } from "@medaris/common";
 import {
+  Body,
   Controller,
   Get,
   HttpCode,
@@ -22,7 +23,9 @@ import {
 import type { AuthorizedRequest } from "../course/interfaces/authorized-request.interface";
 import {
   OnlineExamClosedResponse,
+  OnlineExamRescoredResponse,
   OnlineExamResultsResponse,
+  RescoreOnlineExamDto,
   TalebeAnswersResponse,
 } from "./dto/exam-results.dto";
 import { ExamResultsService } from "./exam-results.service";
@@ -107,5 +110,28 @@ export class ExamResultsController {
     @Param("examId", ParseUUIDPipe) examId: string
   ): Promise<OnlineExamClosedResponse> {
     return this.service.close(examId, request.user);
+  }
+
+  @ApiOperation({
+    summary: "Score an online exam's multi-answer questions again",
+    description:
+      '"Çok doğrulu soruları yeniden puanla" (MDRS-248): once the exam has closed for everyone, every question with two correct options or more, radio buttons included, takes check boxes and the scoring given, and every finished attempt is scored again from its saved answers; the new score stands in Değerlendirme too, unless the team changed that result by hand. Refused while someone may still start it or is still in it (EXAM_STILL_OPEN). Written to `audit_log` as `online_exam.rescore`.',
+    operationId: "rescoreOnlineExam",
+  })
+  @ApiOkResponse({ type: OnlineExamRescoredResponse })
+  @ApiForbiddenResponse({ description: FORBIDDEN })
+  @ApiNotFoundResponse({ description: "EXAM_NOT_FOUND" })
+  @ApiConflictResponse({
+    description: "EXAM_STILL_OPEN, EXAM_KIND_MISMATCH (a çalışma seti)",
+  })
+  @Authz(PERMISSIONS.EXAM_PREPARE, byOnlineExamCourse)
+  @HttpCode(HttpStatus.OK)
+  @Post("online-exams/:examId/rescore")
+  rescore(
+    @Req() request: AuthorizedRequest,
+    @Param("examId", ParseUUIDPipe) examId: string,
+    @Body() body: RescoreOnlineExamDto
+  ): Promise<OnlineExamRescoredResponse> {
+    return this.service.rescore(examId, body.scoring, request.user);
   }
 }

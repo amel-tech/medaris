@@ -144,7 +144,7 @@ needs:
       - node: releaseEndsExam
       - node: releaseStillIn
       - node: releaseButton
-      - source: apps/tedrisat/src/online-exam/exam-results.service.ts:451
+      - source: apps/tedrisat/src/online-exam/exam-results.service.ts:457
       - test: apps/tedrisat/test/e2e/online-exam-results.e2e.spec.ts
         name: "ends the exam for everyone when its results are released: an attempt in progress ends with its saved answers, and the talebe reads their answers with the correct ones"
       - test: apps/tedrisat/test/e2e/online-exam-results.e2e.spec.ts

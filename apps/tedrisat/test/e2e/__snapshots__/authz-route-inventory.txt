@@ -318,6 +318,7 @@ POST /notifications/read-all -> no AuthzGuard
 POST /online-exams/:examId/close -> exam.prepare on byOnlineExamCourse
 POST /online-exams/:examId/publish -> exam.prepare on byOnlineExamCourse
 POST /online-exams/:examId/questions -> exam.prepare on byOnlineExamCourse
+POST /online-exams/:examId/rescore -> exam.prepare on byOnlineExamCourse
 POST /online-exams/:examId/unpublish -> exam.prepare on byOnlineExamCourse
 POST /permanent-ban-requests/:id/approve -> no AuthzGuard
 POST /permanent-ban-requests/:id/reject -> no AuthzGuard

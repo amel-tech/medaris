@@ -7,6 +7,7 @@ import {
   mayCloseEarly,
   percentOf,
   type ResultQuestion,
+  rescoredQuestions,
   tallyAttempt,
   verdictOf,
   wholeScore,
@@ -138,5 +139,40 @@ describe("an online exam's results (MDRS-299)", () => {
     expect(earnedHundredths(undefined, { numerator: 1, denominator: 1 })).toBe(
       0
     );
+  });
+});
+
+describe("scoring the multi-answer questions again (MDRS-248)", () => {
+  const radioTwo = question("r", ["a", "b"], ["a", "b", "c"], []);
+  const radioOne = question("s", ["a"], ["a", "b"], []);
+  const allOrNothing = question("m", ["a", "b"], ["a", "b", "c"], [], {
+    answerMode: AnswerMode.MULTIPLE,
+    scoring: Scoring.ALL_OR_NOTHING,
+  });
+  const inShares = question("n", ["a", "b"], ["a", "b", "c"], [], {
+    answerMode: AnswerMode.MULTIPLE,
+    scoring: Scoring.IN_SHARES,
+  });
+
+  it("gives every question with two correct options check boxes and the one scoring, and leaves the rest", () => {
+    const { questions, changed } = rescoredQuestions(
+      [radioTwo, radioOne, allOrNothing, inShares],
+      Scoring.IN_SHARES
+    );
+    expect(changed).toEqual(["r", "m"]);
+    expect(questions.map((q) => [q.id, q.answerMode, q.scoring])).toEqual([
+      ["r", AnswerMode.MULTIPLE, Scoring.IN_SHARES],
+      ["s", AnswerMode.SINGLE, null],
+      ["m", AnswerMode.MULTIPLE, Scoring.IN_SHARES],
+      ["n", AnswerMode.MULTIPLE, Scoring.IN_SHARES],
+    ]);
+    // The questions keep their own fields, topics included.
+    expect(questions[0].topicIds).toBe(radioTwo.topicIds);
+  });
+
+  it("changes nothing when every one has that scoring already", () => {
+    expect(
+      rescoredQuestions([inShares, radioOne], Scoring.IN_SHARES).changed
+    ).toEqual([]);
   });
 });

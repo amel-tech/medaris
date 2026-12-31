@@ -20,7 +20,7 @@ import {
   zerothOptions,
 } from "../../src/database/schema/online-exam.schema";
 import { permissionGrants } from "../../src/database/schema/permission.schema";
-import { AnswerMode } from "../../src/online-exam/domain/online-exam";
+import { AnswerMode, Scoring } from "../../src/online-exam/domain/online-exam";
 import {
   bearerOf,
   CAST,
@@ -291,6 +291,133 @@ describe("online exams, the team's results (e2e)", () => {
         skipped: false,
       })
       .expect((res) => expect(res.status).toBeGreaterThanOrEqual(400));
+  });
+
+  /** Gives the question a second correct option, its own mode and scoring, and returns that option. */
+  const secondCorrect = async (
+    questionId: string,
+    mode: AnswerMode,
+    scoring: Scoring | null
+  ): Promise<string> => {
+    await db()
+      .update(examQuestions)
+      .set({ answerMode: mode, scoring })
+      .where(eq(examQuestions.id, questionId));
+    const [option] = await db()
+      .insert(examOptions)
+      .values({ questionId, position: 2, text: "Doğru da", correct: true })
+      .returning();
+    return option.id;
+  };
+  const rescore = (exam: IPublished, scoring: Scoring, who = muderris) =>
+    http()
+      .post(`/online-exams/${exam.examId}/rescore`)
+      .set("Authorization", who)
+      .send({ scoring });
+
+  it("scores the multi-answer questions again once the exam has closed: one scoring for all, radio ones included, and Değerlendirme follows", async () => {
+    const exam = await publish();
+    // Soru 1: radio buttons with two correct options; soru 2: check boxes, all or nothing.
+    await secondCorrect(exam.questions[0].id, AnswerMode.SINGLE, null);
+    const also = await secondCorrect(
+      exam.questions[1].id,
+      AnswerMode.MULTIPLE,
+      Scoring.ALL_OR_NOTHING
+    );
+    await sit(exam, [exam.questions[0].correct]);
+    await http()
+      .put(take(exam, `/attempt/answers/${exam.questions[1].id}`))
+      .set("Authorization", talebe)
+      .send({
+        holderId: HOLDER,
+        seq: 2,
+        optionIds: [also, exam.questions[1].wrong],
+        skipped: false,
+      })
+      .expect(200);
+    expect((await rescore(exam, Scoring.IN_SHARES).expect(409)).body.code).toBe(
+      "EXAM_STILL_OPEN"
+    );
+
+    await close(exam).expect(200);
+    // One right of two on the radio question is all of it; a right and a wrong mark is nothing.
+    expect(await resultOf(exam)).toMatchObject({ score: 50 });
+    const before = await results(exam).expect(200);
+    expect(before.body.exam.mayRescore).toBe(true);
+    expect(
+      before.body.questions.map(
+        (q: { answerMode: string; scoring: string }) => [
+          q.answerMode,
+          q.scoring,
+        ]
+      )
+    ).toEqual([
+      ["SINGLE", null],
+      ["MULTIPLE", "ALL_OR_NOTHING"],
+    ]);
+
+    const done = await rescore(exam, Scoring.IN_SHARES).expect(200);
+    expect(done.body).toEqual({
+      examId: exam.examId,
+      scoring: "IN_SHARES",
+      questions: 2,
+      rescored: 1,
+    });
+    // Soru 1: one right of two is half of 50; soru 2: a right and a wrong cancel out.
+    const after = await results(exam).expect(200);
+    expect(after.body.talebe[0].score).toBe("25.00");
+    expect(
+      after.body.questions.map((q: { answerMode: string; scoring: string }) => [
+        q.answerMode,
+        q.scoring,
+      ])
+    ).toEqual([
+      ["MULTIPLE", "IN_SHARES"],
+      ["MULTIPLE", "IN_SHARES"],
+    ]);
+    expect(await resultOf(exam)).toEqual({
+      score: 25,
+      gradedBy: CAST.MUDERRIS,
+    });
+    const [audit] = await db()
+      .select()
+      .from(auditLog)
+      .where(eq(auditLog.action, "online_exam.rescore"));
+    expect(audit).toMatchObject({
+      actorId: CAST.MUDERRIS,
+      entityId: exam.examId,
+      details: { courseId: ids.courseId, scoring: "IN_SHARES", rescored: 1 },
+    });
+
+    // The same scoring again changes nothing.
+    expect(
+      (await rescore(exam, Scoring.IN_SHARES).expect(200)).body
+    ).toMatchObject({ questions: 0, rescored: 0 });
+  });
+
+  it("keeps a score the team changed by hand in Değerlendirme, and is asked only by those who prepare the exam", async () => {
+    const exam = await publish();
+    await secondCorrect(exam.questions[0].id, AnswerMode.SINGLE, null);
+    await sit(exam, [exam.questions[0].correct]);
+    await close(exam).expect(200);
+    await db()
+      .update(examResults)
+      .set({ score: 70 })
+      .where(eq(examResults.userId, CAST.TALEBE));
+
+    await rescore(exam, Scoring.IN_SHARES, talebe).expect(403);
+    await rescore(exam, Scoring.IN_SHARES).expect(200);
+    const [attempt] = await db()
+      .select()
+      .from(examAttempts)
+      .where(eq(examAttempts.examId, exam.examId));
+    expect(attempt.scoreHundredths).toBe(2500);
+    expect(await resultOf(exam)).toMatchObject({ score: 70 });
+    await http()
+      .post(`/online-exams/${exam.examId}/rescore`)
+      .set("Authorization", muderris)
+      .send({ scoring: "HALF" })
+      .expect(400);
   });
 
   it("refuses to close an exam that has not opened, and has no results for a draft", async () => {

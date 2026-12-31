@@ -13,6 +13,13 @@
  */
 
 import { mapValues } from '../runtime';
+import type { Scoring } from './Scoring';
+import {
+    ScoringFromJSON,
+    ScoringFromJSONTyped,
+    ScoringToJSON,
+    ScoringToJSONTyped,
+} from './Scoring';
 import type { ResultsOptionResponse } from './ResultsOptionResponse';
 import {
     ResultsOptionResponseFromJSON,
@@ -59,6 +66,12 @@ export interface ResultsQuestionResponse {
      */
     answerMode: AnswerMode;
     /**
+     * How a MULTIPLE question is scored; null with SINGLE.
+     * @type {Scoring}
+     * @memberof ResultsQuestionResponse
+     */
+    scoring: Scoring | null;
+    /**
      * Its points, "2.00".
      * @type {string}
      * @memberof ResultsQuestionResponse
@@ -94,6 +107,7 @@ export function instanceOfResultsQuestionResponse(value: object): value is Resul
     if (!('number' in value) || value['number'] === undefined) return false;
     if (!('text' in value) || value['text'] === undefined) return false;
     if (!('answerMode' in value) || value['answerMode'] === undefined) return false;
+    if (!('scoring' in value) || value['scoring'] === undefined) return false;
     if (!('points' in value) || value['points'] === undefined) return false;
     if (!('rightPercent' in value) || value['rightPercent'] === undefined) return false;
     if (!('blank' in value) || value['blank'] === undefined) return false;
@@ -115,6 +129,7 @@ export function ResultsQuestionResponseFromJSONTyped(json: any, ignoreDiscrimina
         'number': json['number'],
         'text': json['text'],
         'answerMode': AnswerModeFromJSON(json['answerMode']),
+        'scoring': ScoringFromJSON(json['scoring']),
         'points': json['points'],
         'rightPercent': json['rightPercent'],
         'blank': json['blank'],
@@ -137,6 +152,7 @@ export function ResultsQuestionResponseToJSONTyped(value?: ResultsQuestionRespon
         'number': value['number'],
         'text': value['text'],
         'answerMode': AnswerModeToJSON(value['answerMode']),
+        'scoring': ScoringToJSON(value['scoring']),
         'points': value['points'],
         'rightPercent': value['rightPercent'],
         'blank': value['blank'],
