@@ -122,9 +122,8 @@ needs:
   - id: passive-is-one-rule
     need: >-
       A medrese is passive by one rule on every page: the list's Etkin and Pasif, the engine that closes the content, Pasif
-      kapsamlar and the routes behind its buttons agree, and a scope that never had a manager is not offered as one with no
-      manager (F-W2-passivate-5, inactive-scope-accepts-new-scope).
-    missing: no Linear issue; findings F-W2-passivate-5, inactive-scope-accepts-new-scope
+      kapsamlar and the routes behind its buttons agree (F-W2-passivate-5).
+    missing: no Linear issue; finding F-W2-passivate-5
     note: >-
       Drawn on the states listed and passivated and on the node staffLine, which the code has: they are not evidence, so that a
       replay still walks them (SPEC.md §13 leaves out what only missing needs name).

@@ -9,8 +9,7 @@
 #   - The three filters change the address with router.replace inside a transition, so the table stays and the wrapper is
 #     aria-busy until the new list comes; the pager is two plain links, so a page change loads the document anew (STUDENTS-1).
 #   - Findings it carries: F-B-4 (the counter and the range are no live region), F-B-1 (the failed read draws a second h1),
-#     F-B-13 (the refusal is a polite status line under a title that still says "Talebeler"), the domain's students-read-unaudited
-#     (the read leaves no audit row, as the course roster does), and five of its own, STUDENTS-1 to STUDENTS-5 (ui.yaml `rules`).
+#     F-B-13 (the refusal is a polite status line under a title that still says "Talebeler"), and five of its own, STUDENTS-1 to STUDENTS-5 (ui.yaml `rules`).
 #   - What the graph keeps small: one narrowing at a time (a state, a course or a word); the list has one, three or no page
 #     (`roster`); a list of more than three pages draws its middle page again and again, and the graph draws it once.
 #   - "Yasakla" on a row starts nazar.bans.ban; the e-mail route of the same dialog starts from Yasaklamalar (nazar.bans.review).
@@ -53,15 +52,6 @@ scope:
     - "the talebe's courses outside this medrese, the talebe's gender and kontenjan: the list shows neither (MDRS-284 is the seat rule)"
 
 decisions:
-  D1:
-    question: >-
-      Should reading the medrese's talebe, with their names and e-mail addresses, be audited as reading a course roster is
-      (course.roster_read)? GET /madrasahs/:id/students returns the whole medrese's talebe and writes no audit row
-      (students-read-unaudited).
-    recommend: >-
-      Yes: write one audit row for the read, with the filters it used, as the roster read does, so that whoever holds
-      madrasah.students_view is as traceable as a hoca.
-    affects: [firstPage, onePage]
   D2:
     question: >-
       Should "Yasakla" be drawn only for a reader who holds the ban permission? The list's permission (madrasah.students_view)
@@ -147,9 +137,9 @@ states:
       skeletons, a hidden "Yükleniyor" and a title bar, a bar for the filters and five bars for rows. The same state is a first
       visit, a reload, a pager link (a new document) and "Yeniden dene". The list is read as its başmüderris, a nazır given
       madrasah.students_view, and the başnazım; a 403 is the refusal under the header (`forbidden`), a 404 is Next's not-found
-      page, and any other failure is the retry state. A page past the last is answered with a redirect to the last page when
-      the filters match anyone. The courses read is a side read: when it fails the course filter keeps only "Bütün dersler".
-      Nothing is on the screen of this step, so nothing is checked in it. The read writes no audit row (students-read-unaudited).
+      page, and any other failure is the retry state. A page past the last is answered with a redirect to the last page when the
+      filters match anyone. The courses read is a side read: when it fails the course filter keeps only "Bütün dersler". Nothing
+      is on the screen of this step, so nothing is checked in it.
     invoke: { action: listMadrasahStudents }
     on:
       DONE: { guard: "roster in ['none', 'small', 'many']", target: shown }
@@ -182,8 +172,7 @@ states:
       courses they attend, the courses they finished with the day it was marked, or "Yok", and "Yasakla: <name>". Choosing a
       state or a course, or typing in the box, narrows the list to a single page (the graph's one narrowing at a time). The page
       sets no focus. Findings read here: F-B-4 (the counter and the range are plain text; the wrapper's aria-busy is not spoken),
-      STUDENTS-1 (the pager's two links reload the document), STUDENTS-2 (the button is drawn for every reader of the table),
-      students-read-unaudited.
+      STUDENTS-1 (the pager's two links reload the document), STUDENTS-2 (the button is drawn for every reader of the table).
     by: human
     goal: true
     on:

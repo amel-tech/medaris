@@ -157,13 +157,14 @@ needs:
 
   - id: no-public-recordings-is-enforced
     need: >-
-      "Ders kayıtları herkese açılamaz" does what its help line says: while it is on, no recording of the medrese's courses can be
-      made public or uploaded to YouTube. Today it is saved and audited and nothing reads it (policy-no-public-recordings-inert;
-      decision D1).
-    missing: no issue found for the medrese's own flag; the köşk's and the platform's flags are read (course.service.ts:861)
-    note: >-
-      Drawn on the nodes policyRecordings and recordingsHelp, which the code has: they are not evidence, so that a replay still
-      walks them (SPEC.md §13 leaves out what only missing needs name).
+      While "Ders kayıtları herkese açılamaz" is on, no recording of the medrese's courses is shown to a person who has no seat in the
+      course, one marked public before included.
+    evidence:
+      - node: policyRecordings
+      - source: apps/tedrisat/src/course/course.service.ts:876
+      - test: apps/tedrisat/test/e2e/recordings.e2e.spec.ts
+        name: "lists no PUBLIC recording to a visitor while the course's medrese keeps its recordings private"
+    note: "The help line says more than this (decision D1)."
 
   - id: leaving-a-changed-form-warns
     need: >-

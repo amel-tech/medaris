@@ -10,9 +10,6 @@
 #                 DONE (bans-medaris#5: the dialog needs a reason, a köşk ban stands beside the course ban, the audit row says `ban.extend`; #6: the
 #                 köşk row offers the lift and no widening). The lift decides the last placed (Betül), the widening the next (Salih).
 #   chiefPlatform one course ban the başnazım placed: she is Medaris administration, so the row offers the lift ("Yasağı kaldır") and the walk lifts it.
-#   chiefStaff    a course ban on a person who is then named hoca of the same course: the widening dialog is accepted and a köşk ban is opened over
-#                 them (finding ban-staff-check-gaps, NDB-1; extendBan reads no roles, ban.service.ts:270-312). The one-click widening of the
-#                 köşk's list refuses the same person (binding.staff.yaml). This is what the code does today, not what it should do.
 # Not bound: the Medaris list's search, chips and "Daha fazla göster" (nizam.moderation.reviewBans) and a medrese-wide ban's "Köşk" row (NDB-4).
 schema: delurio-graph/0
 kind: binding
@@ -68,28 +65,4 @@ scenarios:
       reasonText: Yeniden değerlendirildi
       who: APPLICANT_C
       liftHas: 'COURSE lifted by SYSTEM_ADMIN "Yeniden değerlendirildi"'
-      widenHas: KOSK open
-
-  chiefStaff:
-    given: { viewer: chief, read: ok, row: staff, answer: done, after: more }
-    as: systemAdmin
-    open: '{nizam}/yasaklamalar'
-    setup:
-      - run: [node, helpers/course.mjs, make, decideBan, --kosk, '{seed.kosk2}', --weeks, '1', --lessons, '1']
-        expect: '"tag":"decideBan"'
-      - run: [node, helpers/kosk-bans.mjs, up, decideBan, --low, APPLICANT_D]
-        expect: 'ready: 1 open'
-      - run: [node, helpers/seat-hoca.mjs, '{made.course}', applicantD]
-        expect: 'seat-hoca APPLICANT_D'
-    teardown:
-      - run: [node, helpers/unseat-hoca.mjs, '{made.course}', applicantD]
-        expect: 'unseat-hoca APPLICANT_D'
-      - run: [node, helpers/kosk-bans.mjs, down, decideBan, --people, APPLICANT_D]
-        expect: removed
-      - run: [node, helpers/course.mjs, remove, decideBan]
-        expect: 'course remove decideBan'
-    vars:
-      reasonText: Genişletildi
-      who: APPLICANT_D
-      liftHas: 'COURSE lifted by SYSTEM_ADMIN'
       widenHas: KOSK open

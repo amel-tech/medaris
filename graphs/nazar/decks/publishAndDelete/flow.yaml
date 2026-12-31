@@ -47,7 +47,7 @@ scope:
     - "saving or typing in the form while someone has published the deck behind the page: the model offers only 'Yayımla', 'Desteyi sil' and the way out there"
     - "the read that fails with no refusal (a 5xx): the page draws 'Ders desteleri okunamadı' with a retry; not an API refusal, so it is not drawn here"
     - "a deck the course does not hold, or a course that is not there: Next's not-found page"
-    - "the generic deck route DELETE /flashcard/decks/:id, which lets the course's staff delete a published deck at once (the domain's finding deck-manage-private-reaches-course-decks); no screen calls it"
+    - "the generic deck route DELETE /flashcard/decks/:id: no screen of the course calls it"
     - "a ders nazırı who holds only deck.manage_course meets the same page: nazar.access.dersNazirPages"
 
 decisions:

@@ -10,7 +10,8 @@
 #     recording.upload as well as recording.manage sees two tabs and the dialog opens on "Bunny’ye yükle"; the link form is the second tab.
 #     That upload is nazar.recordings.upload; this flow starts at the tab "Bağlantı yapıştır". A ders nazırı granted recording.manage alone
 #     gets the link form with no tabs.
-#   - The medrese's policy "Ders kayıtları herkese açılamaz" is not read anywhere on the write side or by this page's switch (RECADD-1).
+#   - The medrese's policy "Ders kayıtları herkese açılamaz" is not told by this page: the switch stays live, and a recording
+#     marked "Herkese açık" while it is on is not shown to visitors (RECADD-1).
 #   - The talebe's side is tedris.course.recordings and tedris.celse.watchRecording; this flow starts neither.
 #   - The write of "when talebe may watch it" is one call (PUT /lessons/:id/recording-availability) from "Değiştir", and it rides with the
 #     link's write (POST or PATCH) when the choice changed; Celseler offers the same dialog (nazar.sessions.manage).
@@ -50,12 +51,11 @@ scope:
 decisions:
   D1:
     question: >-
-      Should the medrese's policy "Ders kayıtları herkese açılamaz" stop a hoca from making a recording public? The settings page promises it
-      ("Açıkken hiçbir kayıt herkese açık yapılamaz ve YouTube’a yüklenemez"), the platform's and the köşk's switches are read for visitors, the
-      "Herkese açık" switch is locked for a closed course, and nothing asks setting.recordings_public on the write or on this page.
+      Should the switch "Herkese açık" be live in a medrese whose policy "Ders kayıtları herkese açılamaz" is on? A recording marked so is
+      saved and wears the badge, and visitors are not shown it while the policy is on; nothing on this page says that.
     recommend: >-
-      Yes. Give the page the medrese's policy and lock the switch with a reason (as for a closed course), and refuse a PUBLIC write while
-      setting.recordings_public is closed, in createLessonRecording and updateRecording. The list's own fix is tedris.course.recordings D1.
+      No: give the page the medrese's policy and lock the switch with a reason, as for a closed course, and refuse the write with a
+      sentence of its own.
     affects: [addForm, editForm]
   D2:
     question: >-
@@ -302,13 +302,14 @@ states:
     title: The link form of a new recording
     by: human
     description: >-
-      The dialog "Kayıt ekle" on its link form: "Başlık" (starts as "{celse} kaydı", at most 200 characters), "Bağlantı" (empty; its label gains the
-      platform's chip, "YouTube" or "Google Drive", once an address of one is typed), the switch "Herkese açık" (off; nothing locks it for a medrese
-      whose policy forbids public recordings: RECADD-1), and "Talebe kaydı ne zaman izlesin" with "Hazır olunca hemen" selected and "Şu tarih ve
-      saatte" (the date and time boxes appear then, on the course's clock). The submit "Kaydı ekle" is always on. Pressing it with a problem
-      sends nothing and says so under the field: "Bağlantıyı yapıştırın." (nothing pasted), "Başlığı yazın.", "Bağlantı https:// ile başlamalı…",
-      or for the time "Tarihi ve saati yazın." / "İleri bir tarih ve saat seçin."; the Field errors are not announced and the focus stays on the
-      button (rule field-errors-not-announced). Esc, the close icon and Vazgeç close it and lose what was typed.
+      The dialog "Kayıt ekle" on its link form: "Başlık" (starts as "{celse} kaydı", at most 200 characters), "Bağlantı" (empty; its label
+      gains the platform's chip, "YouTube" or "Google Drive", once an address of one is typed), the switch "Herkese açık" (off; it stays
+      live in a medrese whose policy keeps recordings from visitors: RECADD-1), and "Talebe kaydı ne zaman izlesin" with "Hazır olunca
+      hemen" selected and "Şu tarih ve saatte" (the date and time boxes appear then, on the course's clock). The submit "Kaydı ekle" is
+      always on. Pressing it with a problem sends nothing and says so under the field: "Bağlantıyı yapıştırın." (nothing pasted), "Başlığı
+      yazın.", "Bağlantı https:// ile başlamalı…", or for the time "Tarihi ve saati yazın." / "İleri bir tarih ve saat seçin."; the Field
+      errors are not announced and the focus stays on the button (rule field-errors-not-announced). Esc, the close icon and Vazgeç close it
+      and lose what was typed.
     on:
       FILL_IN: { target: addForm, effect: [filledIn], source: apps/nazar/features/recordings/components/recording-dialog.tsx:586, say: "she types the title and pastes the link" }
       SET_RELEASE:

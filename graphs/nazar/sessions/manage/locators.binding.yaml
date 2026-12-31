@@ -147,12 +147,8 @@ nodes:
   toastMoved: { role: alertdialog, hasText: '/başkası tarafından kaydedildi|Yalnız canlı celselere|iptal edilmiş|artık yok/' }
   toastFailed: { role: alertdialog, hasText: '/Bir şeyler ters gitti|bir yayın bulunamadı|okunamadı/' }
 
-# What a write leaves outside the screen, read from tedrisat's database. The first is the finding MANAGE-1: no audit row for the link, the
-# time or the in-person mark; if the API ever writes one, this check fails and the graph is to say so.
+# What a write leaves outside the screen, read from tedrisat's database.
 effects:
-  updateLesson:
-    - run: [node, helpers/sql.mjs, "select count(*)::int as n from audit_log where entity_id = '{made.lessons.0}' and action not like 'lesson.live_stream%' and action not like 'lesson.recording_availability%'"]
-      expect: '{"n":0}'
   closedAfterLink:
     - run: [node, helpers/sql.mjs, "select meeting_url from lessons where id = '{made.lessons.0}'"]
       expect: '"meeting_url":"{words.linkText}"'

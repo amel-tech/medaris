@@ -11,17 +11,17 @@ lost, an error nobody announces, a refusal that reaches no one), the graph says 
 
 ## What is here
 
-Counted by script on 16 November 2026, and the flows, the needs and the bindings again on 24 November 2026, after the built online exams were captured (flows are the `flow.yaml` files; actions, entities and invariants are the keys and items of `actions:`, `entities:` and `invariants:` in `graphs/domain/*.yaml`; needs are the items of every `needs.yaml`; scenarios are the keys of `scenarios:` in every binding file, read with the `yaml` package; findings are the distinct ids of `ui.yaml` `rules`, merged where they share a root):
+Counted by script on 16 November 2026, and the flows, the needs and the bindings again on 24 November 2026, after the built online exams were captured; the needs, the invariants and the binding files once more on 31 December 2026 (flows are the `flow.yaml` files; actions, entities and invariants are the keys and items of `actions:`, `entities:` and `invariants:` in `graphs/domain/*.yaml`; needs are the items of every `needs.yaml`; scenarios are the keys of `scenarios:` in every binding file, read with the `yaml` package; findings are the distinct ids of `ui.yaml` `rules`, merged where they share a root):
 
 | What | How many |
 | -- | -- |
 | Flows (`flow.yaml`) | 182: 176 `captured`, 6 `proposed` (the 5 planned ones, each drawn with its screens, and `nazar.exams.mine`, which is not built); `tedris.course.updateProgress` was retired with MDRS-248 (#402) |
 | Screens (`ui.yaml`) and their Turkish catalogs (`catalog/tr.json`) | every flow, 182 |
 | Navigation graphs | 4, one per web app (`landing`, `tedris`, `nazar`, `nizam`) |
-| The domain `medaris.api` | one domain over 27 files: 388 actions (363 in the code, 25 sketched for planned work: 23 for the planned flows and 2 of online exams), 79 entities, 327 invariants |
-| `needs.yaml` (the product list of a flow) | 182 files, 2766 needs: 1464 met, 1302 missing (the gaps, listed in [`needs.gaps.yaml`](needs.gaps.yaml)); 674 of the met needs are walked by no scenario and no browser e2e test (672 on 21 November 2026, counted again on 24 November 2026 after two needs were added) |
+| The domain `medaris.api` | one domain over 27 files: 388 actions (363 in the code, 25 sketched for planned work: 23 for the planned flows and 2 of online exams), 79 entities, 325 invariants |
+| `needs.yaml` (the product list of a flow) | 182 files, 2750 needs: 1478 met, 1272 missing (the gaps, listed in [`needs.gaps.yaml`](needs.gaps.yaml)); 674 of the met needs were walked by no scenario and no browser e2e test on 24 November 2026 (not counted again since) |
 | Findings (distinct ids in `ui.yaml` `rules`, counted on 16 November 2026, before online exams; their 41 `EXM-*` ids, 38 of them findings, are counted apart) | 1326 ids; 1085 findings after merging the ids that share a root (21 high, 579 medium, 485 low), 188 rules that record what holds and are not defects, and 4 ids repeated on every page |
-| Bindings (what a replay needs) | 176 flows carry a `binding.yaml`; with their variants, the four navigation bindings and the shared ones, 571 files named `*binding*.yaml` hold 1073 scenarios |
+| Bindings (what a replay needs) | 176 flows carry a `binding.yaml`; with their variants, the four navigation bindings and the shared ones, 573 files named `*binding*.yaml` hold 1073 scenarios |
 
 ## Layout
 

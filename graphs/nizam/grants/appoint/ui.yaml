@@ -284,16 +284,24 @@ rules:
       leaves the tab order). The list does show the appointees as rows with the giver's name, so the nazım can find them. Fix: mark the row, or name the appointees in the toast.
   - id: GRANTS-6
     rule: >-
-      New, for the owner (security; ledger/security.md has the köşk nazımlar route's order, the other way round). The order of the server's checks on POST, PATCH and DELETE /kosks/:id/grants, read from the code and not run:
-      (1) AuthGuard (401), then AuthzGuard (`@Authz(course_nazir.assign_kosk, byExistingKosk)`, kosk-grants.controller.ts:70, :90, :119, :154): the resolver answers 404 KOSK_NOT_FOUND for an unknown or malformed id before
-      any permission is read (kosk.controller.ts:82-91), `assertOpen` 404s a hidden köşk to those who may not open it, then 403 AUTHZ_FORBIDDEN (libs/common/src/authz/authz.guard.ts:84-98); (2) the pipes: ParseUUIDPipe and the
-      body, 400; (3) POST: the self-grant check on the person named, `always` (:98-104): for anyone but SYSTEM_ADMIN, 403 SELF_GRANT_REFUSED and an audit row `permission.self_grant_refused` (libs/common/src/authz/self-grant.guard.ts:67-95);
-      PATCH: `holderOf` reads the post's holder first and the same check runs on him (:129-137), an unknown post being the service's 404; DELETE: no self-grant check; (4) the service: `grantable` (AUTHZ_FORBIDDEN unless the
-      caller is SYSTEM_ADMIN or holds a KOSK_NAZIM seat in this köşk, kosk-grants.service.ts:71-86), PERMISSION_UNKNOWN, GRANT_EXCEEDS_GIVER (:163-176), GRANT_EXPIRY_INVALID (:178-184), the account (:236-242:
-      KOSK_NAZIM_UNKNOWN_ACCOUNT or 503), then in the transaction GRANT_COURSE_INVALID and COURSE_NAZIR_EXISTS (kosk-grants.repository.ts:297-311) or COURSE_NAZIR_NOT_FOUND (:241) or DISMISS_SEAT_HANDED_ON.
-      Consequences: unlike POST /kosks/:id/nazims (self-grant before permission, so anyone signed in can write the audit row) a caller with no right to this köşk writes no audit row here; a nazım naming himself is refused before the service
-      asks whether he holds a seat or the codes, so SELF_GRANT_REFUSED can mask AUTHZ_FORBIDDEN for a caller who passes the guard without a seat; the başnazım may seat himself, edit his own post and end it, and a nazım may end his own
-      post (no check on DELETE) but not widen or lengthen it (the API's own e2e, self-grant.e2e.spec.ts:613).
+      New. The order of the server's checks on POST, PATCH and DELETE /kosks/:id/grants, read from the code and not run:
+      (1) AuthGuard (401), then AuthzGuard (`@Authz(course_nazir.assign_kosk, byExistingKosk)`,
+      kosk-grants.controller.ts:70, :90, :119, :154): the resolver answers 404 KOSK_NOT_FOUND for an unknown or
+      malformed id before any permission is read (kosk.controller.ts:82-91), `assertOpen` 404s a hidden köşk to those
+      who may not open it, then 403 AUTHZ_FORBIDDEN (libs/common/src/authz/authz.guard.ts:84-98); (2) the pipes:
+      ParseUUIDPipe and the body, 400; (3) POST: the self-grant check on the person named, `always` (:98-104): for
+      anyone but SYSTEM_ADMIN, 403 SELF_GRANT_REFUSED and an audit row `permission.self_grant_refused`
+      (libs/common/src/authz/self-grant.guard.ts:67-95); PATCH: `holderOf` reads the post's holder first and the same
+      check runs on him (:129-137), an unknown post being the service's 404; DELETE: no self-grant check; (4) the
+      service: `grantable` (AUTHZ_FORBIDDEN unless the caller is SYSTEM_ADMIN or holds a KOSK_NAZIM seat in this köşk,
+      kosk-grants.service.ts:71-86), PERMISSION_UNKNOWN, GRANT_EXCEEDS_GIVER (:163-176), GRANT_EXPIRY_INVALID
+      (:178-184), the account (:236-242: KOSK_NAZIM_UNKNOWN_ACCOUNT or 503), then in the transaction
+      GRANT_COURSE_INVALID and COURSE_NAZIR_EXISTS (kosk-grants.repository.ts:297-311) or COURSE_NAZIR_NOT_FOUND (:241)
+      or DISMISS_SEAT_HANDED_ON. Consequences: a caller with no right to this köşk writes no audit row; a nazım naming
+      himself is refused before the service asks whether he holds a seat or the codes, so SELF_GRANT_REFUSED can mask
+      AUTHZ_FORBIDDEN for a caller who passes the guard without a seat; the başnazım may seat himself, edit his own post
+      and end it, and a nazım may end his own post (no check on DELETE) but not widen or lengthen it (the API's own e2e,
+      self-grant.e2e.spec.ts:613).
   - id: label-in-name
     rule: >-
       A row button's visible text is contained in its accessible name: "İzinleri düzenle" in "İzinleri düzenle: {name}" and "Görevden al" in "Görevden al: {name}" (WCAG 2.5.3). The close icons, named "Kapat", have no visible text. Holds.

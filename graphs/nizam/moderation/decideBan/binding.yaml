@@ -9,7 +9,8 @@
 #   binding.moved.yaml     the ban is lifted by another hand before the lift is sent: BAN_ALREADY_LIFTED                     (--cover transitions)
 #   binding.stale.yaml     a ban is lifted behind the page and the one-click widening still goes through (NDB-2)              (--main)
 #   binding.staff.yaml     the one-click widening over a person who runs THIS course: BAN_TARGET_INVALID                       (--cover transitions)
-#   binding.all.yaml       the Medaris list as the başnazım: the lift, the widening dialog, the row `staff` accepted         (--cover transitions)
+#   binding.all.yaml       the Medaris list as the başnazım: the lift, the widening dialog         (--cover transitions)
+#   binding.allStaff.yaml  the Medaris list: the widening of a person who runs the course now is refused                       (--cover transitions)
 #   binding.allMoved.yaml  the Medaris list: BAN_ALREADY_LIFTED on the lift and on the widening                               (--cover transitions)
 #   binding.medaris.yaml   the Medaris list as a Medaris nazım holding platform.ban_scoped: a köşk ban lifted, a course ban widened
 #   binding.refused.yaml   the same nazım loses the permission before she presses: BAN_LIFT_FORBIDDEN                        (--cover transitions)

@@ -21,7 +21,7 @@
 #   - the server writes all the posts in one transaction (all or nothing: one person who is a nazım already refuses the whole call with 409
 #     KOSK_NAZIM_EXISTS), one audit row `kosk.nazim.add` per person, and makes a passive köşk active again (passive_since and
 #     passive_reason cleared, kosk-admin.repository.ts:407). The page says nothing of that: it never shows whether a köşk is passive, and
-#     the toast names the people only (KNZ-1, the family of the ledger's inactive-scope-accepts-new-scope).
+#     the toast names the people only (KNZ-1).
 #
 # Findings (each is in ui.yaml `rules` and named again in the description of the state it touches): F-W3-1, F-W3-14 / F-X-14, F-W2-3,
 # F-UI-W3-1, F-UI-W1-1, F-W3-9 and F-W3-open-3 (inventory ids), and six new ones, KNZ-1 to KNZ-6 (passive köşk reactivated silently; the page

@@ -16,7 +16,7 @@ summary: >-
 #
 # missing (no code, Linear key `none`): edit-the-cards-on-the-design-system, the-proposer-is-told-of-an-acceptance, a-stale-proposal-link-says-so, a-failed-read-explains-itself,
 # a-failed-write-is-told-where-it-happens, the-focus-follows-an-answer, the-hide-dialog-says-who-can-undo-it, a-proposal-card-says-its-card-type, the-edit-link-says-its-words,
-# the-page-links-to-the-archive, hiding-is-audited
+# the-page-links-to-the-archive
 # unwalked (code, no e2e and no replay yet): edit-a-decks-cards, a-long-list-is-paged, an-answer-is-given-once, the-first-read-failing-is-told-by-the-page
 
 needs:
@@ -306,12 +306,3 @@ needs:
       - node: decksCount
       - source: apps/nizam/features/deck-review/components/kosk-decks-view.tsx:93
       - source: apps/nizam/features/deck-review/present.ts:28
-
-  - id: hiding-is-audited
-    need: >-
-      Hiding a köşk's deck is written to the audit log with who did it and at which level, as hiding a course, a week or a session
-      is (the domain's kosk-deck-hide-no-audit).
-    missing: no Linear issue
-    note: >-
-      Drawn on the states hiding and afterHide, which the code has: they are not evidence, so that a replay still walks them
-      (SPEC.md §13 leaves out what only missing needs name).

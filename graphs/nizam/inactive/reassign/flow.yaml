@@ -14,7 +14,7 @@
 # `given`, so this flow declares no variable for it: the medrese it made passive is the list's `madrasah` row, "Başmüderris görevden
 # alındı", and everything starts from the list as for a person who opens the menu.
 # Findings it carries (the inventory's ids): F-W2-1, F-W2-3, F-W2-10, F-W2-12, F-X-3, F-X-14, F-UI-W1-1. Five more are this flow's
-# own, REASSIGN-1 to REASSIGN-5, and one is security (inactive-scope-accepts-new-scope): all are in ui.yaml `rules`.
+# own, REASSIGN-1 to REASSIGN-5: all are in ui.yaml `rules`.
 # Seen, as opposed to read: nothing in a browser. The code is read from the files named in each `source`, and the API's answers from
 # the controller and the service. The owner's word is that replays happen once, at the end; binding.yaml loads and each scenario is
 # bound, none has been walked.
@@ -46,7 +46,7 @@ scope:
     - "the 'izniniz yok' screen itself, and what 'Bu bölüm için izniniz yok' says: nizam.shell.noAccessAndNotFound; here it is the exit `refused`"
     - "a token tedrisat refuses (401): every call sends the person to sign in again (realm.auth.sessionEnded)"
     - "the loading skeleton while the page is read (app/pasif-kapsamlar/loading.tsx) and the phone's stacked rows"
-    - "a scope that never had a manager: the list leaves it out and the API still accepts it when called directly (the security rule inactive-scope-accepts-new-scope in ui.yaml)"
+    - "a scope that never had a manager: it is new, not passive: the list leaves it out and the API answers 404 INACTIVE_SCOPE_NOT_FOUND"
     - "what the medrese's row does to the medrese: it goes through MadrasahService.setHeadMuderris, the path of 'Başmüderris ata' on Medreseler (nizam.madrasahs.headMuderris), and asks nothing about hand-ons because nobody is replaced"
 
 decisions:
@@ -318,11 +318,10 @@ states:
   saving:
     title: Send the assignment
     description: >-
-      The server action assignScope, POST /nizam/inactive-scopes/:type/:id/assign with the person's id and the end (actions.ts:12).
-      The API asks again that the scope has no manager now (it does not ask that it had one: ui.yaml rule
-      inactive-scope-accepts-new-scope), that the end is after now, that the caller does not name themselves unless they are the
-      başnazım, and that the account is known; then a köşk gets a KOSK_NAZIM and loses its passive mark, a course gets a MUDERRIS who
-      is its imam and a line in its list of müderrisler, a medrese goes through setHeadMuderris; one audit row is written. The
+      The server action assignScope, POST /nizam/inactive-scopes/:type/:id/assign with the person's id and the end (actions.ts:12). The API
+      asks again that the scope had a manager and has none now, that the end is after now, that the caller does not name themselves unless
+      they are the başnazım, and that the account is known; then a köşk gets a KOSK_NAZIM and loses its passive mark, a course gets a
+      MUDERRIS who is its imam and a line in its list of müderrisler, a medrese goes through setHeadMuderris; one audit row is written. The
       fields are disabled and the button is busy; Vazgeç, the close icon and Escape stay on and do nothing (REASSIGN-3).
     source: apps/nizam/features/inactive-scopes/components/assign-scope-dialog.tsx:78
     invoke: { action: assignInactiveScope }

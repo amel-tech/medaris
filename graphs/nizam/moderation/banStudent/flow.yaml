@@ -34,9 +34,7 @@
 #   BANST-5  (new) while the ban is sent, Vazgeç, the close icon and Escape stay on and do nothing; a busy control is not marked off
 #   BANST-6  (new, for nizam.courses.roster) a ban over the whole medrese reads "Yasaklı · Bu ders" on this roster, and the lift offered on it
 #            is one the API would refuse a köşk nazımı
-#   ban-staff-check-gaps (security, ledger/security.md) and BANDEC-3: what the createBan route checks of the person it bars; see the
-#            description of `submitting` and ui.yaml `rules`. No request that would use the gap is proposed here.
-#   TRIAGE-1 and TRIAGE-2 (nizam.notifications.triage) are the two ends of the notice: the başnazım is never told, every Medaris nazımı is.
+#   TRIAGE-1 (nizam.notifications.triage) is the other end of the notice: the başnazım is never told of a ban.
 # E2E carried: bans#1 (the window opens for that talebe with the course chosen and the focus in the reason), bans#2 (the reason is required),
 # bans#3 (the scrim does not close it; Escape and Vazgeç do), bans#4 (the row turns "Yasaklı" and swaps its buttons) and bans#5 (the
 # köşk-wide ban remembers the course on Yasaklamalar). notifications#7 (the Medaris nazımı reads the notice; the one who barred is told
@@ -242,21 +240,18 @@ states:
   submitting:
     title: The ban is on its way
     description: >-
-      The server action createBan calls POST /courses/{courseId}/bans with the talebe, the scope (COURSE, or KOSK from this course) and the trimmed
-      reason. The reason, the radios and the field go off and "Yasakla" is busy (aria-disabled, "Yükleniyor"); the focused reason is `disabled`,
-      so the focus drops out of the window (F-W5-2). Vazgeç, the close icon and Escape stay on and do nothing (`if (!saving)`, BANST-5). The
-      send is not inside a try: a server action that cannot be reached at all leaves `saving` true for good (BANST-4, not seen). tedrisat asks, in
-      this order: the course exists; the caller holds, at the course, one of ban.course, ban.manage_kosk or madrasah.ban for a COURSE ban, or,
-      at the köşk, ban.manage_kosk or platform.ban_scoped for a KOSK ban (the köşk's nazım holds both; a Medaris nazımı with only
-      platform.ban_scoped holds none for a course ban); the person is not the caller; and the person holds no role that runs the course
-      (MUDERRIS, DERS_NAZIR, KOSK_NAZIM, MEDARIS_NAZIM and SYSTEM_ADMIN, with MEDRESE_NAZIR and MEDRESE_BASMUDERRIS added for a medrese's course)
-      at this course, its köşk, its medrese or the platform. That last check reads `role_assignments` rows only, and the başnazım is a realm role
-      with no row: SYSTEM_ADMIN is in the list and can never be found, and a person who teaches another course of the same köşk holds no row at
-      these four scopes (ban-staff-check-gaps; the createBan route is the one that checks at all, and BANDEC-3, the medrese route's gap, is not
-      reachable from this page). A new ban is one row and one audit row (ban.create); then the Medaris nazımları and the köşk's other nazımları
-      are told (COURSE_BAN_PLACED, KOSK_BAN_PLACED for the whole köşk) and the talebe of each seat the ban takes is told that access was
-      removed (COURSE_ACCESS_REMOVED), never why; a notice that cannot be written never undoes the ban. A person already barred in that scope
-      gets the standing ban back, with none of that (BANST-2).
+      The server action createBan calls POST /courses/{courseId}/bans with the talebe, the scope (COURSE, or KOSK from this course) and the
+      trimmed reason. The reason, the radios and the field go off and "Yasakla" is busy (aria-disabled, "Yükleniyor"); the focused reason is
+      `disabled`, so the focus drops out of the window (F-W5-2). Vazgeç, the close icon and Escape stay on and do nothing (`if (!saving)`,
+      BANST-5). The send is not inside a try: a server action that cannot be reached at all leaves `saving` true for good (BANST-4, not
+      seen). tedrisat asks, in this order: the course exists; the caller holds, at the course, one of ban.course, ban.manage_kosk or
+      madrasah.ban for a COURSE ban, or, at the köşk, ban.manage_kosk or platform.ban_scoped for a KOSK ban (the köşk's nazım holds both; a
+      Medaris nazımı with only platform.ban_scoped holds none for a course ban); the person is not the caller; and the person holds no role
+      that runs the course (MUDERRIS, DERS_NAZIR, KOSK_NAZIM, MEDARIS_NAZIM and SYSTEM_ADMIN, with MEDRESE_NAZIR and MEDRESE_BASMUDERRIS
+      added for a medrese's course) at this course, its köşk, its medrese or the platform. A new ban is one row and one audit row
+      (ban.create); then the Medaris nazımları and the köşk's other nazımları are told (COURSE_BAN_PLACED, KOSK_BAN_PLACED for the whole
+      köşk) and the talebe of each seat the ban takes is told that access was removed (COURSE_ACCESS_REMOVED), never why; a notice that
+      cannot be written never undoes the ban. A person already barred in that scope gets the standing ban back, with none of that (BANST-2).
     invoke: { action: createBan }
     on:
       DONE:

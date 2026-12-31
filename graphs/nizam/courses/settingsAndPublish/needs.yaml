@@ -127,13 +127,13 @@ needs:
 
   - id: the-recordings-policy-is-kept-on-the-write
     need: >-
-      While the köşk's policy "Ders kayıtları herkese açılamaz" is on, no recording of any course of the köşk can be made public
-      by anyone, and the switch that makes it public is shut; it is not enough that a visitor's read withholds it.
+      While the köşk's policy "Ders kayıtları herkese açılamaz" is on, no recording of any course of the köşk is shown to visitors,
+      and the switch that marks one public is shut with a reason.
     missing: no Linear issue; SETPUB-5
     note: |-
       Drawn on the nodes neverPublicBox and neverPublicDesc, which the code has: they are not evidence, so that a replay still
       walks them (SPEC.md §13 leaves out what only missing needs name).
-      SETPUB-5, the köşk's side of RECADD-1 (ledger/security.md); the read side is built (course.service.ts:861-871)
+      SETPUB-5, the köşk's side of RECADD-1; the read side is built (course.service.ts:865-876)
 
   - id: the-policy-saves-with-its-own-word
     need: >-

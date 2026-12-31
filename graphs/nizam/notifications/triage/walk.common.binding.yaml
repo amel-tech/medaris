@@ -22,7 +22,7 @@
 #   lastUnread  binding           kosk, one, one                koskNazim     1 unread, 2 read: 3                      the last mark: nothing unread left
 #   allRead     binding           kosk, allRead, one            koskNazim     3 read                                   the disabled button; a read title leaves at once
 #   empty       binding           kosk, nothing, one            koskNazim     none                                     "Bildirim yok", no button
-#   platform    platform.binding  platform, several, one        medarisNazim  2 unread, 2 read: 4                      the Medaris nazımı's page; a title's link leaves (TRIAGE-2)
+#   platform    platform.binding  platform, several, one        medarisNazim  2 unread, 2 read: 4                      the Medaris nazımı's page; a title's link leaves
 #   chief       platform.binding  platform, nothing, one        systemAdmin   none                                     the başnazım's page: empty for good (TRIAGE-1)
 #   refuses     refused.binding   kosk, several, several (failed)  koskNazim  as triage                                a refused mark: the toast, the list put back
 #   lastRefuses refused.binding   kosk, one, one (failed)       koskNazim     as lastUnread                            the same for the one unread notice
@@ -38,8 +38,7 @@
 #   - the phone's bell (bell, bellUnread): the walk's window is 1280 px wide and the app bar is drawn below 768 px.
 # Time. The rows are placed in Istanbul's today, yesterday and earlier (the base binding's zone, and the account's default), so the day
 # groups are the same whatever the hour; a walk begun in the first minutes after midnight has its "today" rows clamped to the day's start.
-# The title link of a row leads to /kosks/{seed.kosk}/yasaklamalar; for the Medaris nazımı that address answers "Bu bölüm için izniniz yok"
-# (TRIAGE-2), and the exit is bound to the address, not to what the page says.
+# The title link of a row leads to /kosks/{seed.kosk}/yasaklamalar; for the Medaris nazımı that address answers "Bu bölüm için izniniz yok", and the exit is bound to the address, not to what the page says.
 schema: delurio-graph/0
 kind: binding
 extends: ../../../bindings/local.nizam.binding.yaml

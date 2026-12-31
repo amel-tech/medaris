@@ -171,7 +171,7 @@ scenarios:
       expectLoaded: '"name":"{made.name}","description":"{made.description}","closedCourseRequired":false,"alwaysApproval":false,"noPublicRecordings":false,"saved":false'
       expectAudit: '"n":1'
 
-  # The third box (stored, shown and audited, and read by nothing: policy-no-public-recordings-inert): pressed and saved like the others; the API keeps it.
+  # The third box (stored, shown and audited; tedrisat reads it when a visitor asks for recordings): pressed and saved like the others; the API keeps it.
   recordingsBox:
     given: { reader: head, history: never, courses: empty, flips: recordings, attempt: valid, answer: saved }
     as: applicantC

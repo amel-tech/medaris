@@ -3,7 +3,7 @@
 #   flock <scratchpad>/replay.lock nice -n 10 node apps/engine/src/cli.ts replay graphs/nizam/notifications/triage \
 #     --bind graphs/nizam/notifications/triage/platform.binding.yaml --cover transitions --out <dir>
 # NOT RUN in the writing phase. `platform` is the person every ban notice is written for besides the köşk's nazımları; its title link leaves
-# for a page the seeded Medaris nazımı may not read (TRIAGE-2). `chief` is the başnazım, for whom no notice is ever written (TRIAGE-1).
+# for a page the seeded Medaris nazımı may not read. `chief` is the başnazım, for whom no notice is ever written (TRIAGE-1).
 schema: delurio-graph/0
 kind: binding
 extends: walk.common.binding.yaml

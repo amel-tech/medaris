@@ -5,23 +5,19 @@
 # and refuses, apps/tedrisat/src/ban/{ban.controller,ban.service,ban.repository,ban-codes,ban-tier,ban-authority}.ts):
 #   - the köşk's own list, /kosks/<id>/yasaklamalar (viewer `kosk`). "Yasağı kaldır" opens the lift dialog. "Köşkten de yasakla" opens
 #     NOTHING: one click calls createBan with scope KOSK from the ban's course, the person and the ban's own reason, and a toast says
-#     it is done (F-W5-1). Its route reads the person's roles (ban.service.ts:155-163) but only at that course, its köşk and its medrese.
+#     it is done (F-W5-1). Its route refuses a person who runs the course (ban.service.ts:155).
 #   - the Medaris list, /yasaklamalar (viewer `chief`, the başnazım, or `medaris`, a Medaris nazım who holds platform.ban_scoped). The
-#     same lift dialog, and "Yasağı genişlet", which opens a dialog with a required reason and calls extendBan, a route that never
-#     reads the person's roles at all (ban.service.ts:270-312).
+#     same lift dialog, and "Yasağı genişlet", which opens a dialog with a required reason and calls extendBan, which refuses the same person.
 #   - the lift is offered where the API says so (viewerMayLift): the permission of the ban's level AND a kademe that reaches the
 #     ban's. A ban Medaris placed shows "Bu yasağı yalnız Medaris yönetimi kaldırabilir." to a köşk nazım. A Medaris nazım holding only
 #     platform.ban_scoped lifts köşk bans and no course ban (ban-codes.ts:45-53), yet the note under a course row tells her that only the
 #     kademe that placed it or higher may (NDB-5).
 #   - nothing in either dialog is refused inline: a refusal is a toast of the sonner host that stays until closed, the dialog stays
 #     open, and the list is NOT read again, although the toast says "sayfayı yenileyin" (NDB-6, F-W5-3, F-X-4).
-#   - SECURITY (finding ban-staff-check-gaps, the domain's invariant ban-staff-cannot-be-barred holds: false). Placing a ban refuses a
-#     person who runs the course (BAN_TARGET_INVALID, createBan :155-163); extendBan, the Medaris list's widening, does not look
-#     (NDB-1), and appointing a hoca, a başmüderris, a köşk nazım or a Medaris nazım never looks at open bans. The graph draws what each
-#     route does: the one-click widening is refused for a person who runs THIS course (`answer: invalid`) and accepted for a person
-#     who runs another course of the köşk (`answer: done`, row `staff`); the Medaris dialog accepts both. escalateBan, the route the
-#     brief names, is nazar's widening to the medrese (nazar.bans.decide) and nizam never calls it; here the two widening routes are
-#     createBan (scope KOSK) and extendBan.
+#   - Placing a ban refuses a person who runs the course (BAN_TARGET_INVALID), and both widenings ask it too: createBan on the köşk's list,
+#     extendBan on the Medaris list (ban.service.ts:302). The list does not know who has been given a post since, so the row `staff` offers
+#     the widening all the same and the press ends in an error toast (widen-offered-then-refused). escalateBan is nazar's widening to the
+#     medrese (nazar.bans.decide); nizam never calls it.
 #   - the list is read again after a lift or a widening and the pressed row's button is gone with it: the focus falls to the page, and the
 #     köşk's list also puts a skeleton in the table's place first (NDB-9, F-X-7, F-X-10).
 # E2E carried: bans#6 (the list, its two tab counts, "Hoca" and "Yeni", the lift where the kademe reaches, none and the note for a
@@ -45,8 +41,7 @@ summary: >-
   reused: a köşk ban stands beside it. On the Medaris list the başnazım and a Medaris nazım do the same through "Yasağı genişlet", which
   asks for a reason of its own. The lift is hidden where the person's permission or kademe does not reach the ban, with a note that says
   who can lift it. A ban lifted or gone meanwhile is a sticky error toast ("sayfayı yenileyin") and the dialog stays open; a lift the
-  caller may no longer make is another. The one-click widening is refused for a person who runs this course, and the Medaris dialog is
-  not (ban-staff-check-gaps).
+  caller may no longer make is another. Either widening is refused for a person who runs the course now.
 
 scope:
   shows: >-
@@ -66,17 +61,6 @@ scope:
     - "the person's seat: a lift gives access back with no word to the talebe, a widening tells the seats it newly bars 'erişimin kaldırıldı' (tedris.account.notifications)"
 
 decisions:
-  D1:
-    question: >-
-      Should widening a ban refuse a person who runs a course, as placing one does? createBan refuses a hoca, a ders nazırı, a köşk nazım
-      or a Medaris nazım of THIS course, köşk or medrese (BAN_TARGET_INVALID), but not one who runs another course of the köşk; extendBan
-      (the Medaris dialog) refuses nobody, and appointing a hoca, a başmüderris, a köşk nazım or a Medaris nazım looks at no ban
-      (ban-staff-check-gaps, NDB-1).
-    recommend: >-
-      Yes, on both routes: read the person's roles at every course of the köşk before a KOSK ban is placed, from createBan and from
-      extendBan alike, and answer 400 BAN_TARGET_INVALID (Bans.errors.BAN_TARGET_INVALID is worded: 'Bu kişi yasaklanamaz.'). Independently,
-      refuse to name a person who holds an open ban to a post that cannot be barred, as a ders nazırı and a medrese nazır are refused.
-    affects: [extending, widening]
   D2:
     question: >-
       Should the one-click widening stay one click? It asks nothing, reuses the course ban's reason, writes the audit row `ban.create`
@@ -114,7 +98,7 @@ context:
     initial: any
     say:
       low: "the list holds an open course ban a hoca placed on an ordinary talebe: it offers the lift (to who may) and the widening"
-      staff: "the same, but the person has since been named hoca of a course of the köşk: the list does not know, and the widening is offered all the same"
+      staff: "the same, but the person has since been named hoca of the course: the list does not know, the widening is offered all the same, and the API refuses it"
       platform: "the list holds an open course ban Medaris administration placed: no lift for a köşk nazım or a Medaris nazım, the note says why; the widening is offered"
       wide: "the list holds an open köşk ban, the widest scope there is: it offers the lift and never the widening"
       none: "no ban is open: the list says 'Etkin yasak yok'"
@@ -125,7 +109,7 @@ context:
       done: "the API takes the decision"
       moved: "the ban was lifted or is gone meanwhile: BAN_ALREADY_LIFTED or BAN_NOT_FOUND"
       refused: "the API refuses the caller: BAN_LIFT_FORBIDDEN on the lift, BAN_FORBIDDEN on a widening"
-      invalid: "the one-click widening names a person who runs THIS course: BAN_TARGET_INVALID"
+      invalid: "a widening names a person who runs the course: BAN_TARGET_INVALID"
       failed: "anything else: the reason is refused (VALIDATION_ERROR), a malformed id (HTTP_400), a course that is gone (COURSE_NOT_FOUND)"
   after:
     values: [more, none]
@@ -154,7 +138,7 @@ context:
       widened: "a ban was just widened with one click (6 seconds)"
       moved: "the ban had been lifted or was gone: an error toast that stays until closed; the dialog stays open"
       refused: "the API refused the caller: an error toast that stays until closed"
-      invalid: "the one-click widening was refused for a person who runs the course: an error toast that stays"
+      invalid: "a widening was refused for a person who runs the course: an error toast that stays"
       failed: "any other refusal: an error toast that stays"
 
 guards:
@@ -196,6 +180,7 @@ failures:
     from: extendBan
     moved: [BAN_NOT_FOUND, BAN_ALREADY_LIFTED]
     refused: [BAN_FORBIDDEN]
+    invalid: [BAN_TARGET_INVALID]
     failed: [VALIDATION_ERROR, HTTP_400]
   widening:
     from: createBan
@@ -263,13 +248,13 @@ states:
       The page: the heading "Yasaklamalar", a lead paragraph, "{n} yeni yasak" (the bans of the last day), the tabs Etkin and Kaldırılan
       with their counts, and the table of open bans, newest first, with a "Yeni" badge on a ban of the last 24 hours. On the Medaris list
       a line above the table counts them ("{n} etkin yasak"). Each row offers what the API says the caller may do and the buttons are
-      absent, not disabled: "Yasağı kaldır" (`mayLift`), "Köşkten de yasakla" on the köşk's list or "Yasağı genişlet" on the Medaris
-      list (`mayWiden`: an open course ban whose person holds no open köşk ban). A row that cannot be lifted says who can instead:
-      "Bu yasağı yalnız Medaris yönetimi kaldırabilir." under a ban Medaris placed, "Bu yasağı yalnız onu koyan kademe ya da üstü
-      kaldırabilir." under any other, which is the wrong reason for a Medaris nazım who holds no course permission (NDB-5). The last
-      decision's toast stands in the page for its time (`last`). Findings read here: F-W5-1 (the one-click widening asks nothing),
-      F-W5-10 (the list and the counts change after a decision with no announcement, NDB-10), F-X-7 and NDB-9 (the pressed row's button
-      is gone and the focus falls to the page), NDB-5, NDB-4, NDB-8, ban-staff-check-gaps (the row `staff` offers the widening).
+      absent, not disabled: "Yasağı kaldır" (`mayLift`), "Köşkten de yasakla" on the köşk's list or "Yasağı genişlet" on the Medaris list
+      (`mayWiden`: an open course ban whose person holds no open köşk ban). A row that cannot be lifted says who can instead: "Bu yasağı
+      yalnız Medaris yönetimi kaldırabilir." under a ban Medaris placed, "Bu yasağı yalnız onu koyan kademe ya da üstü kaldırabilir."
+      under any other, which is the wrong reason for a Medaris nazım who holds no course permission (NDB-5). The last decision's toast
+      stands in the page for its time (`last`). Findings read here: F-W5-1 (the one-click widening asks nothing), F-W5-10 (the list and
+      the counts change after a decision with no announcement, NDB-10), F-X-7 and NDB-9 (the pressed row's button is gone and the focus
+      falls to the page), NDB-5, NDB-4, NDB-8, widen-offered-then-refused (the row `staff` offers the widening).
     by: human
     goal: true
     on:
@@ -356,17 +341,17 @@ states:
       reason typed here and the caller's own kademe (ban.service.ts:294-306), the course ban stays open, and the audit row says
       `ban.extend` (a person already barred from the köşk gets that ban back and nothing is written). The seats the new ban newly bars
       are told 'erişimin kaldırıldı'; the reason is never sent to them. The route asks the caller's standing at the köşk
-      (ban.manage_kosk or platform.ban_scoped) and nothing about the person: it never reads their roles (ban.service.ts:270-312;
-      BAN_TARGET_INVALID there means only 'Only a course ban can be widened', :278, which no drawn row can reach), so it does not
-      refuse a person who runs a course of the köşk (ban-staff-check-gaps, NDB-1). The dialog stays open while it runs, as the lift's does
+      (ban.manage_kosk or platform.ban_scoped), and then, as when a ban is placed, whether the person runs the course now: such a
+      person is refused with 400 BAN_TARGET_INVALID (ban.service.ts:302) and no ban is written. The same code answers a ban that is
+      wider than a course already (:285), which no drawn row can reach. The dialog stays open while it runs, as the lift's does
       (NDB-7); a refusal is a sticky toast and the list is not read again (NDB-6).
     invoke: { action: extendBan }
     on:
       DONE:
-        - { guard: "answer == 'done' and row == 'staff'", target: settled, effect: [extended], source: "apps/tedrisat/src/ban/ban.service.ts:294", say: "the API makes the köşk ban over a person who runs a course of the köşk; there is no BAN_TARGET_INVALID, because the route never reads the person's roles (ban-staff-check-gaps)" }
-        - { guard: "answer == 'done'", target: settled, effect: [extended], source: "apps/nizam/features/bans/components/extend-dialog.tsx:78", say: "the toast says 'Yasak genişletildi'; the list gains the köşk row, and the course row loses its widening button" }
+        - { guard: "answer == 'done' and row != 'staff'", target: settled, effect: [extended], source: "apps/nizam/features/bans/components/extend-dialog.tsx:78", say: "the toast says 'Yasak genişletildi'; the list gains the köşk row, and the course row loses its widening button" }
       FAIL.moved: { guard: "answer == 'moved'", target: formReady, effect: [moved], source: "apps/nizam/features/bans/components/extend-dialog.tsx:72", say: "the ban was lifted or is gone: an error toast that stays; the dialog stays open and the list is not read again" }
       FAIL.refused: { guard: "answer == 'refused'", target: formReady, effect: [refused], source: "apps/nizam/features/bans/components/extend-dialog.tsx:72", say: "the caller may not widen to the köşk: an error toast, the dialog stays open" }
+      FAIL.invalid: { guard: "answer == 'invalid' or (answer == 'done' and row == 'staff')", target: formReady, effect: [invalid], source: "apps/nizam/features/bans/components/extend-dialog.tsx:72", say: "the person runs the course now (a hoca named after the course ban): 'Bu kişi yasaklanamaz.', the dialog stays open" }
       FAIL.failed: { guard: "answer == 'failed'", target: formReady, effect: [failed], source: "apps/nizam/features/bans/components/extend-dialog.tsx:72", say: "an error toast, the dialog stays open" }
       # The same in the extend dialog (extend-dialog.tsx:92).
       CANCEL: { target: extending, source: apps/nizam/features/bans/components/extend-dialog.tsx:92, say: "Vazgeç while the new end is sent: nothing happens and nothing says so (NDB-7)" }
@@ -379,16 +364,14 @@ states:
       The server action createBan calls POST /courses/:courseId/bans with scope KOSK, the course ban's course and person and the course
       ban's own reason (bans-view.tsx:137-162): no dialog, no question, no reason prompt (F-W5-1). It carries no ban id, so it never asks
       whether the ban on the page is still open: a ban lifted behind the page is widened all the same and the toast says it is done
-      (NDB-2); and the audit row says `ban.create`, not `ban.extend` (ban.repository.ts:309). The route reads the person's roles at THIS
-      course, its köşk and its medrese (ban.service.ts:155-163, rolesHeld :273) and refuses one who runs them with 400 BAN_TARGET_INVALID:
-      a hoca of this course, a köşk nazım, a Medaris nazım. A person who runs another course of the köşk is not found there and is
-      barred from the whole köşk (NDB-1, ban-staff-check-gaps). The pressed row's button is busy ("Yükleniyor" to a reader), the other
+      (NDB-2); and the audit row says `ban.create`, not `ban.extend` (ban.repository.ts:309). The route refuses a person who runs the
+      course (ban.service.ts:155) with 400 BAN_TARGET_INVALID. The pressed row's button is busy ("Yükleniyor" to a reader), the other
       rows stay live. A success shows "Köşkten de yasaklandı" and reads the list again; a refusal is a sticky toast and nothing moves.
     invoke: { action: createBan }
     on:
-      DONE: { guard: "answer == 'done'", target: settled, effect: [widened], source: "apps/nizam/features/bans/components/bans-view.tsx:155", say: "the toast says 'Köşkten de yasaklandı'; the list gains the köşk row beside the course row, and the course row loses its button; for the row `staff` this is the person who runs another course of the köşk" }
+      DONE: { guard: "answer == 'done' and row != 'staff'", target: settled, effect: [widened], source: "apps/nizam/features/bans/components/bans-view.tsx:155", say: "the toast says 'Köşkten de yasaklandı'; the list gains the köşk row beside the course row, and the course row loses its button" }
       FAIL.refused: { guard: "answer == 'refused'", target: listed, effect: [refused], source: "apps/nizam/features/bans/components/bans-view.tsx:148", say: "the caller may not bar from the whole köşk: an error toast 'Köşk yasağı konamadı', the row stays" }
-      FAIL.invalid: { guard: "answer == 'invalid'", target: listed, effect: [invalid], source: "apps/tedrisat/src/ban/ban.service.ts:159", say: "the person runs this course (a hoca named after the course ban): 'Bu kişi yasaklanamaz.', the row stays" }
+      FAIL.invalid: { guard: "answer == 'invalid' or (answer == 'done' and row == 'staff')", target: listed, effect: [invalid], source: "apps/tedrisat/src/ban/ban.service.ts:159", say: "the person runs this course (a hoca named after the course ban): 'Bu kişi yasaklanamaz.', the row stays" }
       FAIL.failed: { guard: "answer == 'failed'", target: listed, effect: [failed], source: "apps/nizam/features/bans/components/bans-view.tsx:148", say: "an error toast, the row stays" }
     source: "apps/nizam/features/bans/components/bans-view.tsx:140"
 

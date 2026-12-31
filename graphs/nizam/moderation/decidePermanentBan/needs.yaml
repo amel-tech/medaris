@@ -90,8 +90,7 @@ needs:
       - node: detailRegion
       - node: requestRegion
     missing: >-
-      MDRS-140; today the request is a row nobody reads (BANDEC-4); the notices of the ban routes go to every Medaris nazımı with
-      every reason (TRIAGE-2) and never to the başnazım (TRIAGE-1)
+      MDRS-140; today the request is a row nobody reads (BANDEC-4); the notices of the ban routes never go to the başnazım (TRIAGE-1)
 
   - id: person-is-checked-where-it-bites
     need: >-
@@ -108,9 +107,7 @@ needs:
       - node: approveButton
       - state: approving
     missing: >-
-      MDRS-140; drawn so as to repeat none of: ban-staff-check-gaps (extend and escalate skip the check, rolesHeld never finds
-      SYSTEM_ADMIN), BANDEC-3 (the medrese-wide ban reads no course or köşk role), NDB-1 (createBan reads only the ban's own
-      course's scopes)
+      MDRS-140
 
   - id: approve-closes-the-account
     need: >-
@@ -161,10 +158,8 @@ needs:
   - id: closed-account-is-not-appointed
     need: >-
       A person with a standing platform ban is never given a post, and the refusal says why. Today the exact-e-mail lookup skips a
-      disabled account (keycloak-admin.service.ts:97), so appointing them fails as "no such account"; nothing says it is a ban,
-      and the lookup by id does not skip them. The same direction as the open gap "nothing checks a ban when a müderris is seated"
-      (ban-staff-check-gaps).
-    missing: MDRS-197; findings ban-staff-check-gaps
+      disabled account (keycloak-admin.service.ts:97), so appointing them fails as "no such account"; nothing says it is a ban.
+    missing: MDRS-197
 
   - id: reject-with-a-note-ban-stays
     need: >-

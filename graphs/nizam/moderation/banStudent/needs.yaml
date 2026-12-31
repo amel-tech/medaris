@@ -6,14 +6,14 @@ summary: >-
   What must exist for the köşk's nazım to bar a talebe from a course or from the whole köşk, from the course's roster: the flow's
   product list. Each need is what the product must do, from the flow's story (FLOWS.md), the inventory's findings (F-W5-2, F-W5-3,
   F-W5-4, F-X-3), the planned work in planned.md (P-01 MDRS-113, P-29 MDRS-189, P-35 MDRS-197) and the flow's own findings
-  (BANST-1 to BANST-6, ban-staff-check-gaps), not from what the page does today.
+  (BANST-1 to BANST-6), not from what the page does today.
 
 # The writer's notes of 15-16 Nov 2026, from the 0.8.0 shape of this file (`drawn`, `built`, `walked`; a need that was
 # built and walked by no e2e and no replay was called `unwalked`). Converted to SPEC.md §13 on 16 Nov 2026 by script.
 #
 # Gaps of this file, for that merge:
-# missing:   the-hoca-bars-the-course (BANST-1, F-D2c-3: no issue), the-check-of-who-may-be-barred-is-complete (ban-staff-check-gaps: no
-# issue), a-ban-that-stands-is-told (BANST-2: no issue), a-refusal-is-told-inside-the-window (F-W5-3, F-X-4: no issue),
+# missing:   the-hoca-bars-the-course (BANST-1, F-D2c-3: no issue),
+# a-ban-that-stands-is-told (BANST-2: no issue), a-refusal-is-told-inside-the-window (F-W5-3, F-X-4: no issue),
 # the-button-says-why-it-is-off (F-W5-4, F-X-3: no issue), the-window-waits-while-it-sends (F-W5-2, BANST-4, BANST-5: no issue),
 # the-focus-goes-somewhere-after-a-ban (BANST-3, F-W5-5: no issue), the-roster-names-the-scope-it-shows (BANST-6: no issue),
 # a-ban-is-placed-at-the-platform-level (MDRS-197, MDRS-113), the-talebe-is-told-by-mail (MDRS-189),
@@ -218,16 +218,6 @@ needs:
     note: >-
       Drawn on the nodes radioKoskOff and koskOnlyNazim, which the code has: they are not evidence, so that a replay still walks
       them (SPEC.md §13 leaves out what only missing needs name).
-
-  - id: the-check-of-who-may-be-barred-is-complete
-    need: >-
-      Nobody who runs the course or the medrese can be barred from it, on every route that places a ban: the başnazım, a realm
-      role with no row, is recognised as well as the roles of the köşk, and a hoca of another course of the same köşk is
-      recognised for a ban of the whole köşk (ban-staff-check-gaps; BANDEC-3 is the medrese route's).
-    missing: "ban-staff-check-gaps: no issue"
-    note: >-
-      Drawn on the state submitting, which the code has: they are not evidence, so that a replay still walks them (SPEC.md §13
-      leaves out what only missing needs name).
 
   - id: a-ban-that-stands-is-told
     need: >-

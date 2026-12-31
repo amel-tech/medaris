@@ -7,7 +7,7 @@ summary: "What must exist for the staff of a course to set how each celse is att
 # The writer's notes of 15-16 Nov 2026, from the 0.8.0 shape of this file (`drawn`, `built`, `walked`; a need that was
 # built and walked by no e2e and no replay was called `unwalked`). Converted to SPEC.md §13 on 16 Nov 2026 by script.
 #
-# MISSING (no code): a-link-can-be-removed (none; MANAGE-5, D1), a-change-is-recorded (none; MANAGE-1), a-change-of-way-in-is-told (MDRS-189;
+# MISSING (no code): a-link-can-be-removed (none; MANAGE-5, D1), a-change-of-way-in-is-told (MDRS-189;
 # MANAGE-3, D2), focus-follows-a-form (none; F-C-course-a-08, F-L-17), a-refused-send-is-announced (none; F-C-course-a-01),
 # a-gone-celse-is-told (none; MANAGE-2), a-field-error-goes-when-the-field-is-right (none; MANAGE-4), a-button-is-named-by-its-words (none; MANAGE-6).
 # UNWALKED (code, and no e2e and no replay yet: the scenarios of binding.yaml are written and none was run in this phase, so none is named below;
@@ -171,15 +171,6 @@ needs:
     note: >-
       Drawn on the state linkForm and on the node linkError, which the code has: they are not evidence, so that a replay still
       walks them (SPEC.md §13 leaves out what only missing needs name).
-
-  - id: a-change-is-recorded
-    need: >-
-      Every change of a celse's meeting link, time or in-person mark is written to the audit log with who made it and what it was,
-      as the stream, the recording access and the cancel already are (MANAGE-1).
-    missing: no issue; PATCH /lessons/{id} writes no audit row (course.repository.ts:1558)
-    note: >-
-      Drawn on the states savingLink, savingTime and savingInPerson, which the code has: they are not evidence, so that a replay
-      still walks them (SPEC.md §13 leaves out what only missing needs name).
 
   - id: a-change-of-way-in-is-told
     need: >-

@@ -253,8 +253,8 @@ needs:
 
   - id: a-stranger-leaves-no-audit-row
     need: >-
-      A caller who has no right to the köşk's İzinler is refused before anything is written: unlike the köşk nazımları route,
-      naming oneself on these three routes writes the audit row only after the permission check passed.
+      A caller who has no right to the köşk's İzinler is refused before anything is written: naming oneself on these three routes
+      writes the audit row only after the permission check passed.
     evidence:
       - state: reading
       - state: refused

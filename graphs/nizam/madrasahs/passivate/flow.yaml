@@ -16,8 +16,6 @@
 #     (F-W2-passivate-5, from the code only).
 #   - The confirm button is natively disabled and busy at once while the call runs (F-W2-passivate-6, not verified in a browser).
 #   - After the dialog closes the row is replaced and the focus falls to the page (F-W2-10).
-#   - "inactive-scope-accepts-new-scope" (the security ledger) is about the route this flow hands over to, not this dialog; it is drawn in
-#     ui.yaml `rules` where the dialog's own "never had a manager" sentence meets it.
 schema: delurio-graph/0
 kind: flow
 id: nizam.madrasahs.passivate

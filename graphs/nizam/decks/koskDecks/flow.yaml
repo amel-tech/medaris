@@ -556,10 +556,13 @@ states:
   hiding:
     title: The deck is on its way to the archive
     description: >-
-      hideKoskDeck, POST /decks/{id}/hide. "Gizle" is busy (confirmLoading: aria-disabled, aria-busy, a hidden status "Yükleniyor") and "Vazgeç" and the close icon stay on and do nothing (onOpenChange is ignored
-      while busy). The deck gets archivedAt, archivedBy and the level of whoever hid it (the köşk's nazımı: KOSK); nothing is deleted, no audit row is written (the domain's kosk-deck-hide-no-audit)
-      and the deck is still listed, with every hidden köşk deck, by the legacy /decks (nizam.decks.legacyCards LEGACY-3). A success, or an answer that says the deck is not there or is hidden already, drops the row and
-      closes the dialog; the other refusals keep it open with an error toast.
+      hideKoskDeck, POST /decks/{id}/hide. "Gizle" is busy (confirmLoading: aria-disabled,
+      aria-busy, a hidden status "Yükleniyor") and "Vazgeç" and the close icon stay on and do
+      nothing (onOpenChange is ignored while busy). The deck gets archivedAt, archivedBy and the
+      level of whoever hid it (the köşk's nazımı: KOSK); nothing is deleted, and the deck leaves
+      every list but its author's own (domain invariant hidden-deck-leaves-lists). A success, or an
+      answer that says the deck is not there or is hidden already, drops the row and closes the
+      dialog; the other refusals keep it open with an error toast.
     invoke: { action: hideKoskDeck }
     on:
       CANCEL: { target: hiding, say: "Vazgeç, the close icon or Escape: nothing happens, the hide goes on (onOpenChange is ignored while busy)", source: apps/nizam/features/deck-review/components/kosk-decks-view.tsx:391 }

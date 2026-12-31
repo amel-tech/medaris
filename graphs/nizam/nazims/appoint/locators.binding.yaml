@@ -29,7 +29,7 @@
 #   read: failed         one of the three reads fails (the box 'Medaris nazımları yüklenemedi')
 #   roster: empty        nobody in office: the seeded Medaris nazımı cannot be dismissed for a walk
 #   person: down         the directory does not answer (Keycloak would have to be stopped)
-#   person: chief        the başnazım appoints himself: not walked, because dismissing that seat asks about everything he ever gave (MAPPT-2)
+#   person: chief        the başnazım appoints himself: not walked, because dismissing that seat asks about everything he ever gave
 #   person: refused      the save is refused for another reason (an end that passed while the dialog was open, an unknown code, not allowed)
 #   state refused        a caller who is not the başnazım meets the 403 screen: nizam.shell.noAccessAndNotFound walks it
 schema: delurio-graph/0

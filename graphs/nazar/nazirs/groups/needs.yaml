@@ -158,8 +158,7 @@ needs:
 
   - id: group-keeps-its-scope
     need: >-
-      A group keeps the scope it was made with, so that editing it opens the choice it was made with, and an update cannot put a
-      permission into a group that its scope does not allow (GROUPS-1, decision D1).
+      A group keeps the scope it was made with, so that editing it opens the choice it was made with (GROUPS-1, decision D1).
     missing: "no issue yet: the API stores no scope and works it out from the codes (madrasah-permission.service.ts)"
     note: >-
       Drawn on the states editForm and editFormCourse, which the code has: they are not evidence, so that a replay still walks

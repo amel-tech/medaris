@@ -5,7 +5,7 @@
 # people is a finding in ui.yaml `rules` and in the state it touches:
 #   - the scope ("Medrese" or "Ders") is only a filter of the form: the API stores no scope, works it out again from the codes
 #     (the answer says MADRASAH when any code is a medrese code), so a group made as "Medrese" with course permissions only opens
-#     as "Ders" when it is edited, and its update takes any of the 34 codes whatever the scope it was made with (GROUPS-1);
+#     as "Ders" when it is edited (GROUPS-1);
 #   - the question about the people who hold the group is asked before the name is checked: a rename into a taken name together
 #     with a change of permissions is refused only after the person has answered (GROUPS-3);
 #   - "Vazgeç" and the close icons stay on and do nothing while a save or a delete runs (GROUPS-2);
@@ -53,11 +53,9 @@ decisions:
   D1:
     question: >-
       Should a group remember the scope it was made with? The API stores none (the response says MADRASAH when any code is a
-      medrese code, else COURSE), so a group made as "Medrese" with only course permissions is edited as "Ders", and a PATCH may
-      put medrese codes into a group that was made as "Ders" because the update accepts any of the 34.
+      medrese code, else COURSE), so a group made as "Medrese" with only course permissions is edited as "Ders".
     recommend: >-
-      Store the scope with the group and refuse, on update, a code the scope does not allow; or drop the choice and let the
-      permissions alone decide, saying so in the dialog.
+      Store the scope with the group; or drop the choice and let the permissions alone decide, saying so in the dialog.
     affects: [editForm, editFormCourse]
   D2:
     question: >-

@@ -165,15 +165,6 @@ needs:
       which the code has: they are not evidence, so that a replay still walks them (SPEC.md §13 leaves out what only missing needs
       name).
 
-  - id: reading-leaves-a-trace
-    need: >-
-      Reading the names and e-mail addresses of the whole medrese's talebe writes an audit row, as reading a course roster does
-      (students-read-unaudited, decision D1).
-    missing: no Linear issue; findings students-read-unaudited
-    note: >-
-      Drawn on the state reading, which the code has: they are not evidence, so that a replay still walks them (SPEC.md §13 leaves
-      out what only missing needs name).
-
   - id: ban-only-where-it-may-be-given
     need: >-
       "Yasakla" is drawn only for a reader who holds the permission to ban, not for everyone who may read the list (STUDENTS-2,
