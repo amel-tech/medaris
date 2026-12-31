@@ -61,7 +61,7 @@ needs:
       - node: timeZoneNote
       - node: timePassedError
       - test: apps/nazar/test/exam-publish.spec.tsx
-        name: "schedules it at the day and time chosen, the latest start ten minutes later"
+        name: "schedules it at the day and time chosen, the latest start as late as the exam is long (MDRS-248)"
       - test: apps/tedrisat/test/e2e/online-exam-publish.e2e.spec.ts
         name: "plans the celse at the start, with its exam row, and locks the exam"
     note: "Owner: \"'şu gün şu saat yayında'\"; asked how the celse's time and the start relate: \"Celse saati = en erken\"."

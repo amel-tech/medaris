@@ -6,7 +6,15 @@ import { NextIntlClientProvider } from "next-intl";
 import { act } from "react";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ExamWorkspace } from "~/features/online-exams/components/exam-workspace";
-import { cleanup, click, pick, render, settle, type as typeInto } from "./dom";
+import {
+  cleanup,
+  click,
+  pick,
+  render,
+  rerender,
+  settle,
+  type as typeInto,
+} from "./dom";
 
 const refresh = vi.fn();
 vi.mock("next/navigation", () => ({
@@ -137,7 +145,7 @@ afterEach(async () => {
 });
 
 describe("publishing an online exam (MDRS-299)", () => {
-  it("schedules it at the day and time chosen, the latest start ten minutes later", async () => {
+  it("schedules it at the day and time chosen, the latest start as late as the exam is long (MDRS-248)", async () => {
     actions.publishOnlineExam.mockImplementation(async (_id, input) => ({
       success: true,
       data: scheduled(
@@ -149,16 +157,16 @@ describe("publishing an online exam (MDRS-299)", () => {
     }));
     const root = await page(ready);
     const earliest = fieldsUnder("En erken başlama");
-    // The next whole hour on the viewer's clock, and ten minutes after it.
+    // The next whole hour on the viewer's clock.
     expect([earliest.date.value, earliest.time.value]).toEqual([
       "2026-11-30",
       "13:00",
     ]);
     await typeInto(earliest.date, "2026-12-02");
     await typeInto(earliest.time, "20:00");
-    // Ten minutes for late starters, and the time they come to.
-    expect(minutesField().value).toBe("10");
-    expect(root.textContent).toContain("20:10 saatine kadar başlayabilir");
+    // The exam's 60 minutes for late starters, and the time they come to.
+    expect(minutesField().value).toBe("60");
+    expect(root.textContent).toContain("21:00 saatine kadar başlayabilir");
 
     await click(button(root, "Zamanla"));
     await settle(80);
@@ -170,7 +178,7 @@ describe("publishing an online exam (MDRS-299)", () => {
     expect(actions.publishOnlineExam).toHaveBeenCalledWith("e1", {
       version: 3,
       startsAt: "2026-12-02T17:00:00.000Z",
-      latestStartMinutes: 10,
+      latestStartMinutes: 60,
     });
     // The published exam, with no read of the page.
     expect(root.textContent).toContain("Zamanlandı");
@@ -178,6 +186,32 @@ describe("publishing an online exam (MDRS-299)", () => {
     expect(button(root, "Taslağa al")).toBeTruthy();
     expect(button(root, "Soru ekle")).toBeUndefined();
     expect(refresh).not.toHaveBeenCalled();
+  });
+
+  it("keeps the late window following the exam's length when the length itself is typed (MDRS-248)", async () => {
+    const workspace = (durationMinutes: number) =>
+      wrap(
+        <ExamWorkspace
+          courseId="c1"
+          draft={{
+            ...ready,
+            durationMinutes,
+            version: ready.version + durationMinutes,
+          }}
+          timeZone="Europe/Istanbul"
+          locale="tr"
+        />
+      );
+    const root = await page(ready);
+    // Typed key by key over the 60 it shows: 6, then 60 again.
+    await typeInto(minutesField(), "6");
+    await typeInto(minutesField(), "60");
+    await rerender(root, workspace(90));
+    expect(minutesField().value).toBe("90");
+
+    await typeInto(minutesField(), "25");
+    await rerender(root, workspace(120));
+    expect(minutesField().value).toBe("25");
   });
 
   it("publishes now with the late window counted from the press, twenty minutes when the hoca says so", async () => {

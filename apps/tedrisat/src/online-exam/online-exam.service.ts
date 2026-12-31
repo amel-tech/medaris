@@ -186,8 +186,8 @@ export class OnlineExamService {
 
   /**
    * "Yayınla": the exam opens at `startsAt` (now when it is left out), and a
-   * talebe may start it until `latestStartAt` (the start plus ten minutes
-   * when it is left out). Its celse is planned at that start, as long as the
+   * talebe may start it until `latestStartAt` (the start plus the exam's
+   * length when it is left out, MDRS-248). Its celse is planned at that start, as long as the
    * exam and the latest start together, with its exam row (MULTIPLE_CHOICE,
    * out of 100), and the exam is linked to it, all in one transaction: an
    * exam that is not ready, or that changed since the page read it, plans
@@ -209,17 +209,20 @@ export class OnlineExamService {
     }
     const now = new Date();
     const startsAt = toMinute(input.startsAt ?? now);
+    const draft = await this.repo.findDraft(w.courseId, examId);
+    if (!draft) throw new OnlineExamNotFoundError(examId);
+    // Left out, a talebe may start as late as the exam is long (MDRS-248,
+    // the owner, 6 Dec 2026): ten minutes shut out talebe whose page failed
+    // at the start.
+    const lateMinutes =
+      input.latestStartMinutes ??
+      draft.durationMinutes ??
+      LATEST_START_DEFAULT_MINUTES;
     const latestStartAt = toMinute(
-      input.latestStartAt ??
-        new Date(
-          startsAt.getTime() +
-            (input.latestStartMinutes ?? LATEST_START_DEFAULT_MINUTES) * 60_000
-        )
+      input.latestStartAt ?? new Date(startsAt.getTime() + lateMinutes * 60_000)
     );
     const timing = publishTimeProblem(startsAt, latestStartAt, now);
     if (timing) throw new ExamTimePassedError(timing);
-    const draft = await this.repo.findDraft(w.courseId, examId);
-    if (!draft) throw new OnlineExamNotFoundError(examId);
     if (draft.publishedAt) throw new ExamLockedError(examId);
     // The write below checks the version again under the row's lock; the
     // same version means what is checked here is what is published.
