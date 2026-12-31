@@ -11,8 +11,7 @@ summary: >-
 #
 # Missing or unwalked, for the orchestrator's gaps merge:
 # missing:  told-when-marked (none), failed-read-can-be-retried (none; WRT-06), mark-is-named-as-the-hocas (none; MEMO-2),
-# earlier-heading-says-what-it-lists (none; MEMO-3), kind-of-homework-is-content (none; the domain finding
-# evaluation-probe-leaks-homework-kind)
+# earlier-heading-says-what-it-lists (none; MEMO-3)
 # unwalked: see-what-to-recite (code, no e2e and no replay run yet), earlier-work-stays-readable (unit spec only; a file cannot be stored
 # on the local stack), a-completed-talebe-reads-the-mark (no data, no walk), refused-read-is-told (bound nowhere: the stack cannot
 # make the read fail)
@@ -95,12 +94,13 @@ needs:
 
   - id: kind-of-homework-is-content
     need: >-
-      Which celses carry a recited homework is read only by those who may read the course's content, as the list of grades does
-      for a caller it is closed to; a stranger of an open course learns nothing from the read of a mark.
-    missing: no Linear issue; the domain finding evaluation-probe-leaks-homework-kind
-    note: >-
-      Drawn on the state reading, which the code has: they are not evidence, so that a replay still walks them (SPEC.md §13 leaves
-      out what only missing needs name).
+      Which celses carry a recited homework is read only by those who may read the course's content, as the list of grades does for a
+      caller it is closed to; a stranger of an open course learns nothing from the read of a mark.
+    evidence:
+      - state: reading
+      - source: apps/tedrisat/src/evaluation/evaluation.service.ts:236
+      - test: apps/tedrisat/test/e2e/lesson-evaluations.e2e.spec.ts
+        name: "does not tell someone outside the course which kind of homework a session has"
 
   - id: earlier-work-stays-readable
     need: >-

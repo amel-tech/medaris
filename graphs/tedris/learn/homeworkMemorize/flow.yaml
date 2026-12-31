@@ -13,8 +13,6 @@
 #            notification type exists for it and the page never reads again, so "Bekliyor" stays until the person reloads
 #   MEMO-2   (new, provisional id) the mark is a bare word ("Tam") beside the heading "Ödev"; nothing names it as the hoca's mark
 #   MEMO-3   (new, provisional id) a talebe who handed only a note in before the switch sees it under the heading "Teslim ettiğin dosyalar"
-#   evaluation-probe-leaks-homework-kind   (domain, MEMORIZATION_NOT_FOUND) the read answers any signed-in caller of an open course, so
-#            whether a celse carries a recited homework is not kept from a stranger; the page only calls it for a seat holder
 # A case variable says what the world holds when the card reads: `mark` (nothing marked yet, a mark given, or a read that fails),
 # `verdict` and `note` (which mark and whether the hoca wrote a note), `earlier` (what the talebe handed in before the homework was
 # switched to recited). `later` is the one thing that moves while the flow runs: the hoca saves a mark in nazar while the card is open.
@@ -144,9 +142,9 @@ states:
       session-homework.tsx:128), and reads the caller's own mark with the server action getMyEvaluation, GET /lessons/:id/evaluation, no
       cache. The API answers a caller only about themselves: `status` null is "Bekliyor", else FULL, INCOMPLETE or ABSENT with the hoca's
       note; it is 404 MEMORIZATION_NOT_FOUND when the homework is not recited, and 403 EVALUATION_FORBIDDEN when the course's scope is
-      passive. It answers any signed-in caller of a visible, open course, a stranger included (the domain's finding
-      evaluation-probe-leaks-homework-kind; the page calls it only for a seat holder). While it runs the card is drawn without the badge. A
-      session that is over sends the person to sign in and back to this address; the card draws no error.
+      passive. A caller who may not read the course's content is refused before the kind of the homework is looked at. While it runs the
+      card is drawn without the badge. A session that is over sends the person to sign in and back to this address; the card draws no
+      error.
     includes: ["the card's second read, GET /lessons/:id/submission (getMySubmission), made by a second effect at the same time: what the talebe handed in before the switch; it fills the list of earlier work, and a read that fails leaves it out without a word (session-homework.tsx:215-230)"]
     invoke: { action: getMyEvaluation }
     on:

@@ -84,7 +84,7 @@ entities:
       madrasahId: { type: string, format: uuid, references: Madrasah, note: "the primary key; on delete cascade" }
       policyClosedCourseRequired: { type: boolean, default: false, note: "closes setting.course_open in every course of the medrese" }
       policyAlwaysApproval: { type: boolean, default: false, note: "closes setting.approval_off; enroll then answers PENDING" }
-      policyNoPublicRecordings: { type: boolean, default: false, note: "closes setting.recordings_public in the engine, but CourseService.publicRecordingsAllowed does not read it (course.service.ts:861-871), so a PUBLIC recording of a medrese course is still shown to visitors" }
+      policyNoPublicRecordings: { type: boolean, default: false, note: "closes setting.recordings_public in the engine; CourseService.publicRecordingsAllowed reads it, so a PUBLIC recording of a medrese course is not shown to visitors while it is on" }
       updatedAt: { type: string, format: date-time }
       updatedBy: { type: string, format: uuid, note: "Keycloak sub" }
     lifecycle:

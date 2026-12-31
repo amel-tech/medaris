@@ -11,8 +11,7 @@ summary: >-
 # built and walked by no e2e and no replay was called `unwalked`). Converted to SPEC.md §13 on 16 Nov 2026 by script.
 #
 # Gaps of this file, for that merge:
-# missing:   the-hoca-reads-and-uses-the-page (F-D2c-3, F-D2c-2: no issue), widen-refuses-a-person-who-runs-the-course (ban-staff-check-gaps:
-# no issue), a-hoca-is-not-named-over-an-open-ban (ban-staff-check-gaps: no issue), the-picker-leaves-out-who-cannot-be-barred
+# missing:   the-hoca-reads-and-uses-the-page (F-D2c-3, F-D2c-2: no issue), the-picker-leaves-out-who-cannot-be-barred
 # (COURSEBANS-2: no issue), a-refused-roster-is-told-as-refused (COURSEBANS-1: no issue), the-ban-dialog-says-who-reads-the-reason
 # (COURSEBANS-3, F-D2c-4, F-D2c-10, F-D2c-12, F-D2c-15: no issue), a-wider-ban-is-visible-where-its-person-vanishes (COURSEBANS-4:
 # no issue), a-permanent-request-is-answered (MDRS-140), bans-reach-the-people-above (MDRS-113)
@@ -178,23 +177,14 @@ needs:
 
   - id: widen-refuses-a-person-who-runs-the-course
     need: >-
-      Widening a ban, like placing one, refuses a person who runs the course or the medrese (a hoca, a ders nazırı, a başmüderris,
-      a nazır, a köşk nazımı, a Medaris nazımı), and the row does not offer the button for them. Today the widening routes
-      (escalateBan, extendBan) never read the person's roles.
-    missing: "ban-staff-check-gaps: no issue"
-    note: >-
-      Drawn on the states listed and escalating and on the nodes widenButton, toastWidened and rowRoleYou, which the code has:
-      they are not evidence, so that a replay still walks them (SPEC.md §13 leaves out what only missing needs name).
-
-  - id: a-hoca-is-not-named-over-an-open-ban
-    need: >-
-      Naming a hoca (and a başmüderris, a köşk nazım or a Medaris nazım) refuses a person who has an open ban in the course or the
-      medrese, as naming a ders nazırı and a medrese nazır already does, so a ban placed before the post cannot meet the person
-      who now holds it.
-    missing: "ban-staff-check-gaps: no issue"
-    note: >-
-      Drawn on the state listed and on the node widenButton, which the code has: they are not evidence, so that a replay still
-      walks them (SPEC.md §13 leaves out what only missing needs name).
+      Widening a ban, like placing one, refuses a person who runs the course or the medrese now: a course ban placed before the post
+      cannot be widened over them. The refusal is BAN_TARGET_INVALID and the page words it.
+    evidence:
+      - state: escalating
+      - node: toastFailed
+      - source: apps/tedrisat/src/ban/ban.service.ts:555
+      - test: apps/tedrisat/test/e2e/madrasah-ban.e2e.spec.ts
+        name: "does not widen the ban of someone who has since become the course's müderris"
 
   - id: the-picker-leaves-out-who-cannot-be-barred
     need: >-

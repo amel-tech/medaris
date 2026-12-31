@@ -4,16 +4,14 @@
 #     the list of a person with no seat, the empty message, the box that says the read failed) and the retry.
 #   - Who sees what is decided by tedrisat, not by the page: a caller who may read the course's content (an enrolled or completed talebe, the
 #     course team) is listed every recording that is not FAILED; everyone else, a visitor included, only the PUBLIC ones, and none when the
-#     course is closed or a recordings policy of the platform or of the köşk is on (course.service.ts:861-871). The tab only chooses what each
+#     course is closed or a recordings policy of the platform, of the köşk or of the medrese is on (course.service.ts:865-876). The tab only chooses what each
 #     row offers (recordings-model.ts:150-157). The watch page the rows lead to is tedris.celse.watchRecording.
 #   - Which parts need Bunny (the stack has none, STACK.md): a recording that is being uploaded or encoded (PROCESSING), one that failed, the
 #     chip "Bunny Stream", the signed player link a Bunny row carries (an outsider's row opens THAT link, a seat's row opens the watch page,
 #     which plays it) and its expiry. The walk adds recordings as pasted links (POST /lessons/:id/recordings, a YouTube and a Drive link),
 #     which are READY at once, and puts one of them back to PROCESSING with SQL: that row is what an upload in progress looks like, but it is
 #     not an upload. The rows, the release line and the list's rules are the same for every provider; the player is another flow's.
-#   - Findings it carries (ui.yaml `rules` has the same ids): RECS-1, the medrese policy "Ders kayıtları herkese açılamaz" is stored, shown,
-#     saved and loaded into the engine but never read by the list (the domain's own findings policy-no-public-recordings-inert and
-#     medrese-recordings-policy-unread); RECS-2, a retry that works unmounts the button that had the focus and says nothing; MDRS-259, a
+#   - Findings it carries (ui.yaml `rules` has the same ids): RECS-2, a retry that works unmounts the button that had the focus and says nothing; MDRS-259, a
 #     FAILED upload is left out for everyone, the course team included; MDRS-265, an enrolled talebe of a passive course is a person with no seat
 #     here. The inventory's CRS-13, which FLOWS.md lists for this flow, is the toast region: this tab shows no toast, so it is not touched.
 schema: delurio-graph/0
@@ -46,17 +44,6 @@ scope:
     - "a recording that FAILED (a Bunny upload that could not be encoded or never finished): the read leaves it out for every caller, so the tab has no row for it (MDRS-259)"
     - "the cookie of the viewer's own YouTube session and the players' frames: nothing on this tab frames a player"
 
-decisions:
-  D1:
-    question: >-
-      Should the list hide the PUBLIC recordings of a medrese's courses from visitors when the medrese's policy "Ders kayıtları herkese açılamaz"
-      is on, as it does for the platform's switch and the köşk's?
-    recommend: >-
-      Yes. The settings page promises it ("Açıkken hiçbir kayıt herkese açık yapılamaz ve YouTube’a yüklenemez; ders kayıtlarını yalnız kayıtlı
-      talebeler ve ders kadrosu izler"). Ask the third level in the one place that already asks the other two (publicRecordingsAllowed), and
-      refuse a PUBLIC write while setting.recordings_public is closed, which no route asks today (MDRS-207 left that for the recordings work).
-    affects: [listForOutsider]
-
 context:
   reader:
     values: [seat, outsider]
@@ -72,12 +59,11 @@ context:
       enrolledOnly: "the course has recordings and none of them is PUBLIC"
       publicToo: "the course has recordings and at least one is PUBLIC (a ready one, and one being prepared or held back)"
   policy:
-    values: [none, honoured, madrasahOnly]
+    values: [none, honoured]
     initial: any
     say:
       none: "no rule keeps PUBLIC recordings from a person with no seat"
-      honoured: "the course is closed, or the platform's RECORDINGS_NEVER_PUBLIC is on, or the köşk's recordingsNeverPublic is on: the three rules the list looks at"
-      madrasahOnly: "only the medrese's \"Ders kayıtları herkese açılamaz\" is on: the rule the list never looks at (RECS-1)"
+      honoured: "the course is closed, or the platform's RECORDINGS_NEVER_PUBLIC is on, or the köşk's recordingsNeverPublic is on, or the medrese's \"Ders kayıtları herkese açılamaz\" is on"
   read:
     values: [ok, failed]
     initial: any
@@ -115,10 +101,10 @@ states:
     description: >-
       The page's server side reads GET /courses/:id/recordings together with the köşk, the decks and the grades, with the person's own token
       (none for a visitor, the route is public) and never from Next's data cache, because a Bunny row carries a player link signed for this
-      viewer. tedrisat lists the course's recordings from the course as this caller may see it: every one that is not FAILED when they may read
-      the content, only the PUBLIC ones otherwise and none of those when the course is closed or the platform's or the köşk's recordings policy
-      is on; a PROCESSING one, and a READY one before its release time, with no link (the course team keeps its link). Any failure of the read,
-      a 404 included, is turned into null and the tab draws the failed box.
+      viewer. tedrisat lists the course's recordings from the course as this caller may see it: every one that is not FAILED when they may
+      read the content, only the PUBLIC ones otherwise and none of those when the course is closed or a recordings policy of the platform,
+      the köşk or the medrese is on; a PROCESSING one, and a READY one before its release time, with no link (the course team keeps its
+      link). Any failure of the read, a 404 included, is turned into null and the tab draws the failed box.
     source: apps/tedris/app/courses/[courseId]/page.tsx:70
     invoke: { action: listCourseRecordings }
     on:
@@ -153,7 +139,7 @@ states:
     always:
       - { guard: "read == 'failed'", target: recordingsFailed, say: "the page passed null", source: apps/tedris/features/courses/components/recordings-tab.tsx:70 }
       - { guard: "rowsListed and reader == 'seat'", target: listForSeat, say: "the list holds every recording of the course that is not FAILED", source: apps/tedris/features/courses/components/recordings-tab.tsx:102 }
-      - { guard: rowsListed, target: listForOutsider, say: "the list holds the PUBLIC recordings, the medrese's policy not looked at (RECS-1)", source: apps/tedris/features/courses/components/recordings-tab.tsx:102 }
+      - { guard: rowsListed, target: listForOutsider, say: "the list holds the PUBLIC recordings", source: apps/tedris/features/courses/components/recordings-tab.tsx:102 }
       - { target: recordingsEmpty, say: "the list is empty", source: apps/tedris/features/courses/components/recordings-tab.tsx:102 }
 
   listForSeat:
@@ -188,14 +174,14 @@ states:
     by: human
     goal: true
     description: >-
-      The same heading, hint and weeks, with only the recordings marked "Herkese açık", every row carrying that chip. A ready recording is one link
-      to where it is hosted, with the cue "Ders kaydını aç" and an external-link icon, named "Ders kaydını aç: <title> (yeni sekmede açılır)",
-      target _blank, rel noopener noreferrer; for a pasted YouTube or Drive link that is the link itself, for a Bunny recording it would be the
-      signed player link that tedrisat answered with (not walked: the stack has no Bunny). There is no "Kaydı izle" and no way into the watch page,
-      which would send them back to the celse page. A recording being prepared and one held back read as they do for a seat, a public one included
-      (so a visitor learns that a recording exists and when it opens). The ENROLLED recordings are not in the list, and nothing on the tab says
-      that more exist. This is also what an enrolled talebe of a passive course meets (MDRS-265), and what a visitor meets on a medrese course
-      whose medrese has switched "Ders kayıtları herkese açılamaz" on (RECS-1).
+      The same heading, hint and weeks, with only the recordings marked "Herkese açık", every row carrying that chip. A ready recording is
+      one link to where it is hosted, with the cue "Ders kaydını aç" and an external-link icon, named "Ders kaydını aç: <title> (yeni
+      sekmede açılır)", target _blank, rel noopener noreferrer; for a pasted YouTube or Drive link that is the link itself, for a Bunny
+      recording it would be the signed player link that tedrisat answered with (not walked: the stack has no Bunny). There is no "Kaydı
+      izle" and no way into the watch page, which would send them back to the celse page. A recording being prepared and one held back read
+      as they do for a seat, a public one included (so a visitor learns that a recording exists and when it opens). The ENROLLED recordings
+      are not in the list, and nothing on the tab says that more exist. This is also what an enrolled talebe of a passive course meets
+      (MDRS-265).
     includes: ["the count on the tab, which is the number of public recordings listed here"]
     source: apps/tedris/features/courses/components/recordings-tab.tsx:290
     on:
@@ -208,9 +194,9 @@ states:
     title: The tab has no recording to show
     by: human
     description: >-
-      One sentence in the tab: "Bu derste henüz yayımlanmış ders kaydı yok." It is the same sentence whether the course has no recording, or has
-      only ENROLLED ones and the person has no seat, or the köşk, the platform or a closed course hides the PUBLIC ones from them, or only
-      FAILED ones are left (MDRS-259). It is not the failed box: an empty list is a fact. The tab carries no number.
+      One sentence in the tab: "Bu derste henüz yayımlanmış ders kaydı yok." It is the same sentence whether the course has no recording, or
+      has only ENROLLED ones and the person has no seat, or the köşk, the medrese, the platform or a closed course hides the PUBLIC ones
+      from them, or only FAILED ones are left (MDRS-259). It is not the failed box: an empty list is a fact. The tab carries no number.
     source: apps/tedris/features/courses/components/recordings-tab.tsx:102
     on:
       OPEN_PROGRAMME: { target: programmeTab, source: apps/tedris/features/courses/components/course-page.tsx:402 }
@@ -260,8 +246,8 @@ assertions:
     source: apps/tedris/features/courses/components/recordings-tab.tsx:163
   - id: koskplatform-policy-hides-public-recordings
     never: "state == 'listForOutsider' and policy == 'honoured'"
-    say: "A closed course, the platform's switch and the köşk's switch keep the PUBLIC recordings from a person with no seat (the medrese's switch does not, RECS-1)"
-    source: apps/tedrisat/src/course/course.service.ts:861
+    say: "A closed course, the platform's switch, the köşk's switch and the medrese's switch keep the PUBLIC recordings from a person with no seat"
+    source: apps/tedrisat/src/course/course.service.ts:865
   - id: failed-read-draws-no-rows
     never: "(state == 'listForSeat' or state == 'listForOutsider' or state == 'recordingsEmpty') and read == 'failed'"
     say: "A failed read never draws a list or says there are none"

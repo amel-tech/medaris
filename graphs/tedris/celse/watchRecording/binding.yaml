@@ -29,7 +29,7 @@
 #     hand (see the report), not a scenario.
 #   - The video itself: the YouTube frames are drawn and left idle. WATCH-1 (the frame renamed by YouTube's script) was measured by hand.
 #   - read: failed (the stack cannot make tedrisat refuse the read), stream: sent (a stream link is tedris.celse.watchStream's), a medrese course with its
-#     policy "Ders kayıtları herkese açılamaz" on (needs a medrese course of its own: WATCH-3 is read from the code), lockedShows publicSampleDespiteMedreseRule.
+#     policy "Ders kayıtları herkese açılamaz" on (needs a medrese course of its own; the locked page then shows no recording).
 #   - OPEN_HOST (the new tab of "Ders kaydını aç"): bound by nothing, the replay presses a link and does not follow a tab.
 #   - The phone layout (CLS-06): the replay's window is 1280 px wide.
 #   - The counter (MDRS-248, added to the graph on 23 Nov 2026): REPORT and RESUME are bound by nothing, and the walk's data records no watch,

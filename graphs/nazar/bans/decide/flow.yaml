@@ -10,16 +10,10 @@
 #     on an open course ban whose person is not barred from the medrese yet, "Kalıcı yasak talebi aç" on an open ban placed
 #     below Medaris with no request yet. A ban Medaris placed offers only the widening, and the note "Bu yasağı yalnız Medaris
 #     yönetimi kaldırabilir."
-#   - SECURITY (finding ban-staff-check-gaps, the domain's invariant ban-staff-cannot-be-barred holds: false). Placing a ban
-#     refuses a person who runs the course or the medrese (BAN_TARGET_INVALID). Widening does not ask: escalate (ban.service.ts
-#     :515) never reads the person's roles, nor does extend (:270, the köşk's widening, which nizam's page reaches and this
-#     flow does not). And appointing a müderris (and a başmüderris, a köşk nazım, a Medaris nazım) does not look at open bans:
-#     only a medrese nazır and a ders nazırı are refused while barred (MADRASAH_NAZIR_BARRED, COURSE_NAZIR_BARRED). So a
-#     course ban placed on a talebe who is later named hoca of the course, or of another course of the medrese, is still on the
-#     list, offers "Medreseden de yasakla", and the API accepts it and bars the hoca from every course of the medrese. The
-#     toast then says "{name} artık medresenin hiçbir dersine erişemez." of a person who teaches. This is the row `staff`
-#     below: the graph draws the widening succeeding, there is no BAN_TARGET_INVALID in `failures.escalating`, because the
-#     code has none. The same shape on the way in: createMadrasahBan reads no course or köşk role for a medrese-wide ban (BANDEC-3). Read from the code; the scenario `staff` of the binding is what walks it.
+#   - Placing a ban refuses a person who runs the course or the medrese (BAN_TARGET_INVALID), and so does widening one: escalate asks
+#     again (ban.service.ts:555), because the person may have been given a post after the course ban. The list does not know that: the
+#     row of such a person (`staff` below) offers "Medreseden de yasakla" all the same, and the press ends in an error toast over the
+#     open dialog (widen-offered-then-refused). The scenario `staff` of the binding walks it.
 #   - "Kalıcı yasak talebi aç" only writes a row: nothing tells Medaris administration, no route lists or decides it (the
 #     domain's ban-permanent-request-is-decided holds: false, MDRS-194), and the nizam menu entry that would hold it has no page
 #     (MDRS-140). The toast says "Talep Medaris yönetimine iletildi", which is not so (finding BANDEC-4, MDRS-140). The `starts` of
@@ -39,8 +33,8 @@ summary: >-
   medrese-wide ban offers the lift and the request, never the widening. A toast says what was decided, the list is read again
   and the counts of the tabs follow. Five refusals mean the list moved under the person (the ban was already lifted or is gone,
   cannot be widened, or has a request already): the dialog closes with an error toast and the list is read again; any other
-  refusal leaves the dialog open with the toast. The widening is not refused for a person who runs a course of the medrese
-  (ban-staff-check-gaps), and the request is not read by anyone (MDRS-140).
+  refusal leaves the dialog open with the toast. The widening is refused for a person who runs the course or the medrese now,
+  and the request is not read by anyone (MDRS-140).
 
 scope:
   shows: >-
@@ -58,18 +52,6 @@ scope:
     - "the failed read of the list ('Yasaklar okunamadı') and the 404 page, which are the shell's"
 
 decisions:
-  D1:
-    question: >-
-      Should widening a ban refuse a person who runs the course or the medrese, as placing one does? Today escalateBan (and
-      extendBan) never read the person's roles, and appointing a müderris, a başmüderris, a köşk nazım or a Medaris nazım does
-      not look at open bans, so a hoca can be barred from the whole medrese by widening a ban that was placed before the post
-      (ban-staff-check-gaps).
-    recommend: >-
-      Yes: run the same rolesHeld check of createInMadrasah in escalate and in extend and answer 400 BAN_TARGET_INVALID, and
-      make createInMadrasah read the course-level and köşk-level roles for a medrese-wide ban too (it passes null for both
-      today). The page needs no change: Bans.errors.BAN_TARGET_INVALID is already worded. Independently, refuse to name a hoca
-      or a nazım who has an open ban, as a ders nazır and a medrese nazır are refused.
-    affects: [escalating]
   D2:
     question: >-
       What does a request for a permanent ban do? Today it is a row nobody reads, and the page says the request was passed to
@@ -92,7 +74,7 @@ context:
     initial: any
     say:
       own: "the list holds an open course ban the başmüderris placed on an ordinary talebe: it offers the lift, the widening and the request"
-      staff: "the same, but the person has since been named hoca of a course of the medrese (or holds another post there): the API does not look at that when the ban is widened"
+      staff: "the same, but the person has since been named hoca of the course (or holds another post over it): the widening is offered and the API refuses it"
       wide: "the list holds an open medrese-wide ban the başmüderris placed: it offers the lift and the request, never the widening"
       medaris: "the list holds an open course ban that Medaris administration placed: only the widening is offered, with the note that only Medaris may lift it"
       none: "no ban is open: the list says 'Etkin yasak yok.'"
@@ -100,7 +82,7 @@ context:
     values: [done, moved, refused, failed]
     initial: any
     say:
-      done: "the API takes the decision"
+      done: "the API takes the decision (a widening over the row `staff` is refused all the same)"
       moved: "the list has moved under the person: the ban was lifted or is gone meanwhile, cannot be widened, or has a request already"
       refused: "the API refuses the caller (BAN_LIFT_FORBIDDEN, or BAN_FORBIDDEN on the widening and the request)"
       failed: "anything else: the reason is refused (VALIDATION_ERROR), a malformed id (HTTP_400)"
@@ -122,7 +104,7 @@ context:
   drained: { values: [true, false], initial: false } # the decision just made left the list empty
   widenedHere: { values: [true, false], initial: false } # a ban was widened to the medrese in this visit: its row says "... dersinden genişletildi"
   last:
-    values: [nothing, lifted, widened, requested, moved, refused, failed]
+    values: [nothing, lifted, widened, requested, moved, refused, invalid, failed]
     initial: nothing
     say:
       nothing: "no decision has been made in this visit, or its toast is gone"
@@ -131,6 +113,7 @@ context:
       requested: "a permanent ban was just asked for (6 seconds)"
       moved: "the list had moved: an error toast that stays until closed, the dialog is closed and the list read again"
       refused: "the API refused the caller: an error toast, the dialog is still open"
+      invalid: "the person runs the course or the medrese now, so the ban is not widened: an error toast, the dialog is still open"
       failed: "the API refused the reason or the call: an error toast, the dialog is still open"
 
 guards:
@@ -147,7 +130,7 @@ effects:
   lifted: { set: { last: lifted, drained: false } } # the row left the Etkin tab; other bans remain
   liftedLast: { set: { last: lifted, drained: true } } # ... and it was the last one
   widened: { set: { last: widened, drained: false, widenedHere: true } }
-  widenedOverStaff: { set: { last: widened, drained: false, widenedHere: true } }
+  invalid: { set: { last: invalid } }
   requested: { set: { last: requested, asked: true, drained: false } }
   moved: { set: { last: moved, drained: false } } # the ban is gone from the Etkin tab or has changed; other bans remain
   movedLast: { set: { last: moved, drained: true } }
@@ -168,6 +151,7 @@ failures:
     from: escalateBan
     moved: [BAN_NOT_FOUND, BAN_ALREADY_LIFTED, BAN_NOT_ESCALATABLE]
     refused: [BAN_FORBIDDEN]
+    invalid: [BAN_TARGET_INVALID]
     failed: [VALIDATION_ERROR, HTTP_400]
   requesting:
     from: requestPermanentBan
@@ -221,8 +205,8 @@ states:
       `medaris`), "Bu yasağı yalnız onu koyan kademe ya da üstü kaldırabilir." for one a köşk nazım placed (not drawn here). A
       row with a request wears "Kalıcı yasak talebi bekliyor" and has no request button. The last decision's toast stands in
       the page for its time (`last`). Findings read here: F-B-4 (the tab counts and the table change after a decision with no
-      announcement), F-B-9 (after a decision the opener is gone and the focus falls to the page), ban-staff-check-gaps (the row
-      `staff` offers and accepts the widening of a ban on a person who runs a course), BANDEC-4 and MDRS-140 (the request is read by nobody).
+      announcement), F-B-9 (after a decision the opener is gone and the focus falls to the page), widen-offered-then-refused
+      (the row `staff` offers a widening the API refuses), BANDEC-4 and MDRS-140 (the request is read by nobody).
     by: human
     goal: true
     on:
@@ -304,19 +288,18 @@ states:
       escalateBan calls POST /bans/:banId/escalate with the reason: a second ban, over the whole medrese, is made for the same
       person with the caller's own kademe and reason, and the course ban stays open (a person already barred from the medrese
       gets that ban back and nothing is written). The talebe's seats that the new ban newly bars are told 'erişimin kaldırıldı';
-      the reason is never sent to them. The API asks the caller's standing at the medrese (madrasah.ban or
-      platform.ban_scoped) and nothing about the person: unlike placing a ban it never reads the person's roles
-      (ban.service.ts:515-557), so it does not refuse a person who runs a course of the medrese (ban-staff-check-gaps; the
-      refusal exists only on createMadrasahBan and createBan). The dialog stays open while it runs, as for the lift.
+      the reason is never sent to them. The API asks the caller's standing at the medrese (madrasah.ban or platform.ban_scoped),
+      and then, as when a ban is placed, whether the person runs the course or the medrese now: such a person is refused with
+      400 BAN_TARGET_INVALID and no ban is written. The dialog stays open while it runs, as for the lift.
     invoke: { action: escalateBan }
     on:
       DONE:
-        - { guard: "answer == 'done' and row == 'staff'", target: settled, effect: [widenedOverStaff], source: apps/tedrisat/src/ban/ban.service.ts:539, say: "the API makes the medrese-wide ban over a person who teaches a course of the medrese; no BAN_TARGET_INVALID, and the toast tells the hoca cannot reach any course (ban-staff-check-gaps)" }
-        - { guard: "answer == 'done'", target: settled, effect: [widened], source: apps/nazar/features/bans/components/reason-dialog.tsx:73, say: "the toast says 'Medreseden de yasaklandı'; the list gains the medrese-wide row and the course row loses its widening button" }
+        - { guard: "answer == 'done' and row != 'staff'", target: settled, effect: [widened], source: apps/nazar/features/bans/components/reason-dialog.tsx:73, say: "the toast says 'Medreseden de yasaklandı'; the list gains the medrese-wide row and the course row loses its widening button" }
       FAIL.moved:
         - { guard: "answer == 'moved' and after == 'none'", target: settled, effect: [movedLast], source: apps/nazar/features/bans/components/reason-dialog.tsx:87, say: "the ban is lifted or gone and no other is open: an error toast, the dialog closes, the list is empty" }
         - { guard: "answer == 'moved'", target: settled, effect: [moved], source: apps/nazar/features/bans/components/reason-dialog.tsx:87, say: "the ban is lifted, gone or cannot be widened: an error toast, the dialog closes and the list is read again" }
       FAIL.refused: { guard: "answer == 'refused'", target: formReady, effect: [refused], source: apps/nazar/features/bans/components/reason-dialog.tsx:82, say: "the caller may not widen to the medrese: an error toast, the dialog stays open" }
+      FAIL.invalid: { guard: "answer == 'done' and row == 'staff'", target: formReady, effect: [invalid], source: apps/nazar/features/bans/components/reason-dialog.tsx:82, say: "the person has been named hoca since: an error toast 'Medreseden yasaklanamadı', the dialog stays open with the reason (widen-offered-then-refused)" }
       FAIL.failed: { guard: "answer == 'failed'", target: formReady, effect: [failed], source: apps/nazar/features/bans/components/reason-dialog.tsx:82, say: "an error toast, the dialog stays open" }
     source: apps/nazar/features/bans/components/reason-dialog.tsx:71
 

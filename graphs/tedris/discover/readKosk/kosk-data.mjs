@@ -1,5 +1,5 @@
 // The data of tedris.discover.readKosk's walks: the one köşk the seed does not hold, what tedrisat says a reader will find on a
-// köşk's page, and the evidence for F-4. Setup, teardown and `effects` of the flow's binding.
+// köşk's page, and which ids came back. Setup, teardown and `effects` of the flow's binding.
 //
 //   node ../tedris/discover/readKosk/kosk-data.mjs up                               makes the unlisted köşk, writes its id to graphs/.local/readkosk.json
 //   node ../tedris/discover/readKosk/kosk-data.mjs down                             deletes it and empties that file
@@ -15,7 +15,7 @@
 // `measure` asks the two reads the page makes (GET /kosks/{id} and GET /kosks/{id}/courses) as that reader, with the same token or none,
 // and counts what the cards will draw: courses, badges, in-person labels, medrese lines, hoca lines, next celses. The walk compares the
 // page with the API's own answer, so the check does not break when another walk leaves a course in a seed köşk. It never writes.
-// `summary` is the F-4 evidence: whether ownerId and managerIds came back, never their values.
+// `summary` says whether ownerId and managerIds came back, never their values.
 // `none` asks with no token, as a visitor's page does. Nothing secret is printed, and no person's id is ever printed.
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";

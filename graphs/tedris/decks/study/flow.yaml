@@ -396,12 +396,12 @@ states:
     title: The page is not found
     by: human
     description: >-
-      notFound() draws app/not-found.tsx: NotFoundState, a <section> named by its h1 "Sayfa bulunamadı", a sentence and one link, "Ana sayfaya dön". It is the
-      same screen for no such deck, a malformed id, another person's private deck and a hidden shared deck: the same words and link, so the person cannot
-      tell which it was (MDRS-43 AC-4, and it holds here: the round's read answers one 404 for all of them; the domain's `label-target-oracle` is the label
-      routes', which this page does not call). The segment's loading.tsx has already sent the shell, so the document answers 200, not 404 (SYS-2 of
-      tedris.shell.systemPages, same cause). The study page's own metadata ("Çalışma | Tedris") is what a tab title would say, and whether the not-found screen
-      keeps it was not looked at. No <main> surrounds the section on /decks (DCK-16). Nothing takes the focus.
+      notFound() draws app/not-found.tsx: NotFoundState, a <section> named by its h1 "Sayfa bulunamadı", a sentence and one link, "Ana
+      sayfaya dön". It is the same screen for no such deck, a malformed id, another person's private deck and a hidden shared deck: the same
+      words and link, so the person cannot tell which it was (MDRS-43 AC-4, and it holds here: the round's read answers one 404 for all of
+      them). The segment's loading.tsx has already sent the shell, so the document answers 200, not 404 (SYS-2 of tedris.shell.systemPages,
+      same cause). The study page's own metadata ("Çalışma | Tedris") is what a tab title would say, and whether the not-found screen keeps
+      it was not looked at. No <main> surrounds the section on /decks (DCK-16). Nothing takes the focus.
     source: apps/tedris/features/errors/system-page.tsx:43
     on:
       GO_HOME:

@@ -12,13 +12,13 @@
 #   visitor      nobody signed in (no `as`: the base's real sign-in never runs): opens the course on Müfredat, presses "Ders kayıtları", reads
 #                the three public rows (e2e celse-states#7); the page of a visitor and of a signed-in stranger differ nowhere on this tab
 #   koskHides    the same visitor with the köşk's own switch "Ders kayıtları herkese açılamaz" put on: the API lists nothing, the tab says there
-#                is none although the course has five recordings. The switch is the köşk's, the one the list reads (RECS-1: the medrese's is not)
+#                is none although the course has five recordings. The switch is the köşk's; the platform's and the medrese's do the same
 #
 # Not walked on the stack, and why:
 #   - the failed box and the retry (RECS-2): the stack cannot make tedrisat refuse the read, and nothing here switches it off.
 #   - Bunny: a recording that is uploading, one that failed (MDRS-259), the chip "Bunny Stream" and the signed link a Bunny row carries.
 #   - OPEN_HOST (the new tab of a visitor's row) is bound but not on the main story: the replay presses the link and does not follow the tab.
-#   - a medrese course whose medrese switches the policy on (RECS-1): that needs a medrese course of its own on the seeded medrese.
+#   - a medrese course whose medrese switches the policy on: that needs a medrese course of its own on the seeded medrese.
 # The first scenario's two `effects` read the API with the same account and check the rows the page was drawn from.
 schema: delurio-graph/0
 kind: binding

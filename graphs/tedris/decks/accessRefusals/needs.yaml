@@ -48,12 +48,12 @@ needs:
 
   - id: hidden-public-deck-is-gone
     need: >-
-      A deck that has been hidden is not read by anyone with its address, public or not, except by those who may open hidden
-      things.
-    missing: "ACCREF-1 (decision D2): measured, no Linear issue yet"
-    note: >-
-      Drawn on the states forbiddenShown and reader_page_opened, which the code has: they are not evidence, so that a replay still
-      walks them (SPEC.md §13 leaves out what only missing needs name).
+      A deck that has been hidden is not read by anyone with its address, public or not, except by those who may open hidden things.
+    evidence:
+      - state: notFound
+      - source: apps/tedrisat/src/flashcard/deck-sharing.ts:23
+      - test: apps/tedrisat/test/e2e/flashcard-deck-public.e2e.spec.ts
+        name: "a hidden public deck is read and listed by nobody but its author"
 
   - id: forbidden-screen-names-the-deck
     need: >-

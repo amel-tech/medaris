@@ -229,10 +229,10 @@ states:
     description: >-
       login.ftl again with one alert, Keycloak's own tr text "Hesap devre dışı, yönetici ile iletişime geçin." (accountDisabledMessage,
       keycloakify's default: the theme does not override it). Keycloak puts the message on the page, not on a field, so Login.tsx's
-      credential branch does not run: the alert comes from Template.tsx, both fields are not marked invalid, the user name is kept,
-      the password is empty. It says "yönetici" and gives no way to reach one (SIF-2); Keycloak tells it only to whoever types the
-      right password (SIF-3). Nothing the person does here changes it: another press of the button says the same, and only an
-      administrator switches the account back on. Nothing moves the focus to the alert (K3).
+      credential branch does not run: the alert comes from Template.tsx, both fields are not marked invalid, the user name is kept, the
+      password is empty. It says "yönetici" and gives no way to reach one (SIF-2). Nothing the person does here changes it: another
+      press of the button says the same, and only an administrator switches the account back on. Nothing moves the focus to the alert
+      (K3).
     source: apps/keycloak-theme/src/login/Template.tsx:81
     by: human
     on:
@@ -244,11 +244,11 @@ states:
     description: >-
       login.ftl again with one alert, Keycloak's own tr text "Hesabınız geçici olarak kilitlendi, lütfen yöneticiyle iletişime geçin
       veya daha sonra tekrar deneyin." (accountTemporarilyDisabledMessage, keycloakify's default), and both fields marked invalid, as
-      after a wrong password (Login.tsx:36, the lock arrives as a field error). Measured on the local realm: two wrong passwords
-      less than a second apart paused the account for 60 s (quickLoginCheckMilliSeconds 1000, minimumQuickLoginWaitSeconds 60:
-      SIF-1); the page says how long neither way. Once paused, every attempt gets this text, the right password too (SIF-3). The
-      pause runs out by itself or an administrator lifts it; the page does not change until the person presses the button again,
-      and then the same text comes while the pause holds. Nothing moves the focus to the alert (K3).
+      after a wrong password (Login.tsx:36, the lock arrives as a field error). Measured on the local realm: two wrong passwords less
+      than a second apart paused the account for 60 s (quickLoginCheckMilliSeconds 1000, minimumQuickLoginWaitSeconds 60: SIF-1); the
+      page says how long neither way. Once paused, every attempt gets this text, the right password too. The pause runs out by itself
+      or an administrator lifts it; the page does not change until the person presses the button again, and then the same text comes
+      while the pause holds. Nothing moves the focus to the alert (K3).
     source: apps/keycloak-theme/src/login/pages/Login.tsx:41
     by: human
     on:

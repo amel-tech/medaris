@@ -18,9 +18,7 @@
 #     prepared (WATCH-2). The YouTube frames are in the page but their video is not played: the stack's browser does not play YouTube.
 #   - Findings it carries (ui.yaml `rules` has the same ids): CLS-09 (the page's reading of the clock is fixed at render), CLS-07 (the poster
 #     link repeats the button's name), CLS-06 (the phone order of the watch page differs from the tab order), WATCH-1 (the YouTube API
-#     renames the frame), WATCH-2 (a READY Bunny recording that cannot be signed reads as being prepared), WATCH-3 (the page never reads
-#     the recording's visibility, and the medrese's "Ders kayıtları herkese açılamaz" is not honoured when a sample celse's PUBLIC recording is
-#     sent to a locked caller: the domain's recording-public-honours-medrese-policy and policy-no-public-recordings-inert), MDRS-259, MDRS-264,
+#     renames the frame), WATCH-2 (a READY Bunny recording that cannot be signed reads as being prepared), MDRS-259, MDRS-264,
 #     COUNTER-1 (a report of the counter that fails is dropped without a word), COUNTER-2 (pressing "Kaldığın yerden devam et" removes the
 #     button and the focus with it), COUNTER-3 (the line under the player changes to "Bu celseyi izledin" with no announcement).
 #   - The counter (MDRS-248, #402, added here on 23 Nov 2026): for an enrolled talebe whose recording plays in YouTube's or Bunny's frame,
@@ -121,12 +119,11 @@ context:
       none: "the celse has no live stream link, or tedrisat no longer sends it"
       sent: "tedrisat sends the celse's live stream link (from its start until a recording is open to talebe, never later than 24 hours after its end)"
   lockedShows:
-    values: [nothing, publicSample, publicSampleDespiteMedreseRule]
+    values: [nothing, publicSample]
     initial: any
     say:
-      nothing: "tedrisat sends a caller who may not read the content no recording: the celse is not a sample, or its recording is ENROLLED, or the course is closed, or the platform's or the köşk's switch is on"
+      nothing: "tedrisat sends a caller who may not read the content no recording: the celse is not a sample, or its recording is ENROLLED, or the course is closed, or the platform's, the köşk's or the medrese's switch is on"
       publicSample: "the celse is a sample (isPreview), its recording is PUBLIC and no rule holds it back: tedrisat sends it to a locked caller"
-      publicSampleDespiteMedreseRule: "as publicSample, and the medrese of the course has switched \"Ders kayıtları herkese açılamaz\" on: the recording is sent all the same (WATCH-3)"
   seen:
     values: [none, partway, watched]
     initial: any
@@ -324,12 +321,13 @@ states:
     title: The locked celse page plays a sample celse's public recording
     by: human
     description: >-
-      The celse page of a person who may not read the course, on a celse that is over, with a recording that tedrisat sent them: a player card named by the
-      recording's title (the YouTube frame, no id, the title it was written with) and the line "Ders kaydı · <day> · <n> dk", above the course card, beside
-      the programme, under the locked card ("Ders içerikleri, toplantı bağlantıları ve ders kayıtları kayıtlı talebelere açıktır. Derse kaydolduğunda
-      görebilirsin." and "Kayıt başvurusu yap"). This is the only recording a person with no seat is ever sent, and only for a sample celse
-      (isPreview) whose recording is PUBLIC; the watch page's address redirects here and never plays it. With the medrese's "Ders kayıtları herkese
-      açılamaz" on, the recording is sent and drawn all the same (WATCH-3, the domain's recording-public-honours-medrese-policy). The rest of the page is tedris.celse.locked's.
+      The celse page of a person who may not read the course, on a celse that is over, with a recording that tedrisat sent them: a player
+      card named by the recording's title (the YouTube frame, no id, the title it was written with) and the line "Ders kaydı · <day> · <n>
+      dk", above the course card, beside the programme, under the locked card ("Ders içerikleri, toplantı bağlantıları ve ders kayıtları
+      kayıtlı talebelere açıktır. Derse kaydolduğunda görebilirsin." and "Kayıt başvurusu yap"). This is the only recording a person with no
+      seat is ever sent, and only for a sample celse (isPreview) whose recording is PUBLIC; the watch page's address redirects here and
+      never plays it. With the medrese's "Ders kayıtları herkese açılamaz" on, no recording is sent. The rest of the page is
+      tedris.celse.locked's.
     source: apps/tedris/features/courses/components/lesson-locked.tsx:203
     on:
       NAVIGATE: { target: left, say: "they go on to another page" }

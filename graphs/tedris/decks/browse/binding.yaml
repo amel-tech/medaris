@@ -20,7 +20,7 @@
 # collected ones only). `teardown` takes it all away in the other order: the decks and the progress rows of their cards (one SQL delete: no route
 # deletes a progress row), the course and its invitation mails, the notifications the publication answers wrote for applicantH and applicantG, and
 # applicantH's mailbox. A walk that died half way leaves ids in graphs/.local/decks-browse.json and graphs/.local/made/browse.json, which the next
-# `setup` removes first. Approving and refusing a request write no audit row (deck-review.service.ts:120-150), only the notification to the author.
+# `setup` removes first. Approving and refusing a request notify the author (deck-review.service.ts:120-150).
 #
 # What the walk takes: the main story (varied) and, with --cover transitions, the chips, the words, "Çalış", the deck's own link, the two links in
 # the head of the page and NAVIGATE. The first deck of the page is the newest own deck (the refused one): its id is {br.first}, read back from the

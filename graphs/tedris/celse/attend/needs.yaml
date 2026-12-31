@@ -14,7 +14,7 @@ summary: >-
 #
 # For graphs/needs.gaps.yaml (the orchestrator merges it):
 # missing (code does not do it; all `missing: none`, defects of a built need unless said):
-# the-meeting-link-waits-for-the-window (CLS-17), the-stream-card-says-in-person (ATT-1), the-page-says-when-it-changes (CLS-15),
+# the-stream-card-says-in-person (ATT-1), the-page-says-when-it-changes (CLS-15),
 # the-page-has-its-own-title (CLS-03), a-failed-read-is-not-a-missing-celse (CLS-01), an-in-person-celse-names-its-place (no issue),
 # a-seat-at-an-in-person-celse-is-per-gender (MDRS-284: planned, kontenjan per gender, gender always required)
 # unwalked (code, no e2e and no replay yet): the-agenda-marks-the-step-now, the-kaynak-and-resources-are-listed, the-exam-is-read,
@@ -42,17 +42,6 @@ needs:
         name: "sees the date, the length, the platform, the agenda and the link inside the join window"
       - test: apps/tedris/e2e/session.e2e.ts
         name: "keeps the join closed more than ten minutes before the start"
-
-  - id: the-meeting-link-waits-for-the-window
-    need: >-
-      The meeting's address is not in the page before the join window opens, if the ten minutes are meant as more than a display
-      rule.
-    missing: >-
-      no Linear issue; CLS-17, decision D3 of the flow: the address is in the HTML from the first render (measured); the product
-      has not said whether it must wait
-    note: >-
-      Drawn on the state ahead and on the nodes joinOpens and joinLink, which the code has: they are not evidence, so that a
-      replay still walks them (SPEC.md §13 leaves out what only missing needs name).
 
   - id: the-date-and-how-it-is-attended-are-told
     need: >-

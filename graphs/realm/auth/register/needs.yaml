@@ -11,7 +11,7 @@ summary: >-
 #
 # missing (no code; `missing: none` is a finding the code does not meet, a Linear key is planned work):
 # focus-stays-while-typing (K1), form-opens-where-they-type (REG-1), reasons-are-announced (REG-2),
-# password-rules-stay-and-are-announced (REG-3, K8), accounts-are-not-enumerated (REG-4), resend-is-offered-when-it-works (REG-5, K14),
+# password-rules-stay-and-are-announced (REG-3, K8), resend-is-offered-when-it-works (REG-5, K14),
 # verify-in-another-browser-ends-signed-in (REG-6), one-title-for-each-page (K2), one-way-of-speaking (K10),
 # a-mistyped-address-can-be-corrected (K14), change-of-address-mail (MDRS-188), terms-and-consent-at-registration (MDRS-191)
 # unwalked (code, and no e2e check or replay scenario passed it): resend-the-mail, taken-address-under-the-field (the address half),
@@ -247,15 +247,6 @@ needs:
     note: >-
       Drawn on the state formWithReasons and on the node passwordRules, which the code has: they are not evidence, so that a
       replay still walks them (SPEC.md §13 leaves out what only missing needs name).
-
-  - id: accounts-are-not-enumerated
-    need: >-
-      The registration form does not tell a stranger whether a user name or an address has an account (finding REG-4; a decision
-      for the owner, because the stock answer is what lets a person who has forgotten they registered find out).
-    missing: no Linear issue; REG-4
-    note: >-
-      Drawn on the states userNameRefused and emailRefused, which the code has: they are not evidence, so that a replay still
-      walks them (SPEC.md §13 leaves out what only missing needs name).
 
   - id: resend-is-offered-when-it-works
     need: The verification page offers a resend only when it will send, or shows the wait as it runs (findings REG-5, K14).

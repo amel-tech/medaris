@@ -12,8 +12,8 @@ summary: >-
 #
 # Missing (no code), for the orchestrator's gaps merge: the-refusal-is-said-and-the-focus-goes-to-it (DCK-06), faces-are-required-for-assistive-technology
 # (DCK-07), an-edit-that-changes-nothing-writes-nothing (MCARDS-2), deleting-says-what-happens-to-the-progress (MCARDS-1), the-list-has-an-order-the-buttons-can-name
-# (MCARDS-3), the-focus-goes-somewhere-after-a-card-is-added-or-deleted (DCK-17), a-write-that-is-closed-is-stopped-or-says-so (MCARDS-4), the-api-takes-only-the-
-# fields-of-a-card (card-create-takes-only-its-fields), a-card-id-that-is-no-uuid-is-a-400 (card-routes-malformed-id-400), an-accepted-write-is-never-a-500
+# (MCARDS-3), the-focus-goes-somewhere-after-a-card-is-added-or-deleted (DCK-17), a-write-that-is-closed-is-stopped-or-says-so (MCARDS-4),
+# a-card-id-that-is-no-uuid-is-a-400 (card-routes-malformed-id-400), an-accepted-write-is-never-a-500
 # (accepted-write-never-500), a-decks-type-is-fixed-and-every-card-has-it (deck-card-type-fixed, card-type-matches-deck), course-staff-write-the-cards-of-their-
 # course-decks (course-deck-staff-edit-any-card), the-kits-own-words-are-in-the-catalog (DCK-23).
 # Unwalked (code, no e2e and no replay that passed): a-too-short-face-is-refused, a-refused-write-is-said-and-keeps-what-was-typed. The replays of binding.yaml,
@@ -205,14 +205,13 @@ needs:
 
   - id: the-api-takes-only-the-fields-of-a-card
     need: >-
-      A card is created from its type, front, back and contentMeta alone; its id, author, deck and timestamps are the server's, on
-      every route that creates cards.
-    missing: >-
-      no Linear issue; domain invariant card-create-takes-only-its-fields (holds: false, finding card-create-extra-columns): the
-      create route spreads the body into the insert
-    note: >-
-      Drawn on the state adding, which the code has: they are not evidence, so that a replay still walks them (SPEC.md §13 leaves
-      out what only missing needs name).
+      A card is created from its type, front, back and contentMeta alone; its id, author, deck and timestamps are the server's, on every
+      route that creates cards.
+    evidence:
+      - state: adding
+      - source: apps/tedrisat/src/flashcard/flashcard.service.ts:110
+      - test: apps/tedrisat/test/e2e/flashcard-deck-public.e2e.spec.ts
+        name: "a new card takes its id from the database, never from the body"
 
   - id: a-card-id-that-is-no-uuid-is-a-400
     need: A card id that is not a uuid is answered 400 on every card route, as a deck id is on the deck routes.

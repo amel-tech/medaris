@@ -1,6 +1,6 @@
 # What the walks of nazar.bans.review share: the page's locators, its states, the events no node sends, and the one check of what a read leaves
 # outside the screen. It has no scenario: binding.yaml (the main walk and the three that differ in what the page finds) and
-# binding.staffRow.yaml (a ban on a person who now runs the course, finding ban-staff-check-gaps) extend it and add theirs. Separate files
+# binding.staffRow.yaml (a ban on a person who now runs the course, rule widen-offered-then-refused) extend it and add theirs. Separate files
 # because a walk takes the first scenario of a file whose `given` fits, and two scenarios must not share a `given`.
 #
 # NOT RUN: the graphs were written without a replay (the owner's word: replays come once, after every graph is written). Every locator

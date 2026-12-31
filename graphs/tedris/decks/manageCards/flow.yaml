@@ -19,9 +19,8 @@
 #   - after a delete the row, and with it the opener, is gone, and after the first card the empty state's "Kart ekle" is gone: the focus falls to
 #     the document (DCK-17, not seen in a browser)
 #   - the API's own broken rules on these routes are not reachable from this page, whose bodies are always well-formed: a card id that is not a uuid
-#     is a 500 AUTHZ_RESOLVER_ERROR and not a 400 (card-routes-malformed-id-400), a null or an empty body is a 500 (accepted-write-never-500) and
-#     the create route spreads extra properties of an element into the insert, an id among them (card-create-takes-only-its-fields). They are in
-#     ui.yaml `rules` and needs.yaml and live in the domain as invariants with `holds: false`.
+#     is a 500 AUTHZ_RESOLVER_ERROR and not a 400 (card-routes-malformed-id-400) and a null or an empty body is a 500 (accepted-write-never-500).
+#     They are in ui.yaml `rules` and needs.yaml and live in the domain as invariants with `holds: false`.
 # E2E carried: decks#18 (the empty state, the blank attempt "Bu alan boş olamaz." twice, the add with the Arabic front, the row and "Kartlar 1",
 # the edit with a changed back face, the delete refused by "Vazgeç" and then confirmed, "Kartlar 0"; its SQL assertion on the type is the effect
 # of `createCards` in the binding) and decks#19 (the author's own status in every row, the Arabic face with lang=ar dir=rtl, the explanatory
@@ -236,15 +235,15 @@ states:
   adding:
     title: The card is on its way
     description: >-
-      The server action createCard, POST /flashcard/decks/{deckId}/cards with a body of one element, `{ type, contentFront, contentBack }`, the faces
-      trimmed and the type the deck's. The API makes no check that the type is the deck's and spreads the elements it is sent into the insert, so a
-      caller of the API may set the card's id (invariants card-create-takes-only-its-fields and card-type-matches-deck; this page sends exactly those
-      three fields). "Kaydet" is busy (aria-disabled, aria-busy) and says "Yükleniyor" to a screen reader from a default of the kit (DCK-23). The
-      faces are read-only (card-form-dialog.tsx:130, 147), as a change typed now would not be sent. "Vazgeç" and the close icon are disabled and Esc does nothing until the answer (the dialog's dismissDisabled,
-      card-form-dialog.tsx:98), as closing would not stop the write (MCARDS-4, fixed). On
-      success: the toast "Kart eklendi", the page is read again and the dialog closes, the focus going back to the header's "Kart ekle". On any
-      refusal (`attempt()` turns a rejected call into one): the error toast "Kaydedilemedi" / "Bir sorun oluştu; yazdıkların korundu. Yeniden dene." and
-      the dialog stays with its text.
+      The server action createCard, POST /flashcard/decks/{deckId}/cards with a body of one element, `{ type, contentFront, contentBack }`,
+      the faces trimmed and the type the deck's. The API takes a card's own fields only and gives it its id (invariant
+      card-create-takes-only-its-fields); it makes no check that the type is the deck's (invariant card-type-matches-deck). "Kaydet" is busy
+      (aria-disabled, aria-busy) and says "Yükleniyor" to a screen reader from a default of the kit (DCK-23). The faces are read-only
+      (card-form-dialog.tsx:130, 147), as a change typed now would not be sent. "Vazgeç" and the close icon are disabled and Esc does
+      nothing until the answer (the dialog's dismissDisabled, card-form-dialog.tsx:98), as closing would not stop the write (MCARDS-4,
+      fixed). On success: the toast "Kart eklendi", the page is read again and the dialog closes, the focus going back to the header's "Kart
+      ekle". On any refusal (`attempt()` turns a rejected call into one): the error toast "Kaydedilemedi" / "Bir sorun oluştu; yazdıkların
+      korundu. Yeniden dene." and the dialog stays with its text.
     source: apps/tedris/features/flashcards/components/card-form-dialog.tsx:72
     invoke: { action: createCards }
     on:

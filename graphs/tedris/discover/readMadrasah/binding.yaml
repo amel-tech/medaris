@@ -22,7 +22,7 @@
 #
 # `effects`, run after a step, read the wire and not the screen:
 #   getMadrasahOverview  after the overview read: page-check.mjs reads the visitor's page twice (HTML and flight payload) and fails if either
-#                        holds a meeting link or the başmüderris's account id (madrasah#2; the finding overview-exposes-head-id)
+#                        holds a meeting link or the başmüderris's account id (madrasah#2)
 #   answers404           the 404 of an unknown id and of a malformed one (madrasah#5, anonymous#16)
 #
 # Not walked, and not walkable on this stack: `read: failed` and `overviewFailed` (tedrisat answers every read, so no read fails), `read: absent`

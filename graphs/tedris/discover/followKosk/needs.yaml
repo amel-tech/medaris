@@ -5,9 +5,8 @@ status: proposed
 summary: >-
   What must exist for a talebe who follows a köşk: the flow's product list, from its story and from planned.md (which plans
   nothing about following), never from what the page does today. Missing or unwalked, for the gaps merge: missing
-  hidden-kosk-cannot-be-followed (a defect, F-5, no Linear key), follow-keeps-focus-and-says-its-state-once (DSC-01, DSC-02,
-  FOLLOW-1) unwalked  a-refusal-puts-the-button-back Gender separation is given and does not touch this flow: following has no
-  seat and no count of people per gender.
+  follow-keeps-focus-and-says-its-state-once (DSC-01, DSC-02, FOLLOW-1) unwalked  a-refusal-puts-the-button-back Gender
+  separation is given and does not touch this flow: following has no seat and no count of people per gender.
 
 needs:
   - id: follow-and-stop-following
@@ -37,18 +36,14 @@ needs:
 
   - id: hidden-kosk-cannot-be-followed
     need: >-
-      A köşk that is hidden, or otherwise answers "not found" to a person, cannot be followed by that person, whatever page they
-      hold open and whatever id they know. The API says the same "not found" it says for the köşk's page.
+      A köşk that is hidden, or otherwise answers "not found" to a person, cannot be followed by that person, whatever page they hold open
+      and whatever id they know. The API says the same "not found" it says for the köşk's page.
     evidence:
-      - source: apps/tedrisat/src/kosk/kosk.controller.ts:470
-    missing: a defect, F-5, no Linear key; code exists in part
-    note: |-
-      Drawn on the states cardFollowing and list_without_kosk, which the code has: they are not evidence, so that a replay still
-      walks them (SPEC.md §13 leaves out what only missing needs name).
-      A defect, not planned work (finding F-5, domain invariant kosk-hidden-cannot-be-followed with holds: false): the API checks
-      that the köşk exists, not that it is shown (apps/tedrisat/src/kosk/kosk.service.ts:276). Seen on the local stack by an API
-      call and a Chromium probe, not by a replay: binding.stale.yaml is written for it and was not run in this phase, so nothing
-      is named under `walked`.
+      - state: cardFollowing
+      - node: cardFailedToast
+      - source: apps/tedrisat/src/kosk/kosk.controller.ts:478
+      - test: apps/tedrisat/test/e2e/kosk.e2e.spec.ts
+        name: "answers a hidden köşk with 404 to a stranger, and stores nothing"
 
   - id: a-refusal-puts-the-button-back
     need: >-

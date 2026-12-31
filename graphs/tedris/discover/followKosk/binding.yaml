@@ -1,6 +1,6 @@
 # tedris.discover.followKosk on the local stack (graphs/README.md, "The stack and the bindings"), as the spare talebe `applicantA`.
 #   node apps/engine/src/cli.ts replay graphs/tedris/discover/followKosk --bind graphs/tedris/discover/followKosk/binding.yaml --out <dir>
-# The stale-page case (F-5, a köşk hidden after the page was drawn) is the other file, binding.stale.yaml.
+# The stale-page case (a köşk hidden after the page was drawn) is the other file, binding.stale.yaml.
 #
 # Where it opens. Keşfet lists twelve köşks a page, newest first, and other walks (tedris.discover.browse) leave köşks of their own, so the
 # seeded Kubbealtı Köşkü, the oldest, can be on page 2: the walk opens Keşfet searched for it, as e2e discover#9 does (`/discover?q=`),

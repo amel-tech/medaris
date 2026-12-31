@@ -5,7 +5,6 @@
 # Findings this flow touches (ui.yaml `rules` carries the same ids):
 #   ATT-1   (new, provisional id) the stream card of a running celse says "Canlı ders" even when the celse is held face to face: HOME-2's
 #           twin on this page. The date card says "Yüz yüze"; the stream card does not look at `inPerson`. Measured on the stack.
-#   CLS-17  the join window of ten minutes is a display rule: the meeting link is in the page's own HTML before it opens. Measured.
 #   CLS-15  the card, the badge and the agenda change by their own clock every half minute and nothing says so (no live region).
 #   CLS-07  the poster of the stream card is a second link with the same name as "Yayını izle".
 #   CLS-03  the page sets no title of its own: the tab says "Medaris Tedris". Measured.
@@ -68,14 +67,6 @@ decisions:
       Yes, once and politely: a status line for "Katılım açıldı" and "Celse başladı". Today the badge, the card and the agenda change by
       a 30-second clock and nothing is announced (CLS-15).
     affects: [ahead, opening, live]
-  D3:
-    question: >-
-      Should the meeting link be kept out of the page until the join window opens?
-    recommend: >-
-      If the ten minutes are meant as a secrecy rule, the API or the server component should hold `meetingUrl` back until then. Today
-      the link is in the HTML from the first render and the window only decides whether it is drawn (CLS-17).
-    affects: [ahead, opening]
-
 context:
   access:
     values: [open, locked, cancelled]
@@ -220,9 +211,8 @@ states:
       eyebrow ("Canlı ders", or "Yüz yüze" with a users icon for an in-person celse), the platform chip when there is a meeting link (an
       unknown host is "Bilinmeyen platform" and its host), the heading that says how the celse is attended (`attendanceOf`: the link wins,
       then in person with a stream, a stream, in person, nothing), and, with a link, "Katılım, celse başlamadan 10 dakika önce açılır."
-      "Takvime ekle" is offered. The link, its address and "Bağlantıyı göster" are not drawn yet; the address is nevertheless in the page's
-      HTML from the first render (CLS-17). The header badge counts down ("Yarın", "2 gün sonra", "14 dakika sonra"). Nothing is announced
-      when the window opens (CLS-15). The page sets no initial focus (`focus-not-set`).
+      "Takvime ekle" is offered. The link, its address and "Bağlantıyı göster" are not drawn yet. The header badge counts down ("Yarın", "2
+      gün sonra", "14 dakika sonra"). Nothing is announced when the window opens (CLS-15). The page sets no initial focus (`focus-not-set`).
     source: apps/tedris/features/courses/components/session-action-card.tsx:376
     on:
       CLOCK: { target: opening, say: "the browser's clock passes ten minutes before the start (checked every 30 seconds): the link appears, silently (CLS-15)", source: apps/tedris/features/courses/components/session-action-card.tsx:177 }

@@ -10,7 +10,7 @@ summary: >-
 # The writer's notes of 15-16 Nov 2026, from the 0.8.0 shape of this file (`drawn`, `built`, `walked`; a need that was
 # built and walked by no e2e and no replay was called `unwalked`). Converted to SPEC.md §13 on 16 Nov 2026 by script.
 #
-# Missing (no code): failed-upload-is-seen-by-staff (MDRS-259), medrese-policy-hides-public-recordings (none, RECS-1),
+# Missing (no code): failed-upload-is-seen-by-staff (MDRS-259),
 # retry-says-what-happened (none, RECS-2), public-and-host-reach-the-name (none, RECS-3)
 # Unwalked (code, and no e2e and no replay): failed-read-offers-retry (a unit spec proves the markup, the stack cannot make the read fail),
 # bunny-rows (the signed link, the chip, an upload in progress: the stack has no Bunny), policies-platform-and-closed
@@ -134,14 +134,14 @@ needs:
 
   - id: medrese-policy-hides-public-recordings
     need: >-
-      The medrese's switch "Ders kayıtları herkese açılamaz" keeps the PUBLIC recordings of its courses from people with no seat,
-      as its settings page says, and no recording of its courses can be marked for everyone while it is on.
-    missing: >-
-      RECS-1; the domain's findings policy-no-public-recordings-inert and medrese-recordings-policy-unread; MDRS-207 (Done) left
-      the guard to the recordings work and nothing wired it. No open Linear issue
-    note: >-
-      Drawn on the state listForOutsider, which the code has: they are not evidence, so that a replay still walks them (SPEC.md
-      §13 leaves out what only missing needs name).
+      The medrese's switch "Ders kayıtları herkese açılamaz" keeps the PUBLIC recordings of its courses from people with no seat, as the
+      platform's and the köşk's do.
+    evidence:
+      - state: recordingsEmpty
+      - source: apps/tedrisat/src/course/course.service.ts:876
+      - test: apps/tedrisat/test/e2e/recordings.e2e.spec.ts
+        name: "lists no PUBLIC recording to a visitor while the course's medrese keeps its recordings private"
+    note: Also drawn as the assertion koskplatform-policy-hides-public-recordings.
 
   - id: failed-upload-is-seen-by-staff
     need: >-

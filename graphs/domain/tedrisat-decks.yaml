@@ -103,9 +103,9 @@ actions:
     needs: "a signed-in caller: AuthGuard and AuthzGuard, with @AuthzExempt (no resource is named; the rows are chosen by the caller's own sub)"
     result: { type: array, items: { type: object, references: Deck } }
     note: >-
-      Hidden decks (archivedAt) are not filtered out here, unlike the summary and explore lists (finding
-      hidden-decks-in-lists). The scoping is in the query, flashcard-deck.repository.ts:126-166, and the tags are
-      blanked by the service, flashcard-deck.service.ts:21.
+      A hidden deck (archivedAt) is given to its author only (invariant hidden-deck-leaves-lists).
+      The scoping is in the query, flashcard-deck.repository.ts:129-169, and the tags are blanked by
+      the service, flashcard-deck.service.ts:21.
     source: apps/tedrisat/src/flashcard/flashcard-deck.controller.ts:90
 
   listDeckSummaries:
@@ -221,8 +221,8 @@ actions:
       HTTP_401: { status: 401, note: "no token on a route that needs one, or a token that does not verify (AuthGuard, invariant access-token-only): listed because a flow draws what a signed-out caller meets", source: libs/common/src/auth-guard/auth-guard.ts:41 }
       HTTP_400: { status: 400, note: "isPublic is not a boolean (ParseBoolPipe)", source: apps/tedrisat/src/flashcard/flashcard-deck.controller.ts:246 }
     note: >-
-      An anonymous isPublic=false answers [] at once (flashcard-deck.controller.ts:256). Hidden decks are not filtered
-      out (finding hidden-decks-in-lists). The query is flashcard-deck.repository.ts:101-124.
+      An anonymous isPublic=false answers [] at once (flashcard-deck.controller.ts:256). A hidden deck is given to its author only
+      (invariant hidden-deck-leaves-lists). The query is flashcard-deck.repository.ts:102-127.
     source: apps/tedrisat/src/flashcard/flashcard-deck.controller.ts:242
 
   createDeck:
@@ -288,9 +288,8 @@ actions:
       HTTP_400: { status: 400, note: "a path id that is not a uuid; only the SYSTEM_ADMIN reaches the pipe with one, everyone else is refused 403 by the guard first (the PUBLIC relation holds no write code)", source: apps/tedrisat/src/flashcard/flashcard-deck.controller.ts:338 }
       DECK_PUBLISH_STATE_CONFLICT: { status: 409, note: "the deck is PENDING or PUBLISHED already, or its status moved between the read and the write; the message names the current status", source: apps/tedrisat/src/flashcard/flashcard-deck.service.ts:277 }
     note: >-
-      Course staff hold deck.manage_private on a course deck, so they can ask to make it public (finding
-      deck-manage-private-reaches-course-decks). No notification goes out when a request is made: the reviewers poll
-      their list. flashcard-deck.service.ts:269-285, flashcard-deck.repository.ts:236-257.
+      No notification goes out when a request is made: the reviewers poll their list.
+      flashcard-deck.service.ts:269-285, flashcard-deck.repository.ts:236-257.
     source: apps/tedrisat/src/flashcard/flashcard-deck.controller.ts:336
 
   replaceDeck:
@@ -359,9 +358,7 @@ actions:
       AUTHZ_FORBIDDEN: { status: 403, note: "the caller can see the resource but holds no code that allows this", source: libs/common/src/authz/authz.guard.ts:92 }
       HTTP_400: { status: 400, note: "a path id that is not a uuid; only the SYSTEM_ADMIN reaches the pipe with one, everyone else is refused 403 by the guard first (the PUBLIC relation holds no write code)", source: apps/tedrisat/src/flashcard/flashcard-deck.controller.ts:419 }
     note: >-
-      Course staff can delete a published course deck here at once, which the course route refuses
-      (COURSE_DECK_NOT_DRAFT): finding deck-manage-private-reaches-course-decks. Progress orphans: finding
-      progress-orphans.
+      Progress orphans: finding progress-orphans.
     source: apps/tedrisat/src/flashcard/flashcard-deck.controller.ts:418
 
   withdrawDeckPublication:
@@ -487,12 +484,11 @@ actions:
       DECK_NOT_FOUND: { status: 404, note: "no such deck (resolver :290), or a private deck the caller did not write and is not shared with (:303): the same answer for both, on purpose", source: apps/tedrisat/src/authz/tedrisat-role-resolver.service.ts:306 }
       AUTHZ_FORBIDDEN: { status: 403, note: "the caller can see the resource but holds no code that allows this", source: libs/common/src/authz/authz.guard.ts:92 }
       HTTP_400: { status: 400, note: "the body is not an array, or an element breaks its bounds (ParseArrayPipe: only the first failure is reported, as an HTTP_400, never VALIDATION_ERROR), or the deckId is not a uuid (:202; only the SYSTEM_ADMIN reaches the pipe with that)", source: apps/tedrisat/src/flashcard/flashcard.controller.ts:203 }
-      INTERNAL_ERROR: { status: 500, note: "an insert the database refuses: the SYSTEM_ADMIN naming an absent deck (the guard checks nothing for it and the handler no more, so the foreign key fails), or an element with an id that is not a uuid or is taken, or with a createdAt or updatedAt (drizzle calls toISOString on a string). Derived by reading, not run (finding card-create-extra-columns)", source: apps/tedrisat/src/flashcard/flashcard.repository.ts:119 }
+      INTERNAL_ERROR: { status: 500, note: "an insert the database refuses: the SYSTEM_ADMIN naming an absent deck (the guard checks nothing for it and the handler no more, so the foreign key fails). Derived by reading, not run", source: apps/tedrisat/src/flashcard/flashcard.repository.ts:119 }
     note: >-
-      ParseArrayPipe carries no whitelist, so an element's extra properties are not refused and are spread into the
-      insert: a caller can set the new card's id (flashcard.service.ts:108; a createdAt or updatedAt is a 500, since the
-      timestamp columns call toISOString on the value). Derived by reading, not run: finding card-create-extra-columns.
-      The bulk routes validate each row strictly.
+      An element's extra properties are not refused; they are left out: only the type, the
+      front, the back and contentMeta are copied (invariant card-create-takes-only-its-fields). The bulk routes validate each row
+      strictly.
     source: apps/tedrisat/src/flashcard/flashcard.controller.ts:199
 
   saveCardProgress:
@@ -522,8 +518,7 @@ actions:
       HTTP_400: { status: 400, note: "the body is not an array, an element has no uuid flashcardId, or has neither a status nor a rating, or names an unknown status or rating (ParseArrayPipe)", source: apps/tedrisat/src/flashcard/flashcard.controller.ts:237 }
       INTERNAL_ERROR: { status: 500, note: "an empty array passes every check and reaches insert().values([]), which drizzle refuses; or the same flashcardId twice in one body, which one multi-row INSERT ... ON CONFLICT DO UPDATE cannot do (Postgres: cannot affect row a second time; the service de-duplicates only for the visibility check). Derived by reading, not run (finding accepted-write-500)", source: apps/tedrisat/src/flashcard/flashcard.repository.ts:150 }
     note: >-
-      Extra properties of an element are neither stripped nor refused (the array pipe has no whitelist,
-      flashcard.service.ts:146). The upsert is flashcard.repository.ts:145-162.
+      The upsert is flashcard.repository.ts:145-162.
     source: apps/tedrisat/src/flashcard/flashcard.controller.ts:234
 
   replaceCard:
@@ -744,11 +739,9 @@ actions:
       VALIDATION_ERROR: { status: 400, note: "labelId, flashcardId or privateToUserId is not a uuid, or an unknown property is sent (createdBy included)", source: libs/common/src/pipes/validation.pipe.ts:40 }
       FLASHCARD_LABEL_NOT_FOUND: { status: 404, note: "no such label", source: apps/tedrisat/src/flashcard/flashcard-label.service.ts:47 }
       FLASHCARD_LABEL_FORBIDDEN: { status: 403, note: "the label belongs to someone else", source: apps/tedrisat/src/flashcard/flashcard-label.service.ts:50 }
-      CARD_NOT_FOUND: { status: 404, note: "no such card", source: apps/tedrisat/src/flashcard/flashcard-label.service.ts:173 }
-      DECK_FORBIDDEN: { status: 403, note: "the card's deck is private and neither the caller's nor shared with them: a 403, not the 404 that the card routes give (finding label-target-oracle)", source: apps/tedrisat/src/flashcard/flashcard-deck.service.ts:195 }
+      CARD_NOT_FOUND: { status: 404, note: "no such card, or its deck is private and neither the caller's nor shared with them: the same answer, as on the card routes", source: apps/tedrisat/src/flashcard/flashcard-label.service.ts:175 }
     note: >-
-      The deck's own 404 (DECK_NOT_FOUND) cannot come first: the card exists, so its deck does, apart from a race. No
-      route reads labelings back.
+      No route reads labelings back.
     source: apps/tedrisat/src/flashcard/flashcard-label.controller.ts:145
 
   getCardLabel:
@@ -834,7 +827,7 @@ actions:
       FLASHCARD_DECK_LABEL_NOT_FOUND: { status: 404, note: "no such label", source: apps/tedrisat/src/flashcard/flashcard-deck-label.service.ts:41 }
       FLASHCARD_DECK_LABEL_FORBIDDEN: { status: 403, note: "the label belongs to someone else", source: apps/tedrisat/src/flashcard/flashcard-deck-label.service.ts:44 }
       DECK_NOT_FOUND: { status: 404, note: "no such deck", source: apps/tedrisat/src/flashcard/flashcard-deck.service.ts:187 }
-      DECK_FORBIDDEN: { status: 403, note: "the deck is private and neither the caller's nor shared with them: a 403, not the 404 that the deck routes give (finding label-target-oracle)", source: apps/tedrisat/src/flashcard/flashcard-deck.service.ts:195 }
+      DECK_FORBIDDEN: { status: 403, note: "the deck is private and neither the caller's nor shared with them", source: apps/tedrisat/src/flashcard/flashcard-deck.service.ts:195 }
     note: >-
       No route reads labelings back.
     source: apps/tedrisat/src/flashcard/flashcard-deck-label.controller.ts:95
@@ -985,9 +978,6 @@ actions:
       HTTP_400: { status: 400, note: "a course id or a deckId that is not a uuid; the course id reaches the pipe only for the SYSTEM_ADMIN (everyone else is refused 403 by the guard first), the deckId (:130) for any caller who passed the guard", source: apps/tedrisat/src/flashcard/course-decks.controller.ts:129 }
       DECK_NOT_FOUND: { status: 404, note: "the deck does not belong to this course (or is absent)", source: apps/tedrisat/src/flashcard/course-deck.service.ts:145 }
       COURSE_DECK_NOT_DRAFT: { status: 409, note: "the deck is published: set draft true first", source: apps/tedrisat/src/flashcard/course-deck.service.ts:136 }
-    note: >-
-      The generic deleteDeck route does not ask this and deletes a published course deck at once (finding
-      deck-manage-private-reaches-course-decks).
     source: apps/tedrisat/src/flashcard/course-decks.controller.ts:126
 
   listCourseDecks:
@@ -1174,9 +1164,7 @@ actions:
       DECK_REVIEW_FORBIDDEN: { status: 403, note: "You are not a nazım of this köşk", source: apps/tedrisat/src/deck-review/deck-review.service.ts:359 }
     note: >-
       KOSK_NOT_FOUND cannot come from this route: a deck's koskId is set to null with its köşk, so a deck that names a
-      köşk has one (apart from a race). The deck is looked up before the caller's role is asked, so a caller who is no
-      nazım learns from 404 versus 403 whether a köşk deck exists. No audit row is written, unlike the hide of a köşk,
-      medrese, course, week or session (finding kosk-deck-hide-no-audit). deck-review.service.ts:247-261.
+      köşk has one (apart from a race). deck-review.service.ts:247-261.
     source: apps/tedrisat/src/deck-review/kosk-decks.controller.ts:146
 
   listDeckPublishRequests:
@@ -1460,8 +1448,8 @@ invariants:
   - id: kosk-deck-hide-never-deletes
     rule: >-
       A köşk deck is hidden, never deleted, by a nazım of its köşk or the başnazım, and the level (platform or kosk) is stored for the
-      restore rule. A hidden deck drops out of the köşk list, deckSharedWith, the summary and explore lists and the review lists, but a
-      hidden public deck is still served by the direct routes.
+      restore rule. A hidden deck drops out of the köşk list, deckSharedWith, the summary and explore lists and the review lists, and
+      the direct routes give it to its author only, a public one included.
     source: apps/tedrisat/src/deck-review/deck-review.service.ts:247
 
   # What the code breaks
@@ -1478,19 +1466,6 @@ invariants:
       (deck-level routes) work. The e2e suite covers a second müderris adding cards only (course-decks.e2e.spec.ts:248). Derived by reading,
       not run.
     source: apps/tedrisat/src/flashcard/flashcard.service.ts:92
-
-  - id: course-deck-staff-use-course-routes
-    rule: >-
-      A course deck is deleted, published and made public only through the course's own routes: a published one is deleted only after it
-      is set to draft, and it never becomes a public deck by a request.
-    holds: false
-    finding: deck-manage-private-reaches-course-decks
-    note: >-
-      Course staff hold deck.manage_private and deck.manage_cards on a course deck (effective-permissions.ts:215), so the generic routes
-      deleteDeck, replaceDeck, updateDeck, requestDeckPublication and withdrawDeckPublication accept them. deleteDeck removes a PUBLISHED
-      course deck at once, past COURSE_DECK_NOT_DRAFT, and requestDeckPublication lets staff ask to make a course deck public, which an
-      approval would set isPublic on. No spec covers these. Derived by reading, not run.
-    source: apps/tedrisat/src/flashcard/flashcard-deck.controller.ts:418
 
   - id: deck-card-type-fixed
     rule: A deck's cardType is chosen at creation and never changes.
@@ -1522,25 +1497,18 @@ invariants:
     source: apps/tedrisat/src/deck-review/deck-review.service.ts:350
 
   - id: hidden-deck-leaves-lists
-    rule: A hidden deck is in none of the deck lists a person reads.
-    holds: false
-    finding: hidden-decks-in-lists
+    rule: >-
+      A hidden deck is in no deck list of anyone but its author, and answers everyone else as a deck that is not there, a public one
+      included.
     note: >-
-      GET /flashcard/decks and GET /flashcard/decks/collections do not filter archivedAt, so a hidden public deck, and the author's own
-      hidden deck, still appear; the summary and explore lists do filter it.
-    source: apps/tedrisat/src/flashcard/flashcard-deck.repository.ts:101
+      The queries ask public and not hidden together (deckOpenToAll, deck-sharing.ts:23); isPublic is kept on the row for a restore.
+      flashcard-deck-public.e2e.spec.ts: "a hidden public deck is read and listed by nobody but its author".
+    source: apps/tedrisat/src/flashcard/deck-sharing.ts:23
 
   - id: label-target-looks-absent
-    rule: >-
-      Putting a label on a card or a deck answers a private deck of someone else exactly as an id that does not exist, as the card and deck
-      routes do.
-    holds: false
-    finding: label-target-oracle
-    note: >-
-      labelCard answers 404 CARD_NOT_FOUND for an absent card and 403 DECK_FORBIDDEN for a card in someone else's private deck, and labelDeck
-      answers 404 DECK_NOT_FOUND for an absent deck and 403 DECK_FORBIDDEN for a private one (assertReadable, flashcard-deck.service.ts:114, whose comments
-      at :50-62 and :99-113 say the 404 and 403 split is kept). Ids are random uuids, so the oracle is small.
-    source: apps/tedrisat/src/flashcard/flashcard-label.service.ts:167
+    rule: Putting a label on a card of someone else's private deck answers 404 CARD_NOT_FOUND, exactly as an id that does not exist.
+    note: "Covered by flashcard-label.e2e.spec.ts."
+    source: apps/tedrisat/src/flashcard/flashcard-label.service.ts:178
 
   - id: card-routes-malformed-id-400
     rule: A card id that is not a uuid answers 400 on every card route, as a deck id does on the deck routes.
@@ -1571,25 +1539,9 @@ invariants:
     rule: >-
       A card is created from its type, front, back and contentMeta only; its id, author, deck and timestamps are the server's, on every
       route that creates cards.
-    holds: false
-    finding: card-create-extra-columns
     note: >-
-      POST /flashcard/decks/{deckId}/cards binds its body with ParseArrayPipe, which carries no whitelist, and spreads each element into
-      the insert (flashcard.service.ts:108), so an element may set the new card's id (a createdAt or updatedAt is a 500: the timestamp columns call toISOString on the value); an
-      id that is taken is a duplicate-key 500, which tells the caller the id exists. The bulk and import routes validate each row with forbidNonWhitelisted.
-      Derived by reading, not run.
-    source: apps/tedrisat/src/flashcard/flashcard.service.ts:108
-
-  - id: kosk-deck-hide-is-audited
-    rule: >-
-      Hiding a köşk deck is written to the audit log in the same transaction, as the hide of a köşk, a medrese, a course, a week and a
-      session is (action <entity>.hide, with the title and the level).
-    holds: false
-    finding: kosk-deck-hide-no-audit
-    note: >-
-      DeckReviewService.hideDeck writes no row, and hide-audit.ts has no deck entity, though the restore of a deck from the archive is
-      written as deck.restore.
-    source: apps/tedrisat/src/deck-review/deck-review.service.ts:247
+      flashcard-deck-public.e2e.spec.ts: "a new card takes its id from the database, never from the body".
+    source: apps/tedrisat/src/flashcard/flashcard.service.ts:110
 
   - id: deck-edit-bumps-updated-at
     rule: >-

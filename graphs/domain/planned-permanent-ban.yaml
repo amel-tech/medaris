@@ -21,8 +21,7 @@
 #   - keycloak-is-read-only (domain.yaml) stops being true: the service account `tedrisat-admin` gets `manage-users` from `realm-management`
 #                          (it holds view-users, query-users and view-realm today: docs/migration/mdrs-169-atama-temeli.md).
 #
-# The permission rule that this file draws on purpose, because the ban routes of today break it (ledger: ban-staff-check-gaps, BANDEC-3,
-# TRIAGE-1, TRIAGE-2; domain invariant ban-staff-cannot-be-barred, holds: false): the person whose account would close is checked WHEN THE
+# The permission rule that this file draws on purpose: the person whose account would close is checked WHEN THE
 # DECISION IS MADE, over every scope, against Keycloak as well as role_assignments, and the check fails closed. See the invariants at the end
 # and the action checkAccountMayBeClosed.
 #
@@ -67,10 +66,10 @@ actions:
       repeats the check, so the flag is a courtesy and never the guard.
     needs: >-
       signed in, then platform.ban_account asked in one place for the list and for both decisions (PlatformAccessService.assert, as
-      listAppeals does; the proposal is also to declare it with @Authz so that the route inventory carries it, MDRS-44): the başnazım
-      (SYSTEM_ADMIN), or a Medaris nazımı holding it by a grant or a group whose role is still held. A medrese nazır, a köşk nazım and a talebe
-      are refused. Open decision: platform.ban_account today only reads (listAllBans, listKoskBans), so every Medaris nazımı who holds it for
-      reading would also be able to close accounts the day this ships.
+      listAppeals does; the proposal is also to declare it with @Authz so that the route inventory carries it): the başnazım (SYSTEM_ADMIN),
+      or a Medaris nazımı holding it by a grant or a group whose role is still held. A medrese nazır, a köşk nazım and a talebe are refused.
+      Open decision: platform.ban_account today only reads (listAllBans, listKoskBans), so every Medaris nazımı who holds it for reading
+      would also be able to close accounts the day this ships.
     query:
       type: object
       additionalProperties: false
@@ -199,9 +198,9 @@ actions:
       realm role SYSTEM_ADMIN in Keycloak, read by the person's id (not through a list of the role's members, which is cut at 50 and skips
       disabled accounts, and not through role_assignments, where SYSTEM_ADMIN is never a row); (c) the person holds a role anywhere, in
       role_assignments, at the platform, at any köşk, at any medrese or at any course: MUDERRIS, DERS_NAZIR, MEDRESE_NAZIR,
-      MEDRESE_BASMUDERRIS, KOSK_NAZIM, MEDARIS_NAZIM, held and not lapsed. It is not told which places the lower ban sits in: that is how
-      createMadrasahBan misses a person who runs a köşk or a course (BANDEC-3) and createBan misses a hoca of another course of the same köşk (NDB-1). A directory that fails to answer is a refusal (503), never a pass.
-      Reading Keycloak for the realm role is the same one GET the service account already makes (view-users).
+      MEDRESE_BASMUDERRIS, KOSK_NAZIM, MEDARIS_NAZIM, held and not lapsed. It asks at every scope, whatever place the lower ban sits in. A
+      directory that fails to answer is a refusal (503), never a pass. Reading Keycloak for the realm role is the same one GET the service
+      account already makes (view-users).
     needs: "the service itself: called by listPermanentBanRequests (for the flag) and approvePermanentBanRequest, and by any future route that disables an account"
     result:
       type: object
@@ -254,7 +253,7 @@ invariants:
       of SYSTEM_ADMIN (read from Keycloak), and not a holder of any role at any scope (read from role_assignments over every scope, not the
       ban's own). One check serves the page's flag and every route that closes an account, and a directory that fails refuses. A request may
       still be rejected whoever the person is.
-    note: "planned (MDRS-140): no code yet. Drawn so as not to repeat ban-staff-cannot-be-barred (holds: false): extendBan and escalateBan skip the check, rolesHeld never finds SYSTEM_ADMIN, createMadrasahBan reads only the ban's own place."
+    note: "planned (MDRS-140): no code yet."
 
   - id: permanent-ban-account-closes-before-the-record
     rule: >-
@@ -280,4 +279,4 @@ invariants:
       A new request is announced only to the holders of platform.ban_account and the başnazım, never to every Medaris nazımı, and the notice
       carries no reason: the reason is read on the page, behind the permission. The requester is told the outcome, with the note when it was
       rejected. The banned person is told nothing by Medaris.
-    note: "planned (MDRS-140): no code yet. Drawn so as not to repeat TRIAGE-1 (the başnazım is never told) and TRIAGE-2 (every Medaris nazımı is told every reason)."
+    note: "planned (MDRS-140): no code yet. The notices of the ban routes never reach the başnazım today (TRIAGE-1)."

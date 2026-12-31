@@ -162,21 +162,6 @@ invariants:
       the caller's relationship, then the effective permissions, and it allows exactly when one wanted code is among them.
     source: libs/common/src/authz/authz.service.ts:74
 
-  - id: every-handler-declares-its-access
-    rule: A handler on a guarded controller that names no @Authz, @AuthzExempt or @AuthzPublic is denied.
-    holds: false
-    finding: MDRS-44
-    note: >-
-      AuthzGuard still passes a handler with no @Authz metadata, deliberately and "transitionally" (authz.guard.ts:36-62); MDRS-44 flips
-      it to deny. What keeps it from being reachable is AuthzWiringAssertion, which refuses to boot a handler annotated @Authz without
-      AuthzGuard and a handler behind AuthzGuard with none of the three marks. It does not look at controllers that carry AuthGuard only.
-      The inventory counts 90 of the 289 handlers on such controllers: 84 behind AuthGuard alone (appeals, bans, nizam permission
-      admin, my assignments, chief nazım, audit, platform policies, inactive scopes, deck review, köşk applications, course requests,
-      notifications, /me and /users, schedule, my calendar feed, partner admin, the two flashcard label controllers, the nizam
-      dashboard), 3 behind PartnerGuard and 3 with no guard (GET /, GET /health, GET /calendar/{file}, whose token is the credential).
-      Their authorization is entirely in their services (platform-access.service.ts is the shared check).
-    source: libs/common/src/authz/authz.guard.ts:62
-
   - id: effective-permissions
     rule: >-
       A caller's effective permissions are what their relationship, their role defaults and their live grants give, minus what the
@@ -324,17 +309,6 @@ invariants:
       CourseService.enroll decides only visibility, ban, REVOKED and PENDING versus ENROLLED. Course.inPerson and Lesson.inPersonOverride
       are a label only.
     source: apps/tedrisat/src/course/course.service.ts:1544
-
-  - id: user-lookup-needs-user-lookup
-    rule: >-
-      Looking an account up by e-mail needs the catalogue code user.lookup, for a Medaris nazımı as well as for a köşk nazım.
-    holds: false
-    finding: MDRS-206
-    note: >-
-      Neither lookup route asks for the code. GET /users admits SYSTEM_ADMIN or a held KOSK_NAZIM (user.service.ts:104-122), and
-      GET /users/lookup admits SYSTEM_ADMIN or the holder of any role, reads the realm and writes the audit row user.lookup even
-      with no match (user-directory.service.ts:36-52). A Medaris nazımı is refused by both.
-    source: apps/tedrisat/src/user/user.service.ts:104
 
   - id: grantable-codes-are-asked-for
     rule: Every permission code that can be granted is checked by some handler or by the engine.

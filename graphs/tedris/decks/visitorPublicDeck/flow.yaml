@@ -222,17 +222,16 @@ states:
       DeckPublicView: one <main>, with no name and no initial focus (rule focus-not-set). A header: the breadcrumb "Sayfa yolu" (the kit's
       own name, CRS-12) of "Keşfet" as a link to /discover and the deck's name as the current page; the h1, the deck's name (dir=auto); the
       badge "Herkese açık"; the caption "{n} ezber kartı · Kelime" (or "Hadis"); and the large link "Çalış" to /decks/study/<id>. There is
-      no collection button, no copy button and no progress: those are a member's (the reader's page, tedris.decks.readAndCopy).
-      Under it a neutral Alert, role=status, "Giriş yapmadan çalışırsan ilerlemen kaydedilmez." with the link "Kaydetmek için giriş yap"
-      to /auth/signin?callbackUrl=%2Fdecks%2F<id> (a next/link with prefetch off). Then the section "Kartlar" (labelled by its h2) with the
-      caption "{n} kart": with no card, the EmptyState "Bu destede henüz kart yok."; else a table named "{deck} destesinin kartları"
-      with the columns "Ön yüz" and "Arka yüz" (the front cell is a plain cell here, not a row header as in the reader's table: DCK-31),
-      the first six rows, an Arabic face set right to left in its own run, and under it "{n} karttan {6’sı} gösteriliyor" and, only
-      while some cards are hidden, "Daha fazla göster", which shows six more. After the last press the button is removed from the
-      page, so a keyboard user's focus falls to the document, and neither the new rows nor the caption are announced (DCK-10). The
-      aside "Deste hakkında" says "Bu deste herkese açık: Medaris yönetimi inceleyip yayımladı. Kartlarını yalnız deste sahibi
-      değiştirir." The tab title is "{deck} | Desteler". A hidden deck that is still public is still given here (ACCREF-1 of
-      tedris.decks.accessRefusals).
+      no collection button, no copy button and no progress: those are a member's (the reader's page, tedris.decks.readAndCopy). Under it a
+      neutral Alert, role=status, "Giriş yapmadan çalışırsan ilerlemen kaydedilmez." with the link "Kaydetmek için giriş yap" to
+      /auth/signin?callbackUrl=%2Fdecks%2F<id> (a next/link with prefetch off). Then the section "Kartlar" (labelled by its h2) with the
+      caption "{n} kart": with no card, the EmptyState "Bu destede henüz kart yok."; else a table named "{deck} destesinin kartları" with
+      the columns "Ön yüz" and "Arka yüz" (the front cell is a plain cell here, not a row header as in the reader's table: DCK-31), the
+      first six rows, an Arabic face set right to left in its own run, and under it "{n} karttan {6’sı} gösteriliyor" and, only while some
+      cards are hidden, "Daha fazla göster", which shows six more. After the last press the button is removed from the page, so a keyboard
+      user's focus falls to the document, and neither the new rows nor the caption are announced (DCK-10). The aside "Deste hakkında" says
+      "Bu deste herkese açık: Medaris yönetimi inceleyip yayımladı. Kartlarını yalnız deste sahibi değiştirir." The tab title is "{deck} |
+      Desteler". A public deck that is hidden is not given here: the not-found page answers.
     source: apps/tedris/features/flashcards/components/deck-public-view.tsx:31
     on:
       MORE_ROWS:
